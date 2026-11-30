@@ -3,10 +3,11 @@
 
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { handle, resetMemory } from './handlers.js';
+import { cleanEnv } from './env.js';
 
 export default class extends WorkerEntrypoint {
   async fetch(request) {
-    return handle(request, this.env, this.ctx);
+    return handle(request, cleanEnv(this.env), this.ctx);
   }
 
   /**
