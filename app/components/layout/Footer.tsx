@@ -533,7 +533,7 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
         {/* বটম কপিরাইট বার */}
         <div className="mx-auto mt-8 max-w-[1300px] border-t border-blue-200/80 pt-6 text-center font-body text-xs font-semibold text-slate-600">
           {t(extras.copy)}
-          <div className={`${dancingScript.className} mt-3 text-[19px] font-semibold leading-snug text-slate-600 sm:text-[21px]`}>
+          <div className={`${dancingScript.className} mt-0 text-[19px] font-semibold leading-[1.15] text-slate-600 sm:text-[21px]`}>
             Owner &amp; Developer —{' '}
             <a
               href="https://www.facebook.com/share/1KaujBArJg/"
