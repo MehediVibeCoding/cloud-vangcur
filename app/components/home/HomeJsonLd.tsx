@@ -12,6 +12,7 @@ const EXTRA_SAME_AS = [
   'https://www.reddit.com/user/vangcurgadgets/',
   'https://linktr.ee/vangcur.com',
   'https://g.page/r/CWBIx6Qm9RYREAE',
+  'https://profile.google/@vangcur.com',
 ];
 
 function stripInlineMarkdown(text: string): string {
