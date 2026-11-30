@@ -1,22 +1,43 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { useT } from '@/lib/i18n/useT';
 
+// পেজ বদলের পর স্ক্রল স্থির হতে এতক্ষণ অপেক্ষা — তারপর বর্তমান স্ক্রল দেখে একবার সিদ্ধান্ত নিই
+// (ব্যাকে লিস্ট-পেজে ফিরলে সেভ করা স্ক্রল ফেরে, তখনও বাটন ঠিকঠাক আসবে)।
+const NAV_SETTLE_MS = 800;
+
 export default function BackToTopButton() {
   const { t } = useT();
-  const [visible, setVisible] = useState(false);
+  const pathname = usePathname();
+  // কোন পাথে বাটন দেখানো হচ্ছে তা মনে রাখি: পাথ বদলালেই (নতুন রেন্ডারেই) বাটন আপনাআপনি লুকায় —
+  // আগের পেজের বড় স্ক্রল নিয়ে নতুন পেজে ঝিলিক দেওয়া বন্ধ।
+  const [shownPath, setShownPath] = useState<string | null>(null);
+  const visible = shownPath === pathname;
+
   const tickingRef = useRef(false);
+  const pathRef = useRef(pathname);
+  const settledRef = useRef(true);
+  const checkRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const check = () => {
       tickingRef.current = false;
       const isMobile = window.innerWidth <= 768;
       const threshold = isMobile ? 600 : 850;
-      const shouldShow = window.scrollY > threshold;
-      setVisible((prev) => (prev !== shouldShow ? shouldShow : prev));
+      const y = window.scrollY;
+      if (!settledRef.current) {
+        // নেভিগেশনের পর স্ক্রল এখনো আগের পেজের উচ্চ মানে আটকে থাকলে দেখাই না;
+        // স্ক্রল থ্রেশহোল্ডের নিচে নামলেই "স্থির" ধরি।
+        if (y > threshold) return;
+        settledRef.current = true;
+      }
+      const shouldShow = y > threshold;
+      setShownPath(shouldShow ? pathRef.current : null);
     };
+    checkRef.current = check;
 
     const onScroll = () => {
       if (tickingRef.current) return;
@@ -33,8 +54,21 @@ export default function BackToTopButton() {
     };
   }, []);
 
+  // পেজ (pathname) বদলালে: স্ক্রল স্থির না হওয়া পর্যন্ত লুকানো; NAV_SETTLE_MS পরে একবার জোর করে যাচাই।
+  useEffect(() => {
+    if (pathRef.current === pathname) return;
+    pathRef.current = pathname;
+    settledRef.current = false;
+    const id = window.setTimeout(() => {
+      settledRef.current = true;
+      checkRef.current();
+    }, NAV_SETTLE_MS);
+    return () => window.clearTimeout(id);
+  }, [pathname]);
+
   return (
-    <AnimatePresence>
+    // key={pathname}: পেজ বদলালে AnimatePresence নতুন করে বসে, ফলে বাটন exit অ্যানিমেশন ছাড়াই সঙ্গে সঙ্গে সরে যায়।
+    <AnimatePresence key={pathname}>
       {visible && (
         <motion.button
           type="button"
