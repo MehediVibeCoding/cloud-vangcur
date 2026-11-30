@@ -887,10 +887,14 @@ export default function ProductDetailClient({
       raf = requestAnimationFrame(checkSticky);
     };
 
-    checkSticky();
+    // মাউন্টের মুহূর্তে সঙ্গে সঙ্গে চেক করি না: কার্ড থেকে ঢুকলে নতুন পেজ লিস্টের পুরনো (বড়) স্ক্রল পজিশনে
+    // মাউন্ট হয়, তখন tabsTop <= 2 সত্যি হয়ে নিচের বার এক ঝলক উঠে আবার নেমে যেত। স্ক্রল ০-তে স্থির হওয়ার
+    // পরের একটা বিলম্বিত চেক বাকি রাখি — রিফ্রেশে মাঝপথে ফিরলেও (ব্রাউজার স্ক্রল ফেরালে) বার ঠিকমতো আসে।
+    const settleTimer = window.setTimeout(checkSticky, 600);
     window.addEventListener('scroll', onScrollHandler, { passive: true });
     window.addEventListener('resize', onScrollHandler, { passive: true });
     return () => {
+      window.clearTimeout(settleTimer);
       window.removeEventListener('scroll', onScrollHandler);
       window.removeEventListener('resize', onScrollHandler);
       if (raf) cancelAnimationFrame(raf);
