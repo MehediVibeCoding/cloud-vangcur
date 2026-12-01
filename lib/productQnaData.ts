@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ProductQuestion, ProductQuestionAnswer } from '@/types';
-import { sanitizeInput, sanitizePlainName, MAX_NAME_LEN } from './security';
+import { sanitizeInput, sanitizePlainName } from './security';
+import { QNA_NAME_MAX } from './inputLimits';
 import { logWarn } from './logger';
 import { withTimeout } from './withTimeout';
 
@@ -14,8 +15,8 @@ const MAX_ANSWER_LEN = 500;
  * আসল সুরক্ষা DB-তে: is_admin_user() RLS policy + trg_protect_profile_privilege trigger।
  */
 /**
- * 🛡️ নিরাপদ সার্ভার সেশন-ভেরিফায়েড অ্যাডমিন ও মডারেটর রোল ভ্যালিডেটর
- * কোনো লোকালস্টোরেজ বা ক্লায়েন্ট ডাটায় বিশ্বাস করা হবে না।
+ * 🛡️ নিরাপদ সার্ভার সেশন-ভেরিফায়েড অ্যাডমিন ও মডারেটর রোল ভ্যালিডেটর
+ * কোনো লোকালস্টোরেজ বা ক্লায়েন্ট ডাটায় বিশ্বাস করা হবে না।
  */
 export async function checkIsUserAdmin(
   supabase: SupabaseClient,
@@ -27,7 +28,7 @@ export async function checkIsUserAdmin(
     const { data: { user }, error: authErr } = await withTimeout(supabase.auth.getUser());
     if (authErr || !user) return false;
 
-    // যদি নির্দিষ্ট কোনো userId দিয়ে ভেরিফাই করতে বলা হয় এবং বর্তমান সেশন আইডির সাথে না মিলে
+    // যদি নির্দিষ্ট কোনো userId দিয়ে ভেরিফাই করতে বলা হয় এবং বর্তমান সেশন আইডির সাথে না মিলে
     if (userId && user.id !== userId) {
       return false;
     }
@@ -117,11 +118,13 @@ export async function submitProductQuestion(
   supabase: SupabaseClient,
   payload: SubmitQuestionPayload,
 ): Promise<{ ok: boolean; data?: ProductQuestion; error?: string }> {
-  const name = sanitizePlainName(payload.userName || '').trim();
+  // নামের সর্বোচ্চ সীমা QNA_NAME_MAX (২০) — লগইন করা ইউজারের প্রোফাইল-নাম বড় হলে ছেঁটে নেওয়া হয়,
+  // যাতে তাদের প্রশ্ন সীমার কারণে আটকে না যায়।
+  const name = sanitizePlainName(payload.userName || '').trim().slice(0, QNA_NAME_MAX).trim();
   const qText = sanitizeInput(payload.question || '').trim();
 
-  if (!name || name.length < 2 || name.length > MAX_NAME_LEN) {
-    return { ok: false, error: 'অনুগ্রহ করে সঠিক নাম দিন (২-৩০ অক্ষর)' };
+  if (!name || name.length < 2) {
+    return { ok: false, error: `অনুগ্রহ করে সঠিক নাম দিন (২-${QNA_NAME_MAX} অক্ষর)` };
   }
 
   if (!qText || qText.length < MIN_QUESTION_LEN || qText.length > MAX_QUESTION_LEN) {
@@ -145,13 +148,13 @@ export async function submitProductQuestion(
 
     if (error || !data) {
       logWarn('[QnA] submitProductQuestion error:', error);
-      return { ok: false, error: 'প্রশ্ন জমা দেওয়া যায়নি। আবার চেষ্টা করুন।' };
+      return { ok: false, error: 'প্রশ্ন জমা দেওয়া যায়নি। আবার চেষ্টা করুন।' };
     }
 
     return { ok: true, data: { ...data, answers: [] } as ProductQuestion };
   } catch (e) {
     logWarn('[QnA] submitProductQuestion exception:', e);
-    return { ok: false, error: 'নেটওয়ার্ক সমস্যা। আবার চেষ্টা করুন।' };
+    return { ok: false, error: 'নেটওয়ার্ক সমস্যা। আবার চেষ্টা করুন।' };
   }
 }
 
@@ -178,13 +181,13 @@ export async function submitProductAnswer(
     const { data: { user } } = await supabase.auth.getUser();
     const liveUserId = user?.id || null;
 
-    // 🛡️ স্পুফিং রোধ: শুধুমাত্র প্রকৃত সার্ভার সেশন-ভেরিফায়েড মডারেটর/অ্যাডমিনই "is_admin: true" পেতে পারবে
+    // 🛡️ স্পুফিং রোধ: শুধুমাত্র প্রকৃত সার্ভার সেশন-ভেরিফায়েড মডারেটর/অ্যাডমিনই "is_admin: true" পেতে পারবে
     let isPrivilegedAdminOrMod = false;
     if (liveUserId) {
       isPrivilegedAdminOrMod = await checkIsUserAdmin(supabase, liveUserId);
     }
 
-    // অ্যাডমিন ছাড়া অন্য কেউ "Vangcur টিম" ব্র্যান্ড নেম স্পুফ করতে পারবে না
+    // অ্যাডমিন ছাড়া অন্য কেউ "Vangcur টিম" ব্র্যান্ড নেম স্পুফ করতে পারবে না
     const finalAuthorName = isPrivilegedAdminOrMod
       ? 'Vangcur টিম'
       : (name && name !== 'Vangcur টিম' ? name : 'কাস্টমার');
@@ -203,12 +206,12 @@ export async function submitProductAnswer(
 
     if (error || !data) {
       logWarn('[QnA] submitProductAnswer error:', error);
-      return { ok: false, error: 'উত্তর জমা দেওয়া যায়নি বা অনুমতি নেই।' };
+      return { ok: false, error: 'উত্তর জমা দেওয়া যায়নি বা অনুমতি নেই।' };
     }
 
     return { ok: true, data: data as ProductQuestionAnswer };
   } catch (e) {
     logWarn('[QnA] submitProductAnswer exception:', e);
-    return { ok: false, error: 'নেটওয়ার্ক সমস্যা। আবার চেষ্টা করুন।' };
+    return { ok: false, error: 'নেটওয়ার্ক সমস্যা। আবার চেষ্টা করুন।' };
   }
 }
