@@ -8,6 +8,11 @@ export interface LocalizedText {
   en: string;
 }
 
+/** [NEW] ছবির ফ্রেমের অনুপাত (প্রস্থ:উচ্চতা)। ব্লকে `aspect` না থাকলে প্রতিটা ব্লক-টাইপ তার আগের
+ *  ডিফল্ট অনুপাতই ব্যবহার করে (hero → 5:4, image → 3:2, imageText → 4:3), তাই পুরনো পেজ বদলায় না।
+ *  ফ্রেমের অনুপাতের সাথে ছবির অনুপাত মিললে `object-cover` এ কিছু কাটা পড়ে না। */
+export type GuideImageAspect = '3:4' | '1:1' | '3:2' | '5:4' | '4:3';
+
 interface BaseBlock {
   /** অ্যাডমিনে drag-reorder ও React key-এর জন্য স্টেবল আইডি, যেমন 'hero-1' */
   id: string;
@@ -25,6 +30,8 @@ export interface HeroBlock extends BaseBlock {
   title: LocalizedText;
   subtitle?: LocalizedText;
   image?: { url: string; alt: LocalizedText };
+  /** [NEW] ছবির ফ্রেমের অনুপাত — না থাকলে 5:4 */
+  aspect?: GuideImageAspect;
 }
 
 export interface RichTextBlock extends BaseBlock {
@@ -110,6 +117,8 @@ export interface ImageTextBlock extends BaseBlock {
   paragraphs: LocalizedText[];
   image: { url: string; alt: LocalizedText };
   imageSide: 'left' | 'right';
+  /** [NEW] ছবির ফ্রেমের অনুপাত — না থাকলে 4:3 */
+  aspect?: GuideImageAspect;
 }
 
 /** [NEW] একক, পুরো-চওড়া ছবি (যেমন "পাশাপাশি ছবি"-র তুলনা-ছবি) — শুধু ছবি + ঐচ্ছিক ক্যাপশন।
@@ -117,13 +126,15 @@ export interface ImageTextBlock extends BaseBlock {
  *  CONTINUATION_TYPES)। `image.url` খালি থাকলে HeroBlock-এর মতোই "এখানে বাস্তব ছবি যোগ করা হবে"
  *  প্লেসহোল্ডার দেখায়।
  *
- *  📐 ছবির সাইজ: ৩:২ অনুপাত, আদর্শ ১৬০০×১০৬৭ px (ন্যূনতম ১২০০×৮০০)। ডেস্কটপে কনটেন্ট-কলাম সর্বোচ্চ
- *  ৮৪০ CSS px চওড়া, মোবাইলে স্ক্রিনের পুরো চওড়া — একই ছবি দুটোতেই ক্রপ ছাড়া মেলে। অন্য অনুপাতের ছবি দিলে
- *  ৩:২ ফ্রেমে `object-cover` হয়ে কিনারা কাটা পড়বে। */
+ *  📐 ছবির সাইজ: ডিফল্ট ৩:২ অনুপাত, আদর্শ ১৬০০×১০৬৭ px (ন্যূনতম ১২০০×৮০০)। `aspect` দিয়ে অনুপাত
+ *  বদলানো যায় (যেমন '1:1' হলে ১৬০০×১৬০০ px)। ডেস্কটপে কনটেন্ট-কলাম সর্বোচ্চ ৮৪০ CSS px চওড়া, মোবাইলে
+ *  স্ক্রিনের পুরো চওড়া। ফ্রেমের চেয়ে ভিন্ন অনুপাতের ছবি দিলে `object-cover` হয়ে কিনারা কাটা পড়বে। */
 export interface ImageBlock extends BaseBlock {
   type: 'image';
   image: { url: string; alt: LocalizedText };
   caption?: LocalizedText;
+  /** [NEW] ছবির ফ্রেমের অনুপাত — না থাকলে 3:2 */
+  aspect?: GuideImageAspect;
 }
 
 export interface ProductRecommendationBlock extends BaseBlock {
