@@ -37,16 +37,6 @@ function HeaderDecor() {
   );
 }
 
-function SecurityShieldIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" className="text-white">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      <line x1="12" y1="8.25" x2="12" y2="12.75" />
-      <circle cx="12" cy="15.5" r="0.75" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
 function CheckPerkIcon() {
   return (
     <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-light text-white shadow-2xs">
@@ -85,13 +75,9 @@ export default function PreConfirmLoginModal({
           >
             <HeaderDecor />
 
-            <div className="relative z-10 mx-auto mb-3.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-white ring-4 ring-white/80 [@media(max-height:760px)]:mb-2.5">
-              <SecurityShieldIcon />
-            </div>
-
             <div className="relative z-10 mx-auto mb-3 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50/90 px-3 py-1 font-body text-[11px] font-bold text-amber-900 shadow-2xs">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-              <span>{lang === 'en' ? 'Currently Not Logged In' : 'আপনি এই মুহূর্তে আনলগইন অবস্থায় আছেন'}</span>
+              <span>{lang === 'en' ? 'Currently Not Logged In' : 'আপনি এই মুহূর্তে আনলগইন অবস্থায় আছেন'}</span>
             </div>
 
             <h3 className="relative z-10 shrink-0 font-body text-[18px] font-extrabold text-ink leading-snug">
@@ -101,7 +87,7 @@ export default function PreConfirmLoginModal({
             <p className="relative z-10 mt-2 shrink-0 font-body text-[13px] leading-relaxed text-muted">
               {lang === 'en'
                 ? 'Logging in or creating an account unlocks these convenient benefits:'
-                : 'লগইন বা সাইন-আপ করলে কেনাকাটায় আপনার জন্য যা যা সহজ হবে:'}
+                : 'লগইন বা সাইন-আপ করলে কেনাকাটায় আপনার জন্য যা যা সহজ হবে:'}
             </p>
 
             <div className="relative z-10 my-4 shrink-0 rounded-[14px] [@media(max-height:760px)]:my-3 border border-white/90 bg-white/85 p-4 text-left shadow-xs backdrop-blur-md space-y-3.5">
@@ -117,7 +103,7 @@ export default function PreConfirmLoginModal({
                 <CheckPerkIcon />
                 <div className="min-w-0 flex-1 font-body text-[13px] leading-snug text-ink/85">
                   <strong>{lang === 'en' ? 'Coupons & Free Delivery Deals:' : 'কুপন ডিসকাউন্ট ও ফ্রি ডেলিভারি:'}</strong>{' '}
-                  {lang === 'en' ? 'Get special coupon discounts and free delivery deals on future orders.' : 'ভবিষ্যতে কেনাকাটায় বিশেষ কুপন ছাড় ও ফ্রি ডেলিভারি সুবিধা।'}
+                  {lang === 'en' ? 'Get special coupon discounts and free delivery deals on future orders.' : 'ভবিষ্যতে কেনাকাটায় বিশেষ কুপন ছাড় ও ফ্রি ডেলিভারি সুবিধা।'}
                 </div>
               </div>
 
@@ -125,7 +111,7 @@ export default function PreConfirmLoginModal({
                 <CheckPerkIcon />
                 <div className="min-w-0 flex-1 font-body text-[13px] leading-snug text-ink/85">
                   <strong>{lang === 'en' ? 'Language Toggle & Priority Support:' : 'ভাষা পরিবর্তন ও দ্রুত সাপোর্ট:'}</strong>{' '}
-                  {lang === 'en' ? 'Switch between Bangla & English easily with priority customer care.' : 'বাংলা/English মোড পরিবর্তন ও দ্রুত কাস্টমার কেয়ার সহায়তা।'}
+                  {lang === 'en' ? 'Switch between Bangla & English easily with priority customer care.' : 'বাংলা/English মোড পরিবর্তন ও দ্রুত কাস্টমার কেয়ার সহায়তা।'}
                 </div>
               </div>
             </div>
