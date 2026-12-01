@@ -51,15 +51,15 @@ function WideContainer({ children, className = '' }: { children: React.ReactNode
 // 🛠️ ফিক্স (দ্বিতীয় দফা): প্রথম দফায় শুধু headless ব্লকের *উপরের* প্যাডিং
 // কমানো হয়েছিল — কিন্তু headless ব্লকের নিজের *নিচের* প্যাডিং, আর তার আগের
 // (headed) ব্লকের নিচের প্যাডিং তখনও পুরো `py-8`/`pb-8` থেকে যেত। ফলে lead
-// প্যারাগ্রাফ → headless checklist/steps → headless trail প্যারাগ্রাফ — এই
-// টানা সিকোয়েন্সে প্রতিটা জোড়ার মাঝখানে তখনও প্রায় ৩৬px ফাঁকা গ্যাপ থেকে
+// প্র্যাগ্রাফ → headless checklist/steps → headless trail প্র্যাগ্রাফ — এই টানা
+// সিকোয়েন্সে প্রতিটা জোড়ার মাঝখানে তখনও প্রায় ৩৬px ফাঁকা গ্যাপ থেকে
 // যাচ্ছিল (স্ক্রিনশটে আবার রিপোর্ট হওয়া সমস্যা)। এখন প্রতিটা ব্লকের স্পেসিং
 // তার *নিজের* heading থাকা/না-থাকা (উপরের গ্যাপ) আর *পরের* ব্লকের heading
 // থাকা/না-থাকা (নিচের গ্যাপ) — দুটো মিলিয়ে ঠিক হয়, যাতে একই সেকশনের ভেতরের
 // সবগুলো টুকরা (lead + list + trail) একসাথে একটানা দেখায়, কিন্তু দুটো আলাদা
 // সেকশনের মাঝে (যেখানে পরের ব্লকের নিজস্ব heading আছে) স্বাভাবিক বড় প্যাডিং
 // বজায় থাকে। শূন্য (একদম গ্যাপ-ছাড়া) না রেখে ইচ্ছাকৃতভাবে অল্প একটু স্পেস
-// (৪px) রাখা হয়েছে, যাতে টুকরাগুলো একদম গায়ে-গায়ে লেগে না যায়।
+// (৪পিক্সেল) রাখা হয়েছে, যাতে টুকরাগুলো একদম গায়ে-গায়ে লেগে না যায়।
 const CONTINUATION_TYPES = new Set(['richText', 'checklist', 'steps', 'image']);
 
 function isContinuationBlock(block?: GuideBlock): boolean {
@@ -82,7 +82,7 @@ function getHeadingIcon(icon?: string, headingText?: string): string {
   if (/পার্থক্য|তুলনা|vs|ভার্সাস|compare|difference/i.test(lower)) return 'scale';
   if (/neon gas|আসল কথা|গ্যাস|bulb|বাল্ব|কেন|কীভাবে|জানুন|idea/i.test(lower)) return 'bulb';
   if (/কখন কোনটা|বেছে নেবেন|পছন্দ|choose|choice|which|target/i.test(lower)) return 'target';
-  if (/কোথায় পড়ে|কোথায়|স্থান|অবস্থান|where|pin|ক্যাটাগরি/i.test(lower)) return 'pin';
+  if (/কোথায় পড়ে|কোথায়|স্থান|অবস্থান|where|pin|ক্যাটাগরি/i.test(lower)) return 'pin';
   if (/উচিত না|ভুল|সতর্ক|সাবধান|warning|mistake|avoid|never/i.test(lower)) return 'warning';
   if (/চেকলিস্ট|চেক|তালিকা|checklist|check/i.test(lower)) return 'clipboard';
   if (/প্রসেস|পদ্ধতি|ধাপ|স্টেপ|process|step|install|লাগাবেন/i.test(lower)) return 'wrench';
@@ -97,7 +97,8 @@ function getHeadingIcon(icon?: string, headingText?: string): string {
 
 function BlockHeading({ text, lang, icon }: { text?: LocalizedText; lang: Lang; icon?: string }) {
   if (!text) return null;
-  const rawText = t(text, lang);
+  // হেডিংয়ে [টেক্সট](/লিংক) লিখলেও যেন কাঁচা মার্কডাউন না দেখায় — renderLinkedText দিয়ে রেন্ডার
+  const rawText = tl(text, lang);
   const resolvedIcon = getHeadingIcon(icon, text.bn + ' ' + text.en);
   return (
     <div className="mb-4 flex items-center gap-3">
@@ -153,15 +154,15 @@ function HeroBlockView({ block, lang }: { block: HeroBlock; lang: Lang }) {
         <div>
           {block.eyebrow && (
             <div className="mb-3 inline-flex items-center rounded-full border border-brand-light/35 bg-white/90 px-3.5 py-1 font-body text-[11px] font-bold uppercase tracking-wider text-brand-light shadow-2xs">
-              {t(block.eyebrow, lang)}
+              {tl(block.eyebrow, lang)}
             </div>
           )}
           <h1 className="font-body text-[26px] font-extrabold leading-tight text-ink sm:text-[34px]">
-            {t(block.title, lang)}
+            {tl(block.title, lang)}
           </h1>
           {block.subtitle && (
             <p className="mt-3 max-w-[560px] font-body text-[15.5px] leading-[1.85] text-muted sm:text-[16px]">
-              {t(block.subtitle, lang)}
+              {tl(block.subtitle, lang)}
             </p>
           )}
         </div>
@@ -210,7 +211,7 @@ function CardGridBlockView({ block, lang }: { block: CardGridBlock; lang: Lang }
                 ইতিমধ্যে আছে, প্রতিটা কার্ডে আলাদা আইকন দরকার নেই। */}
             {card.tag && (
               <div className="mb-1 font-body text-[11px] font-bold uppercase tracking-wide text-brand-light">
-                {t(card.tag, lang)}
+                {tl(card.tag, lang)}
               </div>
             )}
             <h3 className="mb-2 font-body text-[15.5px] font-bold text-ink leading-snug">{tl(card.title, lang)}</h3>
@@ -240,7 +241,7 @@ function PriceTableBlockView({ block, lang }: { block: PriceTableBlock; lang: La
           <tbody>
             {block.rows.map((row, i) => (
               <tr key={i} className={i % 2 ? 'bg-white' : 'bg-brand-bg/10'}>
-                <td className="border-t border-border-base px-4 py-3 font-medium text-ink">{t(row.label, lang)}</td>
+                <td className="border-t border-border-base px-4 py-3 font-medium text-ink">{tl(row.label, lang)}</td>
                 <td className="border-t border-border-base px-4 py-3 text-muted whitespace-nowrap">
                   {row.unit ? t(row.unit, lang) : '—'}
                 </td>
@@ -270,7 +271,7 @@ function ComparisonTableBlockView({ block, lang }: { block: ComparisonTableBlock
               </th>
               {block.columnHeaders.map((h, i) => (
                 <th key={i} className="bg-brand-bg/40 px-4 py-3 text-left font-bold text-ink">
-                  {t(h, lang)}
+                  {tl(h, lang)}
                 </th>
               ))}
             </tr>
@@ -283,7 +284,7 @@ function ComparisonTableBlockView({ block, lang }: { block: ComparisonTableBlock
                   <td
                     className={`sticky left-0 z-10 border-t border-border-base px-4 py-3 font-bold text-ink shadow-[2px_0_4px_rgba(0,0,0,0.06)] ${rowBg}`}
                   >
-                    {t(row.label, lang)}
+                    {tl(row.label, lang)}
                   </td>
                   {row.values.map((v, j) => (
                     <td key={j} className={`border-t border-border-base px-4 py-3 text-ink/85 ${rowBg}`}>
@@ -457,7 +458,7 @@ function ImageBlockView({ block, lang, nextBlock }: { block: ImageBlock; lang: L
           <ImageOrPlaceholder lang={lang} aspect="aspect-[3/2]" />
         )}
         {caption && (
-          <figcaption className="mt-2.5 text-center font-body text-[13px] leading-[1.7] text-muted">{caption}</figcaption>
+          <figcaption className="mt-2.5 text-center font-body text-[13px] leading-[1.7] text-muted">{renderLinkedText(caption)}</figcaption>
         )}
       </figure>
     </Container>
@@ -609,7 +610,7 @@ function GalleryBlockView({ block, lang }: { block: GalleryBlock; lang: Lang }) 
           <div key={i} className="overflow-hidden rounded-2xl border border-border-base bg-white shadow-xs">
             <ImageOrPlaceholder image={item.image} lang={lang} aspect="aspect-square" sizes="240px" />
             {item.caption && (
-              <div className="p-2.5 font-body text-[12.5px] sm:text-[13px] leading-snug text-muted">{t(item.caption, lang)}</div>
+              <div className="p-2.5 font-body text-[12.5px] sm:text-[13px] leading-snug text-muted">{tl(item.caption, lang)}</div>
             )}
           </div>
         ))}
@@ -623,7 +624,7 @@ function CtaBlockView({ block, lang, hrefMap }: { block: CtaBlock; lang: Lang; h
   return (
     <Container className="py-8">
       <div className="flex flex-col items-center gap-4 rounded-3xl bg-gradient-to-br from-[#F0F7FF] via-white to-white p-8 text-center shadow-sh1 ring-1 ring-brand-light/20">
-        <h2 className="font-body text-[19px] font-extrabold text-ink">{t(block.heading, lang)}</h2>
+        <h2 className="font-body text-[19px] font-extrabold text-ink">{tl(block.heading, lang)}</h2>
         <Link prefetch={false}
           href={resolvedHref}
           className="shimmer-sheen rounded-full bg-gradient-to-r from-info to-brand-light px-7 py-[13.5px] font-body text-[15px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] active:scale-95"
