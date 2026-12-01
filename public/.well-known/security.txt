@@ -1,4 +1,4 @@
-Contact: mailto:support@vangcur.com
-Expires: 2027-11-30T00:00:00.000Z
+Contact: mailto:vangcurgadgets@gmail.com
+Expires: 2027-11-30T23:59:59.000Z
 Preferred-Languages: bn, en
 Canonical: https://vangcur.com/.well-known/security.txt
