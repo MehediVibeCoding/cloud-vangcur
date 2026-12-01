@@ -1,6 +1,7 @@
 // [REPLACE] ফাইলের পাথ: lib/checkoutData.ts
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { BKASH_NUMBER } from '@/lib/siteContact';
+import { withTimeout } from '@/lib/withTimeout';
 
 /**
  * ⚠️ শুধু UI দেখানোর জন্য (বাটন show/hide) — এটা অথোরাইজেশন চেক না।
@@ -284,4 +285,23 @@ export async function fetchShipConfig(supabase: SupabaseClient): Promise<ShipCon
   } catch {
     return DEFAULT_SHIP_CFG;
   }
+}
+
+/**
+ * টাকা পাঠানোর আগের সার্ভিস-চেক: ব্রাউজার থেকে ডাটাবেজ পড়া যাচ্ছে কিনা (দুইবার চেষ্টা)।
+ * false হলে চেকআউট বিকাশ নম্বর না দেখিয়ে WhatsApp-অর্ডার দেখায়।
+ */
+export async function checkOrderServiceUp(supabase: SupabaseClient): Promise<boolean> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const { error } = await withTimeout(
+        supabase.from('store_settings').select('setting_key').eq('setting_key', 'vc_shipping').maybeSingle(),
+        6000,
+      );
+      if (!error) return true;
+    } catch {
+      // টাইমআউট/নেটওয়ার্ক — আরেকবার
+    }
+  }
+  return false;
 }

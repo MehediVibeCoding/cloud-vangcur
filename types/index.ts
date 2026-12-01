@@ -229,6 +229,9 @@ export interface ActionResponse<T = unknown> {
 export interface OrderPayloadItem {
   id: string;
   qty: number;
+  /** শুধু লাইফবোট মেসেজে দেখানোর জন্য (ডাটাবেজ থেকে আসল নাম/দাম না পেলে) — বিল হিসাবে কখনো ব্যবহার হয় না */
+  name?: string;
+  price?: number;
 }
 
 export interface OrderPayload {
@@ -250,6 +253,9 @@ export interface OrderPayload {
    *  খালি থাকলে মানুষ, কিছু লেখা থাকলে বট — সার্ভার সাথে সাথে বাতিল করে দেয়। */
   hp?: string;
 }
+
+/** DB/নেটওয়ার্ক ব্যর্থ হলেও পুরো অর্ডার অ্যাডমিনের Telegram-এ পৌঁছেছে */
+export type CreateOrderResponse = ActionResponse<CreateOrderResult> & { rescued?: boolean };
 
 export interface CreateOrderResult {
   id: string | number;

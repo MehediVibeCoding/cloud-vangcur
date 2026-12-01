@@ -17,6 +17,8 @@ interface TelegramOrderNotification {
   paymentLast4?: string;
   // অর্ডার ট্রাস্ট স্কোর (lib/riskEngine.ts) — হিসাব না পেলে বা সময়মতো না এলে undefined, তখন মেসেজে এই লাইন থাকে না
   risk?: { level: 'green' | 'yellow' | 'red'; score: number; reasons: string[] } | null;
+  /** পুনঃচেষ্টার মেসেজে ওপরে বাড়তি লাইন (সাধারণ টেক্সট, escape হয়ে যায়) */
+  delayedNote?: string;
 }
 
 // parse_mode 'HTML'-এ পাঠানোর আগে সব ডাইনামিক (কাস্টমার-সরবরাহিত) স্ট্রিং এটা দিয়ে escape হয়
@@ -29,18 +31,19 @@ function escapeTelegramHtml(value: string): string {
     .replace(/>/g, '&gt;');
 }
 
-export async function sendTelegramOrderNotification(order: TelegramOrderNotification): Promise<void> {
+/** true = Telegram মেসেজটা গ্রহণ করেছে */
+export async function sendTelegramOrderNotification(order: TelegramOrderNotification): Promise<boolean> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
 
   if (!token || !chatId) {
-    return;
+    return false;
   }
 
   const e = escapeTelegramHtml;
 
   const itemsText = order.items
-    .map((i, idx) => `${idx + 1}. <b>${e(i.name)}</b> × ${i.qty} — ৳${(i.price * i.qty).toLocaleString('en-US')}`)
+    .map((i, idx) => `${idx + 1}. <b>${e(i.name.slice(0, 70))}</b> × ${i.qty} — ৳${(i.price * i.qty).toLocaleString('en-US')}`)
     .join('\n');
 
   const paymentInfo = order.paymentTxn
@@ -65,6 +68,7 @@ export async function sendTelegramOrderNotification(order: TelegramOrderNotifica
     : '';
 
   const message = `<b>নতুন অর্ডার এসেছে</b>\n` +
+    `${order.delayedNote ? `<b>${e(order.delayedNote)}</b>\n` : ''}` +
     `${DIVIDER}\n` +
     `<b>অর্ডার নং:</b> ${e(order.orderNum)}\n` +
     `${riskText}` +
@@ -101,9 +105,35 @@ export async function sendTelegramOrderNotification(order: TelegramOrderNotifica
       try { detail = (await res.text()).slice(0, 300); } catch { /* ignore */ }
       logWarn('[Telegram] sendMessage failed:', res.status, detail, '| order:', order.orderNum);
     }
+    return res.ok;
   } catch (err) {
     logWarn('[Telegram] Failed to send order notification:', err, '| order:', order.orderNum);
+    return false;
   }
+}
+
+// 🛟 লাইফবোট: অর্ডার ডাটাবেজে সেভ করা না গেলে পুরো অর্ডার সরাসরি অ্যাডমিনকে। সাধারণ টেক্সট (parse_mode ছাড়া),
+// তাই কাস্টমারের লেখা কোনো অক্ষরে মেসেজ প্রত্যাখ্যাত হয় না। একবার ব্যর্থ হলে আরেকবার চেষ্টা।
+export async function sendTelegramLifeboat(text: string): Promise<boolean> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) return false;
+
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text: text.slice(0, 4000) }),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (res.ok) return true;
+      logWarn('[Telegram] lifeboat sendMessage failed:', res.status, '| attempt:', attempt);
+    } catch (err) {
+      logWarn('[Telegram] lifeboat error:', err, '| attempt:', attempt);
+    }
+  }
+  return false;
 }
 
 // ✅ বিকাশ পেমেন্ট অটো-ভেরিফাই হয়ে অর্ডার কনফার্ম হলে ছোট একটা অ্যালার্ট।

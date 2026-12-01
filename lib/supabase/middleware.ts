@@ -39,7 +39,16 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  await supabase.auth.getUser();
+  // Supabase ঝুলে গেলে যেন পেজ ও চেকআউট (server action) আটকে না থাকে — সর্বোচ্চ ৫ সেকেন্ড।
+  // শুধু অপেক্ষা ছাড়া হয়; সেশন-কুকি মোছা বা বদলানো হয় না।
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    supabase.auth.getUser(),
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, 5000);
+    }),
+  ]);
+  clearTimeout(timer);
 
   return supabaseResponse;
 }

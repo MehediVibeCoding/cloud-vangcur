@@ -7,6 +7,9 @@ import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'motion/react';
 import { createClient } from '@/lib/supabase/client';
 import { createOrder } from '@/app/actions/checkout';
+import { OrderFailedPanel, OrderReceivedScreen, ServiceDownPanel } from '@/app/components/checkout/OrderFallback';
+import { buildWhatsAppOrderUrl } from '@/lib/orderWhatsApp';
+import { withTimeout } from '@/lib/withTimeout';
 import { getFingerprintId } from '@/lib/fingerprint';
 import {
   checkOAuthCallback, mergeGuestOrdersToUser, signInWithGoogle,
@@ -46,6 +49,7 @@ import {
   validateTxnId,
   fetchBkashNumber,
   fetchShipConfig,
+  checkOrderServiceUp,
   calculateAdvancePayment,
   MAX_ONLINE_ORDER_TOTAL,
   checkIsPrivilegedClient,
@@ -380,6 +384,34 @@ export default function CheckoutPage() {
   const [policyModalOpen, setPolicyModalOpen] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  // 🛟 ব্যর্থতা-অবস্থা: ধাপ ২-এর সার্ভিস-চেক (null = যাচাই চলছে), শেষ অর্ডার-চেষ্টার এরর,
+  // অনেকক্ষণ উত্তর না আসা, আর লাইফবোটে অর্ডার পৌঁছানো
+  const [serviceUp, setServiceUp] = useState<boolean | null>(null);
+  const [serviceCheckNo, setServiceCheckNo] = useState(0);
+  const [orderError, setOrderError] = useState<string | null>(null);
+  const [slowSubmit, setSlowSubmit] = useState(false);
+  const [orderRescued, setOrderRescued] = useState(false);
+
+  useEffect(() => {
+    if (step !== 2) return;
+    let cancelled = false;
+    setServiceUp(null);
+    checkOrderServiceUp(supabase).then((up) => {
+      if (!cancelled) setServiceUp(up);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [step, serviceCheckNo, supabase]);
+
+  useEffect(() => {
+    if (!submitting) {
+      setSlowSubmit(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlowSubmit(true), 20000);
+    return () => clearTimeout(timer);
+  }, [submitting]);
   const confirmLockRef = useRef(false);
   const fingerprintIdRef = useRef('');
   // (audit P2-B1) প্রতিটা চেকআউট-চেষ্টার জন্য একটাই কী; সফল হলে পরের অর্ডারের জন্য নতুন হয়
@@ -802,6 +834,28 @@ export default function CheckoutPage() {
 
   const balance = Math.max(0, total - advanceInfo.totalAdvance);
 
+  const shipOption = getShipOptions(dist).find((o) => o.key === selectedShip);
+  const whatsAppOrderUrl = buildWhatsAppOrderUrl(
+    {
+      name: name.trim(),
+      phone: phone.trim(),
+      district: getDistrictLabel(dist, lang),
+      address: addr.trim(),
+      email: email.trim(),
+      shippingLabel: shipOption ? (lang === 'en' ? shipOption.nameEn : shipOption.name) : undefined,
+      items: cartItems,
+      subtotal: sub,
+      discount: discountAmount,
+      couponCode: appliedCoupon?.code || couponInput.trim() || undefined,
+      shippingCost: effectiveShippingCost,
+      total,
+      advance: advanceInfo.totalAdvance,
+      txn: txn.trim() || undefined,
+      last4: last4.trim() || undefined,
+    },
+    lang,
+  );
+
   // সাবটোটাল বা ফোন নম্বর বদলালে আগের ব্যর্থ-কুপনের ফলাফল বাসি হয়ে যায় (যেমন "মিনিমাম
   // অর্ডার"-এর কারণে ফেল করা কুপন এখন পাস করতে পারে) — তাই আবার "প্রয়োগ" করতে দিই।
   useEffect(() => {
@@ -878,10 +932,17 @@ export default function CheckoutPage() {
 
     // 🛡️ শুধুমাত্র DB-ভিত্তিক অ্যাডমিন/মডারেটর যাচাই (আগে হার্ডকোডেড ইমেইল ছিল)
     const user = useAuthStore.getState().currentUser;
-    const isMod = await checkIsPrivilegedClient(supabase, user?.id);
+    const isMod = await withTimeout(checkIsPrivilegedClient(supabase, user?.id), 4000, false);
 
-    if (isDirectQuickOrder && couponInput.trim() && !appliedCoupon) {
+    // সার্ভিস বন্ধ থাকলে কুপন যাচাই আটকে রাখবে না — ধাপ ২-এ WhatsApp-অর্ডার দেখানো হবে
+    let verifyCoupon = isDirectQuickOrder && !!couponInput.trim() && !appliedCoupon;
+    if (verifyCoupon) {
       setStep1BtnStatus('verifying');
+      verifyCoupon = await checkOrderServiceUp(supabase);
+      if (!verifyCoupon) setStep1BtnStatus('idle');
+    }
+
+    if (verifyCoupon) {
       const success = await handleApplyCoupon(undefined, couponInput);
       if (!success) {
         setStep1BtnStatus('idle');
@@ -999,7 +1060,7 @@ export default function CheckoutPage() {
 
     // 🛡️ শুধুমাত্র DB-ভিত্তিক অ্যাডমিন/মডারেটর যাচাই (আগে হার্ডকোডেড ইমেইল ছিল)
     const user = useAuthStore.getState().currentUser;
-    const isMod = await checkIsPrivilegedClient(supabase, user?.id);
+    const isMod = await withTimeout(checkIsPrivilegedClient(supabase, user?.id), 4000, false);
 
     if (!isMod && total > MAX_ONLINE_ORDER_TOTAL) {
       if (typeof window !== 'undefined') {
@@ -1011,6 +1072,7 @@ export default function CheckoutPage() {
 
     confirmLockRef.current = true;
     setSubmitting(true);
+    setOrderError(null);
 
     if (!idempotencyKeyRef.current) {
       try {
@@ -1045,7 +1107,7 @@ export default function CheckoutPage() {
         address: addr.trim(),
         email: email.trim(),
         shipping: selectedShip,
-        items: cartItems.map((i) => ({ id: String(i.id), qty: i.qty })),
+        items: cartItems.map((i) => ({ id: String(i.id), qty: i.qty, name: i.name, price: i.price })),
         paymentTxn: txn.trim(),
         paymentLast4: last4.trim(),
         fingerprintId: fingerprintIdRef.current,
@@ -1054,7 +1116,29 @@ export default function CheckoutPage() {
         lang,
       });
 
+      // 🛟 সেভ হয়নি, কিন্তু অর্ডার অ্যাডমিনের কাছে পৌঁছেছে — আবার সাবমিট ঠেকাতে লক খোলা হয় না
+      if (!result.ok && result.rescued) {
+        setSubmitting(false);
+        setConfirmAnim('idle');
+        setOrderRescued(true);
+        orderDoneRef.current = true;
+        useCartStore.getState().clearCart();
+        removeAppliedCoupon();
+        clearDraft();
+        try {
+          sessionStorage.removeItem('vc_form_draft');
+          sessionStorage.removeItem('vc_lead_id');
+          sessionStorage.removeItem('vc_quick_order_items');
+          localStorage.removeItem('vc_quick_order_items');
+          sessionStorage.removeItem('vc_checkout_step');
+        } catch {
+          // ignore
+        }
+        return;
+      }
+
       if (!result.ok || !result.data) {
+        setOrderError(result.error || t('দুঃখিত, অর্ডার সেভ করা যায়নি। আবার চেষ্টা করুন।'));
         setSubmitting(false);
         setConfirmAnim('idle');
         confirmLockRef.current = false;
@@ -1080,8 +1164,9 @@ export default function CheckoutPage() {
 
       const { id: orderId, orderNum: num } = result.data;
       idempotencyKeyRef.current = ''; // সফল — পরের অর্ডার নতুন কী পাবে
-      const { data: userData } = await supabase.auth.getUser();
-      const currentUserId = userData?.user?.id || null;
+      // অর্ডার হয়ে গেছে — এই লুকআপ ব্যর্থ/ধীর হলেও সফল-পথ থামবে না
+      const userRes = await withTimeout(supabase.auth.getUser(), 4000).catch(() => null);
+      const currentUserId = userRes?.data?.user?.id || null;
 
       recordLocalOrderTimestamp();
       removeAppliedCoupon();
@@ -1139,6 +1224,7 @@ export default function CheckoutPage() {
       setSubmitting(false);
       setConfirmAnim('idle');
       confirmLockRef.current = false;
+      setOrderError(t('নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।'));
       showToast(t('নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।'));
     }
   // NOTE (audit): এই react-hooks/exhaustive-deps warning ইচ্ছা করেই ঠিক করা হয়নি — dependency আন্দাজে যোগ করলে অসীম লুপ বা অপ্রত্যাশিত রি-রান হতে পারে।
@@ -1583,7 +1669,13 @@ export default function CheckoutPage() {
               transition={{ duration: 0.32, ease: [0.4, 0, 0.2, 1] }}
               className="px-6 py-4"
             >
-              {hasZeroAdvanceVoucher ? (
+              {serviceUp === null ? (
+                <div className="flex items-center justify-center gap-2 py-14 font-body text-[13px] font-bold text-muted">
+                  <IconSpinner /> {lang === 'en' ? 'Checking…' : 'যাচাই করা হচ্ছে…'}
+                </div>
+              ) : !serviceUp ? (
+                <ServiceDownPanel href={whatsAppOrderUrl} lang={lang} onRetry={() => setServiceCheckNo((n) => n + 1)} />
+              ) : hasZeroAdvanceVoucher ? (
                 <>
                   <div className="mb-4 rounded-[20px] border border-emerald-300/70 bg-gradient-to-br from-emerald-50 via-white to-[#ECFDF5] p-5 text-center shadow-xs">
                     <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
@@ -1959,11 +2051,26 @@ export default function CheckoutPage() {
                   </span>
                 </motion.button>
               </div>
+
+              {(orderError || slowSubmit) && (
+                <OrderFailedPanel
+                  href={whatsAppOrderUrl}
+                  lang={lang}
+                  message={
+                    orderError ||
+                    (lang === 'en' ? 'This is taking longer than usual.' : 'স্বাভাবিকের চেয়ে বেশি সময় লাগছে।')
+                  }
+                />
+              )}
             </motion.div>
           )}
           </AnimatePresence>
         </div>
       </div>
+
+      {orderRescued && (
+        <OrderReceivedScreen href={whatsAppOrderUrl} lang={lang} onHome={() => router.replace('/')} />
+      )}
 
       <PreConfirmLoginModal
         isOpen={showPreConfirm}

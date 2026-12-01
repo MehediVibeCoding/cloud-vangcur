@@ -24,11 +24,27 @@ import { scoreAndSaveOrderRisk, waitForRisk } from '@/lib/riskScoring';
 import { topRiskReasons } from '@/lib/riskEngine';
 import { sendTelegramOrderNotification, sendTelegramPaymentAutoConfirm } from '@/lib/telegram';
 import { getClientIp } from '@/lib/limiter';
-import type { ActionResponse, CreateOrderResult, OrderPayload } from '@/types';
+import { sendLifeboatOrder, type LifeboatOrder } from '@/lib/lifeboat';
+import { withTimeout } from '@/lib/withTimeout';
+import type { ActionResponse, CreateOrderResponse, CreateOrderResult, OrderPayload } from '@/types';
 
 const MAX_ITEMS = 30;
 const MAX_QTY_PER_ITEM = MAX_QTY_PER_PRODUCT;
 const GENERIC_RETRY_MSG = 'একটু পরে আবার চেষ্টা করুন';
+const DB_TIMEOUT_MS = 7000;
+
+// 🛟 এক রিকোয়েস্টের লাইফবোট-অবস্থা: যাচাই পাস হওয়ার পর order ভরা হয়; অর্ডার সেভ হলে saved।
+interface RescueContext {
+  order: LifeboatOrder | null;
+  saved: CreateOrderResult | null;
+}
+
+/** অর্ডার সেভ করা গেল না (DB/নেটওয়ার্ক) — পুরো অর্ডার অ্যাডমিনকে পাঠায় */
+async function rescue(ctx: RescueContext, stage: string, errorText: string): Promise<CreateOrderResponse> {
+  if (!ctx.order) return fail(errorText);
+  const rescued = await sendLifeboatOrder({ ...ctx.order, stage });
+  return { ok: false, error: errorText, rescued };
+}
 
 function fail(error: string): ActionResponse<CreateOrderResult> {
   return { ok: false, error };
@@ -128,7 +144,22 @@ async function findOrderByIdempotencyKey(
   return { id: data.id, orderNum: String(data.order_num || '') };
 }
 
-export async function createOrder(payload: OrderPayload): Promise<ActionResponse<CreateOrderResult>> {
+export async function createOrder(payload: OrderPayload): Promise<CreateOrderResponse> {
+  const ctx: RescueContext = { order: null, saved: null };
+  try {
+    return await placeOrder(payload, ctx);
+  } catch (e) {
+    logError('[checkout] unexpected createOrder error:', e);
+    if (ctx.saved) return { ok: true, data: ctx.saved };
+    if (!ctx.order) throw e;
+    const msg = payload?.lang === 'en'
+      ? (staticDictionary['দুঃখিত, অর্ডার সেভ করা যায়নি। আবার চেষ্টা করুন।'] ?? 'Sorry, the order could not be saved. Please try again.')
+      : 'দুঃখিত, অর্ডার সেভ করা যায়নি। আবার চেষ্টা করুন।';
+    return rescue(ctx, 'অপ্রত্যাশিত ত্রুটি', msg);
+  }
+}
+
+async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<CreateOrderResponse> {
   const lang = payload?.lang === 'en' ? 'en' : 'bn';
   const t = (text: string): string => (lang === 'en' ? (staticDictionary[text] ?? text) : text);
 
@@ -196,12 +227,45 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
   const cleanItems: { id: string; qty: number }[] = Object.entries(mergedMap).map(([id, qty]) => ({ id, qty }));
   const targetProductIds = cleanItems.map((item) => item.id);
 
+  // 🛟 যাচাই পাস — এখান থেকে DB/নেটওয়ার্ক ব্যর্থ হলে অর্ডার লাইফবোটে যাবে। নাম/দাম আপাতত ব্রাউজারের
+  // (শুধু মেসেজে দেখানোর জন্য); ডাটাবেজ থেকে আসল দাম পেলে নিচে বদলে যায়।
+  const clientItems = cleanItems.map((c) => {
+    const raw = rawItems.find((r) => String(r?.id ?? '').trim() === c.id);
+    const price = Number(raw?.price);
+    return {
+      ...c,
+      name: sanitizePlainName(String(raw?.name || '')).slice(0, 60),
+      price: Number.isFinite(price) && price >= 0 && price <= 1_000_000 ? price : undefined,
+    };
+  });
+  const rescueOrder: LifeboatOrder = {
+    stage: '',
+    maybeSaved: false,
+    name, phone, district: dist, address: addr, email, shipping,
+    items: clientItems,
+    pricesVerified: false,
+    couponCode: couponCode.slice(0, 40) || undefined,
+    txn: validateTxnId(txn) ? txn : undefined,
+    last4: /^\d{4}$/.test(last4) ? last4 : undefined,
+    idempotencyKey: idempotencyKey || undefined,
+    ip: await readClientIp(),
+  };
+  if (clientItems.every((i) => i.price !== undefined)) {
+    const cSub = clientItems.reduce((s, i) => s + (i.price ?? 0) * i.qty, 0);
+    rescueOrder.shippingCost = shipPrice(shipping, DEFAULT_SHIP_CFG);
+    rescueOrder.total = cSub + rescueOrder.shippingCost;
+  }
+  // পেমেন্ট-তথ্যের যাচাই (নিচে ভাউচার-সাপেক্ষে) পাস করার মতো না হলে লাইফবোট চালু হয় না
+  const paymentLooksValid =
+    (!!txn || !!last4) && (!txn || validateTxnId(txn)) && (!last4 || /^\d{4}$/.test(last4));
+  if (paymentLooksValid) ctx.order = rescueOrder;
+
   let service: SupabaseClient;
   try {
-    service = createServiceClient();
+    service = createServiceClient({ timeoutMs: DB_TIMEOUT_MS });
   } catch (e) {
     logError('[checkout] service client init failed:', e);
-    return fail(t('সার্ভার কনফিগারেশন সমস্যা, একটু পরে চেষ্টা করুন'));
+    return rescue(ctx, 'সার্ভার কনফিগারেশন', t('সার্ভার কনফিগারেশন সমস্যা, একটু পরে চেষ্টা করুন'));
   }
 
   let currentUserId: string | null = null;
@@ -217,7 +281,7 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
     (async (): Promise<{ userId: string; email: string | null; privileged: boolean } | null> => {
       try {
         const cookieClient = await createClient();
-        const { data: userData } = await cookieClient.auth.getUser();
+        const { data: userData } = await withTimeout(cookieClient.auth.getUser(), 5000);
         if (!userData?.user) return null;
 
         // প্রোফাইল টেবিল থেকে অ্যাডমিন/মডারেটর রোল যাচাই — শুধুমাত্র DB-ভিত্তিক
@@ -312,9 +376,10 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
   }
 
   let legendaryVoucherReserved = false;
+  let voucherLookupFailed = false;
   if (currentUserId) {
     try {
-      const { data: voucherRow } = await service
+      const { data: voucherRow, error: voucherErr } = await service
         .from('legendary_vouchers')
         .update({ is_available: false })
         .eq('user_id', currentUserId)
@@ -322,7 +387,9 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
         .select('user_id')
         .maybeSingle();
       legendaryVoucherReserved = !!voucherRow;
+      voucherLookupFailed = !!voucherErr;
     } catch (e) {
+      voucherLookupFailed = true;
       logError('[checkout] legendary voucher reserve check failed (continuing as a normal order):', e);
     }
   }
@@ -343,6 +410,17 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
 
   const hasTxn = !!txn;
   const hasLast4 = !!last4;
+  // ভাউচারধারীর TrxID লাগে না — তাদের অর্ডারও লাইফবোটের আওতায়
+  if (legendaryVoucherReserved) {
+    rescueOrder.advance = 0;
+    rescueOrder.voucherNote = true;
+    ctx.order = rescueOrder;
+  }
+  // ভাউচার যাচাই-ই করা গেল না আর কোনো পেমেন্ট-তথ্য নেই — DB সমস্যা, অর্ডারটা অ্যাডমিন যাচাই করবেন
+  if (voucherLookupFailed && !hasTxn && !hasLast4) {
+    ctx.order = { ...rescueOrder, voucherNote: true };
+    return rescue(ctx, 'ভাউচার যাচাই', t(GENERIC_RETRY_MSG));
+  }
   if (!legendaryVoucherReserved) {
     if (!hasTxn && !hasLast4) return fail(t('Transaction ID অথবা শেষ ৪ ডিজিট দিন'));
     if (hasTxn && !validateTxnId(txn)) return fail(t('সঠিক বিকাশ ট্রানজেকশন আইডি দিন'));
@@ -364,7 +442,7 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
       if (limitsErr) {
         logError('[checkout] order limits RPC error — fail-closed:', limitsErr.message);
         await revertLegendaryVoucherIfNeeded();
-        return fail(GENERIC_RETRY_MSG);
+        return rescue(ctx, 'অর্ডার-লিমিট যাচাই', t(GENERIC_RETRY_MSG));
       }
       const limits = limitsRaw as { ok?: boolean; failed?: 'phone' | 'fingerprint' | 'ip' } | null;
       if (!limits?.ok) {
@@ -387,7 +465,7 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
     } catch (e) {
       logError('[checkout] order limits exception — fail-closed:', e);
       await revertLegendaryVoucherIfNeeded();
-      return fail(GENERIC_RETRY_MSG);
+      return rescue(ctx, 'অর্ডার-লিমিট যাচাই', t(GENERIC_RETRY_MSG));
     }
   }
 
@@ -400,6 +478,7 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
   // প্রফিট হিসাব এক পয়সাও না বদলায় (lib/profit.ts-এ আগে নাম মিলিয়ে হিসাব হতো)।
   let profitByProductId = new Map<string, number>();
 
+  let productsFailed = false;
   try {
     const [productsResult, costsResult, fetchedShipCfg] = await Promise.all([
       service
@@ -409,6 +488,11 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
       service.from('product_costs').select('product_id, unit_profit').in('product_id', targetProductIds),
       fetchShipConfig(service),
     ]);
+
+    if (productsResult.error) {
+      productsFailed = true;
+      logError('[checkout] products fetch failed:', productsResult.error.message);
+    }
 
     if (costsResult.data) {
       profitByProductId = new Map(
@@ -435,11 +519,13 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
       shipCfg = fetchedShipCfg;
     }
   } catch (e) {
+    productsFailed = true;
     logWarn('[checkout] parallel fetch failed:', e);
   }
 
   if (!authoritativeProds.length) {
     await revertLegendaryVoucherIfNeeded();
+    if (productsFailed) return rescue(ctx, 'পণ্যের তথ্য আনা', t(GENERIC_RETRY_MSG));
     return fail(t(GENERIC_RETRY_MSG));
   }
 
@@ -468,6 +554,13 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
   let sc = shipPrice(shipping, shipCfg);
   const vSub = verifiedItems.reduce((s, i) => s + i.price * i.qty, 0);
 
+  // 🛟 এখন থেকে লাইফবোট মেসেজে ডাটাবেজের আসল নাম/দাম
+  rescueOrder.items = verifiedItems.map((i) => ({ id: String(i.id), qty: i.qty, name: i.name, price: i.price }));
+  rescueOrder.pricesVerified = true;
+  rescueOrder.shippingCost = sc;
+  rescueOrder.total = vSub + sc;
+  if (!legendaryVoucherReserved) rescueOrder.advance = calculateAdvancePayment(vSub + sc).totalAdvance;
+
   let discountAmount = 0;
   let appliedCouponCode: string | null = null;
   let couponReserved = false;
@@ -494,7 +587,7 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
         if (reserveErr) {
           logError('[checkout] coupon reserve RPC error — fail-closed for this coupon:', reserveErr.message);
           await revertLegendaryVoucherIfNeeded();
-          return fail(t('কুপন প্রয়োগ করা যায়নি, একটু পরে আবার চেষ্টা করুন'));
+          return rescue(ctx, 'কুপন রিজার্ভ', t('কুপন প্রয়োগ করা যায়নি, একটু পরে আবার চেষ্টা করুন'));
         }
         if (!reserved) {
           await revertLegendaryVoucherIfNeeded();
@@ -539,6 +632,12 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
   // 🎖️ Legendary ভাউচার সক্রিয় থাকলে টায়ার/শতাংশ যাই হোক, অগ্রিম ০ —
   // সম্পূর্ণটাই ক্যাশ অন ডেলিভারি।
   const advancePaidAmount = legendaryVoucherReserved ? 0 : advanceBreakdown.totalAdvance;
+
+  rescueOrder.shippingCost = sc;
+  rescueOrder.discount = discountAmount;
+  rescueOrder.total = vTotal;
+  rescueOrder.advance = advancePaidAmount;
+  rescueOrder.voucherNote = couponReserved || legendaryVoucherReserved;
 
   const stockItems = cleanItems.map((i) => ({ id: i.id, qty: i.qty }));
 
@@ -606,10 +705,28 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
     p_order: primaryPayload,
   });
 
-  const insResult: { data: { id: string } | null; error: typeof atomicErr } =
+  let insResult: { data: { id: string } | null; error: typeof atomicErr } =
     atomicErr || !atomicOrderId
       ? { data: null, error: atomicErr }
       : { data: { id: atomicOrderId as string }, error: null };
+
+  // 🛟 ব্যবসায়িক প্রত্যাখ্যান (স্টক শেষ / ডুপ্লিকেট) নয় এমন ব্যর্থতায়, ডাটাবেজ কমিট করে ফেলার পর উত্তরটা হারিয়ে
+  // থাকতে পারে (টাইমআউট) — একই idempotency key-র অর্ডার থাকলে সেটাকেই সফল ধরি (কুপন/ভাউচার ফেরানোর আগে)।
+  const infraFailure =
+    !insResult.data &&
+    !String(atomicErr?.message || '').includes('INSUFFICIENT_STOCK') &&
+    atomicErr?.code !== '23505';
+  if (infraFailure && idemKeyForInsert) {
+    try {
+      const twin = await findOrderByIdempotencyKey(service, idemKeyForInsert, phone, cleanItems);
+      if (twin && twin !== 'mismatch') {
+        orderNum = twin.orderNum;
+        insResult = { data: { id: String(twin.id) }, error: null };
+      }
+    } catch (e) {
+      logWarn('[checkout] post-failure idempotency lookup failed:', e);
+    }
+  }
 
   if (insResult.error || !insResult.data) {
     const atomicErrMsg = String(insResult.error?.message || '');
@@ -643,8 +760,10 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
       }
       return fail(t('এই ট্রানজেকশন আইডি দিয়ে ইতিমধ্যে একটি অর্ডার হয়েছে'));
     }
-    return fail(t('দুঃখিত, অর্ডার সেভ করা যায়নি। আবার চেষ্টা করুন।'));
+    rescueOrder.maybeSaved = true;
+    return rescue(ctx, 'অর্ডার সেভ', t('দুঃখিত, অর্ডার সেভ করা যায়নি। আবার চেষ্টা করুন।'));
   }
+  ctx.saved = { id: insResult.data.id, orderNum };
 
   // 🔒 প্রতি ইউনিট প্রফিটের স্ন্যাপশট `orders`-এ নয় — গোপন `order_private` টেবিলে (ব্রাউজারের কোনো
   // অনুমতি নেই, শুধু service_role)। তাই কাস্টমার API বা রিয়েলটাইমে কখনো দেখতে পায় না।
@@ -722,10 +841,11 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
   });
   after(() => riskPromise);
 
+  const savedId = insResult.data.id;
   after(async () => {
     try {
       const risk = await waitForRisk(riskPromise, 2500);
-      await sendTelegramOrderNotification({
+      const delivered = await sendTelegramOrderNotification({
         orderNum,
         name,
         phone,
@@ -740,6 +860,14 @@ export async function createOrder(payload: OrderPayload): Promise<ActionResponse
         paymentLast4: last4 || undefined,
         risk: risk ? { level: risk.level, score: risk.score, reasons: topRiskReasons(risk) } : null,
       });
+      // না গেলে telegram_sent_at ফাঁকা থাকে — /api/sla-alert ক্রন আবার পাঠায়
+      if (delivered) {
+        const { error: markErr } = await service
+          .from('orders')
+          .update({ telegram_sent_at: new Date().toISOString() })
+          .eq('id', savedId);
+        if (markErr) logWarn('[checkout] telegram_sent_at update failed:', markErr.message);
+      }
       if (autoConfirm) {
         await sendTelegramPaymentAutoConfirm({
           orderNum, name, phone,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/serviceClient';
 import { sendTelegramSlaAlert } from '@/lib/telegram';
+import { retryUnsentOrderNotifications } from '@/lib/telegramRetry';
 import { logWarn, logError } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -32,6 +33,9 @@ export async function POST(req: NextRequest) {
     if (verifyErr || valid !== true) {
       return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
     }
+
+    // আগে না-যাওয়া নতুন-অর্ডার মেসেজ (যেকোনো স্ট্যাটাস) — এতে ব্যর্থতা SLA অ্যালার্ট আটকায় না
+    const retried = await retryUnsentOrderNotifications(supabase);
 
     // ৫ মিনিট পার হওয়া পেন্ডিং অর্ডারগুলো atomically "alerted" চিহ্নিত করে ফেরত আসে — প্রতিটা অর্ডারে একবারই।
     const { data, error } = await supabase.rpc('claim_sla_alert_orders');
@@ -69,7 +73,7 @@ export async function POST(req: NextRequest) {
       if (resetErr) logWarn('[sla-alert] could not reset alert flag:', resetErr.message);
     }
 
-    return NextResponse.json({ ok: true, claimed: rows.length, sent });
+    return NextResponse.json({ ok: true, claimed: rows.length, sent, retried });
   } catch (err) {
     logError('[sla-alert] unexpected error:', err);
     return NextResponse.json({ ok: false }, { status: 500 });
