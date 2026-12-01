@@ -100,7 +100,7 @@ export default function StockNotifyModal() {
       const d = (e as CustomEvent<NotifyDetail>).detail;
       if (d && d.id !== undefined) {
         setDetail(d);
-        setName(currentUser?.name || '');
+        setName((currentUser?.name || '').slice(0, MAX_NAME_LEN));
         setPhone(currentUser?.phone ? sanitizePhoneInput(currentUser.phone) : '');
         setNameErr('');
         setPhoneErr('');
@@ -180,7 +180,7 @@ export default function StockNotifyModal() {
       showToast(lang === 'en' ? 'We will notify you once back in stock!' : 'রিকোয়েস্ট সফল! স্টকে এলে জানিয়ে দেওয়া হবে।');
       close();
     } catch {
-      showToast(t('একটি সমস্যা হয়েছে, আবার চেষ্টা করুন'));
+      showToast(t('একটি সমস্যা হয়েছে, আবার চেষ্টা করুন'));
     } finally {
       setSubmitting(false);
     }
@@ -230,14 +230,17 @@ export default function StockNotifyModal() {
               <strong className="font-bold text-ink">{detail.name}</strong>{' '}
               {lang === 'en'
                 ? 'will be notified to you directly once back in stock. You can find this list on your account page under "Stock Notifications".'
-                : 'স্টকে এলে আপনাকে জানিয়ে দেওয়া হবে। এই তালিকা আপনার অ্যাকাউন্ট পেজে "স্টক নোটিফিকেশন"-এ পাবেন।'}
+                : 'স্টকে এলে আপনাকে জানিয়ে দেওয়া হবে। এই তালিকা আপনার অ্যাকাউন্ট পেজে "স্টক নোটিফিকেশন"-এ পাবেন।'}
             </p>
 
             <form onSubmit={handleSubmit} className="relative z-10 flex flex-col gap-3 pt-1">
               <div>
-                <label className="mb-1 block font-body text-[12px] font-bold text-ink">
-                  {t('আপনার নাম')}
-                </label>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="block font-body text-[12px] font-bold text-ink">
+                    {t('আপনার নাম')}
+                  </label>
+                  <span className="font-body text-[11px] text-muted">{name.length}/{MAX_NAME_LEN}</span>
+                </div>
                 <div className="relative">
                   <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-light">
                     <IconUser />
