@@ -16,6 +16,7 @@ import {
   submitProductAnswer,
   checkIsUserAdmin,
 } from '@/lib/productQnaData';
+import { QNA_NAME_MAX } from '@/lib/inputLimits';
 import { fetchProfileCompletionMap } from '@/lib/profileData';
 import { formatSafeDate } from '@/lib/safeLocaleDate';
 import { withTimeout } from '@/lib/withTimeout';
@@ -94,7 +95,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
   const supabase = useRef(createClient()).current;
   const currentUser = useAuthStore((s) => s.currentUser);
 
-  // সার্ভার-ডেটা মেলে (একই প্রোডাক্ট) হলে প্রথম রেন্ডারেই সেই ডেটা বসে — তাই স্কেলেটন ঝলকে না গিয়ে সরাসরি
+  // সার্ভার-ডেটা মেলে (একই প্রোডাক্ট) হলে প্রথম রেন্ডারেই সেই ডেটা বসে — তাই স্কেলেটন ঝলকে না যেয়ে সরাসরি
   // আসল তালিকা (বা খালি অবস্থা) দেখায়। currentUser-এর ওপর নির্ভর করা হয়নি ইচ্ছাকৃতভাবে, যাতে SSR ও
   // ক্লায়েন্টের প্রথম রেন্ডার একই থাকে (hydration মিসম্যাচ নেই)।
   const seedQuestions =
@@ -204,7 +205,8 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
   }, [askModalOpen, replyTarget]);
 
   const openAskModal = () => {
-    setAskName(currentUser?.name || '');
+    // প্রোফাইল-নাম ২০ অক্ষরের বেশি হলে ছেঁটে বসানো হয় (নাম ফিল্ড disabled থাকে, তাই বদলানোর উপায় নেই)
+    setAskName((currentUser?.name || '').slice(0, QNA_NAME_MAX));
     setAskQuestion('');
     setAskError('');
     setAskModalOpen(true);
@@ -574,11 +576,14 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
 
             <form onSubmit={handleQuestionSubmit} className="flex flex-col gap-3.5">
               <div>
-                <label className="mb-1 block font-body text-xs font-bold text-ink">{t('আপনার নাম')}</label>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="font-body text-xs font-bold text-ink">{t('আপনার নাম')}</label>
+                  <span className="font-body text-[11px] text-muted">{askName.length}/{QNA_NAME_MAX}</span>
+                </div>
                 <input
                   type="text"
                   required
-                  maxLength={30}
+                  maxLength={QNA_NAME_MAX}
                   value={askName}
                   disabled={!!currentUser?.name && !isAdmin}
                   onChange={(e) => setAskName(cleanTyping(e.target.value))}
