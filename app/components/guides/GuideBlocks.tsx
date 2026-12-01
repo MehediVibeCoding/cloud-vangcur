@@ -5,6 +5,7 @@ import useCloseWhenOffscreen from '@/lib/useCloseWhenOffscreen';
 import Link from 'next/link';
 import type {
   GuideBlock,
+  GuideImageAspect,
   LocalizedText,
   CardGridBlock,
   PriceTableBlock,
@@ -39,6 +40,21 @@ export interface ProductSnapshot {
 
 const t = (v: LocalizedText, lang: Lang) => v[lang];
 const tl = (v: LocalizedText, lang: Lang) => renderLinkedText(v[lang]);
+
+// 📐 ছবির ফ্রেমের অনুপাত: ব্লকে `aspect` সেট থাকলে সেটা, না থাকলে ব্লক-টাইপের আগের ডিফল্ট।
+// ⚠️ Tailwind শুধু সোর্স-ফাইলে পুরো লিটারেল ক্লাস-নাম দেখলে তবেই CSS বানায় — তাই এখানে ক্লাসগুলো
+// পুরো লিখে ম্যাপ করা (`aspect-[${x}]` ধরনের ডাইনামিক স্ট্রিং বানালে ক্লাস জেনারেট হবে না)।
+const ASPECT_CLASS: Record<GuideImageAspect, string> = {
+  '3:4': 'aspect-[3/4]',
+  '1:1': 'aspect-square',
+  '3:2': 'aspect-[3/2]',
+  '5:4': 'aspect-[5/4]',
+  '4:3': 'aspect-[4/3]',
+};
+
+function aspectClass(aspect: GuideImageAspect | undefined, fallback: GuideImageAspect): string {
+  return ASPECT_CLASS[aspect ?? fallback] ?? ASPECT_CLASS[fallback];
+}
 
 function Container({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return <div className={`mx-auto max-w-[880px] px-4 sm:px-5 ${className}`}>{children}</div>;
@@ -166,7 +182,7 @@ function HeroBlockView({ block, lang }: { block: HeroBlock; lang: Lang }) {
             </p>
           )}
         </div>
-        <ImageOrPlaceholder image={block.image} lang={lang} aspect="aspect-[5/4]" />
+        <ImageOrPlaceholder image={block.image} lang={lang} aspect={aspectClass(block.aspect, '5:4')} />
       </WideContainer>
     </section>
   );
@@ -410,7 +426,7 @@ function ImageTextBlockView({ block, lang }: { block: ImageTextBlock; lang: Lang
     <WideContainer className="py-8">
       <div className="grid gap-6 sm:grid-cols-2 sm:items-center">
         <div className={imageFirst ? 'sm:order-1' : 'sm:order-2'}>
-          <ImageOrPlaceholder image={block.image} lang={lang} aspect="aspect-[4/3]" />
+          <ImageOrPlaceholder image={block.image} lang={lang} aspect={aspectClass(block.aspect, '4:3')} />
         </div>
         <div className={imageFirst ? 'sm:order-2' : 'sm:order-1'}>
           <BlockHeading text={block.heading} lang={lang} icon={block.headingIcon} />
@@ -429,7 +445,8 @@ function ImageTextBlockView({ block, lang }: { block: ImageTextBlock; lang: Lang
 // ⚠️ ইচ্ছাকৃতভাবে next/image না, সাধারণ <img>: সাইটের ছবির সিস্টেম (IMAGE_SYSTEM.md) আগে থেকেই
 // R2 → Cloudflare `/cdn-cgi/image/` দিয়ে ছোট/WebP করে (ProductCard-এর মতোই), আর next.config.js-এ
 // `images.remotePatterns` নেই — তাই next/image-এ img.vangcur.com-এর ছবি আটকে যেতে পারত।
-// ফ্রেম ৩:২ (aspect-[3/2]) — ছবি লোডের আগেই জায়গা ধরা থাকে, তাই লেআউট লাফায় না (CLS শূন্য)।
+// ফ্রেমের অনুপাত ডিফল্ট ৩:২ (`block.aspect` দিয়ে বদলানো যায়, যেমন ১:১) — ছবি লোডের আগেই জায়গা
+// ধরা থাকে, তাই লেআউট লাফায় না (CLS শূন্য)।
 // srcset-এর ৩টা width = ৩টা আলাদা Cloudflare transformation (ফ্রি লিমিট মাসে ৫,০০০ — তুচ্ছ)।
 const IMAGE_BLOCK_SRCSET_WIDTHS = [640, 960, 1440] as const;
 // Container সর্বোচ্চ ৮৮০px, দুই পাশে px-5 → কনটেন্ট ৮৪০px; ছোট স্ক্রিনে px-4 → ১০০vw − ৩২px।
@@ -439,11 +456,12 @@ function ImageBlockView({ block, lang, nextBlock }: { block: ImageBlock; lang: L
   const url = block.image?.url?.trim();
   const alt = block.image?.alt?.[lang] ?? '';
   const caption = block.caption?.[lang]?.trim();
+  const frame = aspectClass(block.aspect, '3:2');
   return (
     <Container className={`pt-1 ${isContinuationBlock(nextBlock) ? 'pb-1' : 'pb-2'}`}>
       <figure>
         {url ? (
-          <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl bg-brand-bg/40">
+          <div className={`relative w-full overflow-hidden rounded-2xl bg-brand-bg/40 ${frame}`}>
             <img
               src={optimizeCloudinaryUrl(url, 720)}
               srcSet={buildImageSrcSet(url, IMAGE_BLOCK_SRCSET_WIDTHS)}
@@ -455,7 +473,7 @@ function ImageBlockView({ block, lang, nextBlock }: { block: ImageBlock; lang: L
             />
           </div>
         ) : (
-          <ImageOrPlaceholder lang={lang} aspect="aspect-[3/2]" />
+          <ImageOrPlaceholder lang={lang} aspect={frame} />
         )}
         {caption && (
           <figcaption className="mt-2.5 text-center font-body text-[13px] leading-[1.7] text-muted">{renderLinkedText(caption)}</figcaption>
