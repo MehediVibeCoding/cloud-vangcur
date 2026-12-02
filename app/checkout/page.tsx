@@ -7,7 +7,8 @@ import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'motion/react';
 import { createClient } from '@/lib/supabase/client';
 import { createOrder } from '@/app/actions/checkout';
-import { OrderFailedPanel, OrderReceivedScreen, ServiceDownPanel } from '@/app/components/checkout/OrderFallback';
+import { ConnectionPanel, InlineNotice, OrderFailedPanel, OrderReceivedScreen, ServiceDownPanel } from '@/app/components/checkout/OrderFallback';
+import { browserOffline, checkOrderPath, classifyFailure, type NetVerdict } from '@/lib/connectivity';
 import { buildWhatsAppOrderUrl } from '@/lib/orderWhatsApp';
 import { withTimeout } from '@/lib/withTimeout';
 import { getFingerprintId } from '@/lib/fingerprint';
@@ -386,23 +387,65 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   // 🛟 ব্যর্থতা-অবস্থা: ধাপ ২-এর সার্ভিস-চেক (null = যাচাই চলছে), শেষ অর্ডার-চেষ্টার এরর,
   // অনেকক্ষণ উত্তর না আসা, আর লাইফবোটে অর্ডার পৌঁছানো
-  const [serviceUp, setServiceUp] = useState<boolean | null>(null);
+  const [svc, setSvc] = useState<NetVerdict | 'checking'>('checking');
   const [serviceCheckNo, setServiceCheckNo] = useState(0);
-  const [orderError, setOrderError] = useState<string | null>(null);
+  const [svcFails, setSvcFails] = useState(0);
+  // অর্ডার-কনফার্মের ফল: service = আমাদের সমস্যা (WhatsApp), maybe_sent/offline/reconnected = কাস্টমারের নেট,
+  // business = স্টক শেষ/ভুল তথ্য (শুধু কারণ)
+  const [notice, setNotice] = useState<
+    { kind: 'service' | 'maybe_sent' | 'offline' | 'reconnected' | 'business'; message: string } | null
+  >(null);
+  const [confirmFails, setConfirmFails] = useState(0);
   const [slowSubmit, setSlowSubmit] = useState(false);
   const [orderRescued, setOrderRescued] = useState(false);
+
+  // ধাপ ২-এ ঢুকলে যাচাই-স্পিনার; এরপর নীরবে যাচাই চলে (ফ্লিকার ছাড়া)
+  useEffect(() => {
+    if (step === 2) setSvc('checking');
+  }, [step]);
 
   useEffect(() => {
     if (step !== 2) return;
     let cancelled = false;
-    setServiceUp(null);
-    checkOrderServiceUp(supabase).then((up) => {
-      if (!cancelled) setServiceUp(up);
+    checkOrderPath(supabase).then((v) => {
+      if (cancelled) return;
+      setSvc(v);
+      setSvcFails((n) => (v === 'up' ? 0 : n + 1));
     });
     return () => {
       cancelled = true;
     };
   }, [step, serviceCheckNo, supabase]);
+
+  // ইন্টারনেট ফিরলে (বা সংযোগ নেই অবস্থায় প্রতি ১৫ সেকেন্ডে) নিজে থেকে আবার যাচাই
+  useEffect(() => {
+    if (step !== 2 || svc === 'up' || svc === 'checking') return;
+    const bump = () => setServiceCheckNo((n) => n + 1);
+    window.addEventListener('online', bump);
+    const timer = setInterval(bump, 15000);
+    return () => {
+      window.removeEventListener('online', bump);
+      clearInterval(timer);
+    };
+  }, [step, svc]);
+
+  // কনফার্মের ব্যর্থতার পর ইন্টারনেট ফিরলে বার্তা বদলে যায় — অর্ডার নিজে থেকে পাঠানো হয় না, কাস্টমার নিজে চাপবে
+  useEffect(() => {
+    const onOnline = () =>
+      setNotice((n) =>
+        n && (n.kind === 'offline' || n.kind === 'maybe_sent')
+          ? {
+              kind: 'reconnected',
+              message:
+                lang === 'en'
+                  ? 'Your connection is back. Press "Confirm order" again. Do not pay again.'
+                  : 'আপনার ইন্টারনেট ফিরেছে। আবার "অর্ডার কনফার্ম করুন" চাপুন। টাকা আবার পাঠাবেন না।',
+            }
+          : n,
+      );
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [lang]);
 
   useEffect(() => {
     if (!submitting) {
@@ -1070,15 +1113,41 @@ export default function CheckoutPage() {
       return;
     }
 
+    // ৬: কনফার্ম চাপার সময় ইন্টারনেট নেই — অর্ডার পাঠানোই হবে না
+    if (browserOffline()) {
+      setNotice({
+        kind: 'offline',
+        message:
+          lang === 'en'
+            ? 'You have no internet connection. Press "Confirm order" again once it is back. Do not pay again.'
+            : 'আপনার ইন্টারনেট সংযোগ নেই। সংযোগ এলে আবার "অর্ডার কনফার্ম করুন" চাপুন। টাকা আবার পাঠাবেন না।',
+      });
+      setConfirmAnim('idle');
+      return;
+    }
+
     confirmLockRef.current = true;
     setSubmitting(true);
-    setOrderError(null);
+    setNotice(null);
 
+    // রিলোড/বিকাশ অ্যাপ থেকে ফেরার পরও একই কী — আগের চেষ্টায় অর্ডার সেভ হয়ে গিয়ে থাকলে ডুপ্লিকেট হয় না
+    if (!idempotencyKeyRef.current) {
+      try {
+        idempotencyKeyRef.current = sessionStorage.getItem('vc_idem_key') || '';
+      } catch {
+        // ignore
+      }
+    }
     if (!idempotencyKeyRef.current) {
       try {
         idempotencyKeyRef.current = crypto.randomUUID();
       } catch {
         idempotencyKeyRef.current = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}-${Math.random().toString(36).slice(2, 12)}`;
+      }
+      try {
+        sessionStorage.setItem('vc_idem_key', idempotencyKeyRef.current);
+      } catch {
+        // ignore
       }
     }
 
@@ -1122,10 +1191,12 @@ export default function CheckoutPage() {
         setConfirmAnim('idle');
         setOrderRescued(true);
         orderDoneRef.current = true;
+        idempotencyKeyRef.current = '';
         useCartStore.getState().clearCart();
         removeAppliedCoupon();
         clearDraft();
         try {
+          sessionStorage.removeItem('vc_idem_key');
           sessionStorage.removeItem('vc_form_draft');
           sessionStorage.removeItem('vc_lead_id');
           sessionStorage.removeItem('vc_quick_order_items');
@@ -1138,7 +1209,11 @@ export default function CheckoutPage() {
       }
 
       if (!result.ok || !result.data) {
-        setOrderError(result.error || t('দুঃখিত, অর্ডার সেভ করা যায়নি। আবার চেষ্টা করুন।'));
+        // ১১: আমাদের সিস্টেম ব্যর্থ (লাইফবোটও যায়নি) → WhatsApp। ১২: স্টক শেষ/ভুল তথ্য → শুধু কারণ।
+        setNotice({
+          kind: result.infra ? 'service' : 'business',
+          message: result.error || t('দুঃখিত, অর্ডার সেভ করা যায়নি। আবার চেষ্টা করুন।'),
+        });
         setSubmitting(false);
         setConfirmAnim('idle');
         confirmLockRef.current = false;
@@ -1164,6 +1239,7 @@ export default function CheckoutPage() {
 
       const { id: orderId, orderNum: num } = result.data;
       idempotencyKeyRef.current = ''; // সফল — পরের অর্ডার নতুন কী পাবে
+      try { sessionStorage.removeItem('vc_idem_key'); } catch { /* ignore */ }
       // অর্ডার হয়ে গেছে — এই লুকআপ ব্যর্থ/ধীর হলেও সফল-পথ থামবে না
       const userRes = await withTimeout(supabase.auth.getUser(), 4000).catch(() => null);
       const currentUserId = userRes?.data?.user?.id || null;
@@ -1224,12 +1300,28 @@ export default function CheckoutPage() {
       setSubmitting(false);
       setConfirmAnim('idle');
       confirmLockRef.current = false;
-      setOrderError(t('নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।'));
-      showToast(t('নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।'));
+      // ৭/১১: উত্তর আসেনি — অর্ডার সেভ হয়েছে কিনা নিশ্চিত নয় (একই idempotency কী থাকায় আবার চাপলে ডুপ্লিকেট হয় না)
+      const verdict = await classifyFailure();
+      const fails = confirmFails + 1;
+      setConfirmFails(fails);
+      if (verdict === 'service_down') {
+        // সাইটে পৌঁছানো যাচ্ছে অথচ সার্ভার ব্যর্থ — আমাদের সমস্যা
+        setNotice({
+          kind: 'service',
+          message: lang === 'en' ? 'Our system is having a problem right now.' : 'আমাদের সিস্টেমে এখন সমস্যা হচ্ছে।',
+        });
+      } else {
+        const msg =
+          lang === 'en'
+            ? 'We could not confirm that your order reached us. Do not pay again. Press "Confirm order" again when your connection is stable.'
+            : 'অর্ডারটি আমাদের কাছে পৌঁছেছে কিনা নিশ্চিত হওয়া যায়নি। টাকা আবার পাঠাবেন না। ইন্টারনেট ঠিক হলে আবার "অর্ডার কনফার্ম করুন" চাপুন।';
+        // ফোন অনলাইন বলছে অথচ দুবার চেষ্টাতেও সাইটে পৌঁছানো যায়নি — আমাদের সাইটই বন্ধ হতে পারে, তাই WhatsApp-ও দেখানো হবে
+        setNotice({ kind: verdict === 'offline' ? 'offline' : fails >= 2 ? 'service' : 'maybe_sent', message: msg });
+      }
     }
   // NOTE (audit): এই react-hooks/exhaustive-deps warning ইচ্ছা করেই ঠিক করা হয়নি — dependency আন্দাজে যোগ করলে অসীম লুপ বা অপ্রত্যাশিত রি-রান হতে পারে।
   // বদলানোর আগে আচরণ ভালো করে যাচাই করুন (এই hook-এর জন্য আলাদা করে ইচ্ছাকৃত কিনা যাচাই হয়নি)।
-  }, [total, name, phone, dist, addr, email, selectedShip, cartItems, txn, last4, appliedCoupon, lang, effectiveShippingCost, router, supabase, t]);
+  }, [total, name, phone, dist, addr, email, selectedShip, cartItems, txn, last4, appliedCoupon, lang, effectiveShippingCost, router, supabase, t, confirmFails]);
 
   useEffect(() => { submitOrderNowRef.current = submitOrderNow; }, [submitOrderNow]);
 
@@ -1669,12 +1761,27 @@ export default function CheckoutPage() {
               transition={{ duration: 0.32, ease: [0.4, 0, 0.2, 1] }}
               className="px-6 py-4"
             >
-              {serviceUp === null ? (
+              {svc === 'checking' ? (
                 <div className="flex items-center justify-center gap-2 py-14 font-body text-[13px] font-bold text-muted">
                   <IconSpinner /> {lang === 'en' ? 'Checking…' : 'যাচাই করা হচ্ছে…'}
                 </div>
-              ) : !serviceUp ? (
-                <ServiceDownPanel href={whatsAppOrderUrl} lang={lang} onRetry={() => setServiceCheckNo((n) => n + 1)} />
+              ) : svc === 'offline' ? (
+                <ConnectionPanel
+                  lang={lang}
+                  title={lang === 'en' ? 'You have no internet connection' : 'আপনার ইন্টারনেট সংযোগ নেই'}
+                  body={lang === 'en' ? 'Please do not send any money yet. This page will continue automatically once your internet is back.' : 'এখনই কোনো টাকা পাঠাবেন না। ইন্টারনেট ফিরলে এই পেজ নিজে থেকেই চালু হবে।'}
+                  onRetry={() => { setSvc('checking'); setServiceCheckNo((n) => n + 1); }}
+                />
+              ) : svc === 'unreachable' ? (
+                <ConnectionPanel
+                  lang={lang}
+                  title={lang === 'en' ? 'Connection problem' : 'সংযোগে সমস্যা হচ্ছে'}
+                  body={lang === 'en' ? 'We could not reach our site. Please do not send any money yet. We keep retrying automatically.' : 'আমাদের সাইটে পৌঁছানো যাচ্ছে না। এখনই কোনো টাকা পাঠাবেন না। আমরা নিজে থেকে আবার চেষ্টা করছি।'}
+                  onRetry={() => { setSvc('checking'); setServiceCheckNo((n) => n + 1); }}
+                  href={svcFails >= 2 ? whatsAppOrderUrl : undefined}
+                />
+              ) : svc === 'service_down' ? (
+                <ServiceDownPanel href={whatsAppOrderUrl} lang={lang} onRetry={() => { setSvc('checking'); setServiceCheckNo((n) => n + 1); }} />
               ) : hasZeroAdvanceVoucher ? (
                 <>
                   <div className="mb-4 rounded-[20px] border border-emerald-300/70 bg-gradient-to-br from-emerald-50 via-white to-[#ECFDF5] p-5 text-center shadow-xs">
@@ -2052,15 +2159,15 @@ export default function CheckoutPage() {
                 </motion.button>
               </div>
 
-              {(orderError || slowSubmit) && (
-                <OrderFailedPanel
-                  href={whatsAppOrderUrl}
-                  lang={lang}
-                  message={
-                    orderError ||
-                    (lang === 'en' ? 'This is taking longer than usual.' : 'স্বাভাবিকের চেয়ে বেশি সময় লাগছে।')
-                  }
+              {slowSubmit && !notice && (
+                <InlineNotice
+                  tone="info"
+                  message={lang === 'en' ? 'Please wait and do not close this page. It is taking longer than usual.' : 'অপেক্ষা করুন, পেজ বন্ধ করবেন না। স্বাভাবিকের চেয়ে বেশি সময় লাগছে।'}
                 />
+              )}
+              {notice?.kind === 'service' && <OrderFailedPanel href={whatsAppOrderUrl} lang={lang} message={notice.message} />}
+              {notice && notice.kind !== 'service' && (
+                <InlineNotice message={notice.message} tone={notice.kind === 'reconnected' ? 'info' : 'warn'} />
               )}
             </motion.div>
           )}

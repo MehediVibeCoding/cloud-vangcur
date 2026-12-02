@@ -43,7 +43,8 @@ interface RescueContext {
 async function rescue(ctx: RescueContext, stage: string, errorText: string): Promise<CreateOrderResponse> {
   if (!ctx.order) return fail(errorText);
   const rescued = await sendLifeboatOrder({ ...ctx.order, stage });
-  return { ok: false, error: errorText, rescued };
+  // infra = আমাদের সিস্টেমের ব্যর্থতা (স্টক শেষ/ভুল তথ্যের মতো স্বাভাবিক প্রত্যাখ্যান নয়) — ক্লায়েন্ট এটা দেখে WhatsApp বাটন দেখায়
+  return { ok: false, error: errorText, rescued, infra: true };
 }
 
 function fail(error: string): ActionResponse<CreateOrderResult> {

@@ -39,6 +39,52 @@ export function ServiceDownPanel({ href, lang, onRetry }: { href: string; lang: 
   );
 }
 
+/** কাস্টমারের নেট সমস্যা / সংযোগ-অনিশ্চয়তা: href দিলে (বারবার ব্যর্থ হলে) WhatsApp বাটনও আসে */
+export function ConnectionPanel({
+  lang,
+  title,
+  body,
+  onRetry,
+  href,
+}: {
+  lang: Lang;
+  title: string;
+  body: string;
+  onRetry?: () => void;
+  href?: string;
+}) {
+  return (
+    <div role="alert" className="mb-4 rounded-[20px] border border-amber-300/80 bg-amber-50 p-5 text-center shadow-xs">
+      <h4 className="font-body text-[15px] font-bold text-ink">{title}</h4>
+      <p className="mb-3 mt-2 font-body text-[12.5px] leading-[1.7] text-ink/80">{body}</p>
+      {onRetry && (
+        <button type="button" onClick={onRetry} className="cursor-pointer font-body text-[13px] font-bold text-brand-light hover:text-brand-light-hover">
+          {lang === 'en' ? 'Try again' : 'আবার চেষ্টা করুন'}
+        </button>
+      )}
+      {href && (
+        <div className="mt-3">
+          <WhatsAppOrderButton href={href} lang={lang} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** শুধু বার্তা (WhatsApp ছাড়া) — স্টক শেষ/ভুল তথ্য/ধীর নেট ইত্যাদির জন্য */
+export function InlineNotice({ message, tone = 'warn' }: { message: string; tone?: 'warn' | 'info' }) {
+  return (
+    <p
+      role="alert"
+      className={`mt-3 rounded-[16px] border px-4 py-3 text-center font-body text-[12.5px] font-bold leading-[1.6] text-ink ${
+        tone === 'info' ? 'border-sky-200 bg-sky-50' : 'border-amber-300/80 bg-amber-50'
+      }`}
+    >
+      {message}
+    </p>
+  );
+}
+
 export function OrderFailedPanel({ href, lang, message }: { href: string; lang: Lang; message: string }) {
   return (
     <div role="alert" className="mt-3 rounded-[20px] border border-amber-300/80 bg-amber-50 p-4 text-center shadow-xs">

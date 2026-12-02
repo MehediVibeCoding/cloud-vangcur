@@ -255,7 +255,7 @@ export interface OrderPayload {
 }
 
 /** DB/নেটওয়ার্ক ব্যর্থ হলেও পুরো অর্ডার অ্যাডমিনের Telegram-এ পৌঁছেছে */
-export type CreateOrderResponse = ActionResponse<CreateOrderResult> & { rescued?: boolean };
+export type CreateOrderResponse = ActionResponse<CreateOrderResult> & { rescued?: boolean; infra?: boolean };
 
 export interface CreateOrderResult {
   id: string | number;
