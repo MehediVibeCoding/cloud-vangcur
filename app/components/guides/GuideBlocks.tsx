@@ -23,6 +23,7 @@ import type {
   ProductRecommendationBlock,
 } from '@/types/guides';
 import { GuideIcon, GuideCheckboxIcon, GuideChevronIcon, GuideArrowRightIcon } from './GuideIcons';
+import GuideImageSlider, { resolveGuideSlides } from './GuideImageSlider';
 import { renderLinkedText } from '@/lib/linkedText';
 import { optimizeCloudinaryUrl, buildImageSrcSet } from '@/lib/cloudinaryUrl';
 
@@ -164,6 +165,10 @@ function ImageOrPlaceholder({
 }
 
 function HeroBlockView({ block, lang }: { block: HeroBlock; lang: Lang }) {
+  // 🖼️ `images` (২টা+) থাকলে একটা একটা করে উল্টে দেখার স্লাইডার; নইলে আগের মতোই একক ছবি/প্লেসহোল্ডার
+  const slides = resolveGuideSlides(block.images, block.image);
+  const frame = aspectClass(block.aspect, '5:4');
+  const heroSizes = '(min-width: 768px) 500px, 100vw';
   return (
     <section className="border-b border-border-base bg-gradient-to-b from-brand-bg/35 via-[#DCEBFD]/45 to-white">
       <WideContainer className="grid gap-8 pt-6 pb-10 sm:pt-10 sm:pb-14 md:grid-cols-[1.1fr_0.9fr] md:items-center">
@@ -182,7 +187,13 @@ function HeroBlockView({ block, lang }: { block: HeroBlock; lang: Lang }) {
             </p>
           )}
         </div>
-        <ImageOrPlaceholder image={block.image} lang={lang} aspect={aspectClass(block.aspect, '5:4')} />
+        <div className="min-w-0">
+          {slides.length >= 2 ? (
+            <GuideImageSlider slides={slides} lang={lang} frameClass={frame} sizes={heroSizes} eagerFirst />
+          ) : (
+            <ImageOrPlaceholder image={slides[0]} lang={lang} aspect={frame} sizes={heroSizes} />
+          )}
+        </div>
       </WideContainer>
     </section>
   );
@@ -453,14 +464,30 @@ const IMAGE_BLOCK_SRCSET_WIDTHS = [640, 960, 1440] as const;
 const IMAGE_BLOCK_SIZES = '(min-width: 900px) 840px, calc(100vw - 32px)';
 
 function ImageBlockView({ block, lang, nextBlock }: { block: ImageBlock; lang: Lang; nextBlock?: GuideBlock }) {
-  const url = block.image?.url?.trim();
-  const alt = block.image?.alt?.[lang] ?? '';
-  const caption = block.caption?.[lang]?.trim();
+  // 🖼️ `images` (২টা+) থাকলে একটা একটা করে উল্টে দেখার স্লাইডার (প্রতিটা ছবির নিজস্ব ক্যাপশন);
+  // নইলে আগের মতোই একক `image`।
+  const slides = resolveGuideSlides(block.images, block.image);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const isSlider = slides.length >= 2;
+  const single = slides[0];
+  const url = single?.url?.trim();
+  const alt = single?.alt?.[lang] ?? '';
+  const blockCaption = block.caption?.[lang]?.trim();
+  const caption = isSlider ? slides[slideIndex]?.caption?.[lang]?.trim() || blockCaption : blockCaption;
   const frame = aspectClass(block.aspect, '3:2');
   return (
     <Container className={`pt-1 ${isContinuationBlock(nextBlock) ? 'pb-1' : 'pb-2'}`}>
       <figure>
-        {url ? (
+        {isSlider ? (
+          <GuideImageSlider
+            slides={slides}
+            lang={lang}
+            frameClass={frame}
+            sizes={IMAGE_BLOCK_SIZES}
+            srcSetWidths={IMAGE_BLOCK_SRCSET_WIDTHS}
+            onIndexChange={setSlideIndex}
+          />
+        ) : url ? (
           <div className={`relative w-full overflow-hidden rounded-2xl bg-brand-bg/40 ${frame}`}>
             <img
               src={optimizeCloudinaryUrl(url, 720)}
