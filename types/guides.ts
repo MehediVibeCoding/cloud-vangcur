@@ -13,6 +13,14 @@ export interface LocalizedText {
  *  ফ্রেমের অনুপাতের সাথে ছবির অনুপাত মিললে `object-cover` এ কিছু কাটা পড়ে না। */
 export type GuideImageAspect = '3:4' | '1:1' | '3:2' | '5:4' | '4:3';
 
+/** [NEW] স্লাইডারের একটা ছবি — Hero ও Image ব্লকের `images` তালিকার আইটেম।
+ *  `caption` শুধু Image ব্লকে দেখায় (স্লাইড বদলালে ক্যাপশনও বদলায়); Hero-তে ক্যাপশন দেখানো হয় না। */
+export interface GuideSliderImage {
+  url: string;
+  alt: LocalizedText;
+  caption?: LocalizedText;
+}
+
 interface BaseBlock {
   /** অ্যাডমিনে drag-reorder ও React key-এর জন্য স্টেবল আইডি, যেমন 'hero-1' */
   id: string;
@@ -30,6 +38,9 @@ export interface HeroBlock extends BaseBlock {
   title: LocalizedText;
   subtitle?: LocalizedText;
   image?: { url: string; alt: LocalizedText };
+  /** [NEW] একাধিক ছবি — থাকলে `image` এর বদলে এটা ব্যবহার হয়: ২টা বা বেশি হলে একটা একটা
+   *  করে উল্টে দেখার স্লাইডার, ১টা হলে সাধারণ একক ছবি। না থাকলে আগের মতোই `image`। */
+  images?: GuideSliderImage[];
   /** [NEW] ছবির ফ্রেমের অনুপাত — না থাকলে 5:4 */
   aspect?: GuideImageAspect;
 }
@@ -133,6 +144,10 @@ export interface ImageBlock extends BaseBlock {
   type: 'image';
   image: { url: string; alt: LocalizedText };
   caption?: LocalizedText;
+  /** [NEW] একাধিক ছবি — থাকলে `image` এর বদলে এটা ব্যবহার হয়: ২টা বা বেশি হলে একটা একটা
+   *  করে উল্টে দেখার স্লাইডার (প্রতিটা ছবির নিজস্ব ক্যাপশন থাকতে পারে; না থাকলে ব্লকের `caption`),
+   *  ১টা হলে সাধারণ একক ছবি। না থাকলে আগের মতোই `image`। */
+  images?: GuideSliderImage[];
   /** [NEW] ছবির ফ্রেমের অনুপাত — না থাকলে 3:2 */
   aspect?: GuideImageAspect;
 }
