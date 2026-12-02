@@ -1,20 +1,38 @@
-// কাস্টমার রিভিউ ছবি আপলোড — আগে সরাসরি ব্রাউজার থেকে Cloudinary-তে যেত,
-// এখন এই সার্ভার রুট হয়ে R2-এর 'reviews/' prefix-এ যায়।
+// কাস্টমার রিভিউ ছবি আপলোড — ব্রাউজারে কম্প্রেস হওয়া ছবি এই সার্ভার রুট হয়ে R2-এর 'reviews/' prefix-এ যায়।
 //
-// নিরাপত্তা: (১) লগইন করা ইউজার ছাড়া কেউ আপলোড করতে পারবে না, (২) IP + user id
-// দুটো দিয়েই রেট-লিমিট, (৩) MIME + magic-byte যাচাই, (৪) ফাইল সাইজ ক্যাপ।
+// নিরাপত্তা ও রিসোর্স (খরচের ক্রমে সাজানো — সস্তা চেক আগে):
+//  (০) Content-Length/Content-Type আগেই দেখা — বড় বা অদ্ভুত রিকোয়েস্ট Supabase/KV ডাকার আগেই ফেরত,
+//  (১) লগইন করা ইউজার ছাড়া আপলোড নয়, (২) IP + user id দিয়ে রেট-লিমিট,
+//  (৩) MIME + শুরু/শেষ বাইট কাঠামো-যাচাই (lib/uploadValidation.ts), (৪) সাইজ ক্যাপ।
+// সার্ভারে কোনো ছবি ডিকোড/প্রসেস হয় না — তাই CPU প্রায় শূন্য।
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { slidingWindowLimit, getClientIp } from '@/lib/limiter';
-import { validateImageUpload } from '@/lib/uploadValidation';
+import { validateImageUpload, MAX_UPLOAD_BYTES } from '@/lib/uploadValidation';
 import { uploadToR2 } from '@/lib/r2';
 import { logWarn } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
+// ফাইল + multipart ওভারহেডের জন্য সামান্য বাড়তি জায়গা
+const MAX_BODY_BYTES = MAX_UPLOAD_BYTES + 64 * 1024;
+
 export async function POST(req: NextRequest) {
   try {
+    // ০. আকার/ধরন আগেই — body পড়া বা কোনো নেটওয়ার্ক কলের আগে
+    const contentType = req.headers.get('content-type') || '';
+    if (!contentType.toLowerCase().startsWith('multipart/form-data')) {
+      return NextResponse.json({ ok: false, message: 'অবৈধ অনুরোধ' }, { status: 415 });
+    }
+    const declaredLen = Number(req.headers.get('content-length'));
+    if (!Number.isFinite(declaredLen) || declaredLen <= 0) {
+      return NextResponse.json({ ok: false, message: 'অবৈধ অনুরোধ' }, { status: 411 });
+    }
+    if (declaredLen > MAX_BODY_BYTES) {
+      return NextResponse.json({ ok: false, message: 'ফাইল অনেক বড়' }, { status: 413 });
+    }
+
     // ১. লগইন যাচাই — কুকি থেকে সেশন পড়ে, ক্লায়েন্টের পাঠানো userId বিশ্বাস করা হয় না
     const supabase = await createClient();
     const {
@@ -42,7 +60,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, message: 'কোনো ফাইল পাওয়া যায়নি' }, { status: 400 });
     }
 
-    // ৪. MIME + magic-byte + সাইজ যাচাই
+    // ৪. MIME + কাঠামো + সাইজ যাচাই
     const validated = await validateImageUpload(file);
     if (!validated.ok) {
       return NextResponse.json({ ok: false, message: validated.message }, { status: 400 });
