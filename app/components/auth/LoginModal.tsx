@@ -28,7 +28,12 @@ import PasswordStrengthMeter from './PasswordStrengthMeter';
 import type { CurrentUser } from '@/types';
 
 const MAX_NAME_LEN = 30;
-const MAX_PASS_LEN = 30;
+// Supabase (bcrypt) ৭২ বাইট পর্যন্ত গণনা করে; ৬৪ অক্ষর নিরাপদ — পাসওয়ার্ড ম্যানেজারের লম্বা পাসওয়ার্ডও আঁটে
+const MAX_PASS_LEN = 64;
+
+// রিডাইরেক্ট শুধু সাইটের ভেতরের পথে ("/..." কিন্তু "//..." বা "/\..." নয়) — অন্য সাইটে পাঠানো ঠেকাতে
+const isSafeRedirect = (p: string | null): p is string =>
+  !!p && p.startsWith('/') && !p.startsWith('//') && !p.startsWith('/\\');
 const MAX_EMAIL_LEN = 254;
 
 type Mode = 'login' | 'register' | 'forgot';
@@ -237,7 +242,7 @@ function FieldError({ text }: { text?: string }) {
 
 function fieldClass(hasErr: boolean, extra = '') {
   const base =
-    'w-full rounded-full border pl-11 pr-[18px] py-[13px] font-body text-sm text-ink outline-none transition-brand duration-brand placeholder:text-muted/70';
+    'w-full rounded-full border pl-11 pr-[18px] py-[13px] font-body text-[16px] text-ink outline-none transition-brand duration-brand placeholder:text-muted/70';
   const normal =
     'border-border-base bg-white focus:border-brand-light/50 focus:shadow-[0_0_0_3px_rgba(0,88,199,.12)]';
   const error =
@@ -336,7 +341,7 @@ export default function LoginModal({
 
       try {
         const redirectPath = sessionStorage.getItem('vc_auth_redirect');
-        if (redirectPath && window.location.pathname !== redirectPath) {
+        if (isSafeRedirect(redirectPath) && window.location.pathname !== redirectPath) {
           router.push(redirectPath);
         }
       } catch {
@@ -408,7 +413,7 @@ export default function LoginModal({
 
     try {
       const redirectPath = sessionStorage.getItem('vc_auth_redirect');
-      if (redirectPath && window.location.pathname !== redirectPath) {
+      if (isSafeRedirect(redirectPath) && window.location.pathname !== redirectPath) {
         // মডাল বন্ধ হওয়ার (onClose() উপরে) effect cleanup যেন নিচের
         // router.push()-কে deferred history.back() দিয়ে উল্টে না দেয়।
         suppressHistoryCleanup();

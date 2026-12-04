@@ -30,6 +30,8 @@ import type { ActionResponse, CreateOrderResponse, CreateOrderResult, OrderPaylo
 
 const MAX_ITEMS = 30;
 const MAX_QTY_PER_ITEM = MAX_QTY_PER_PRODUCT;
+// পণ্যের আইডি bigint (ডাটাবেজে যাচাই করা) — অ-সংখ্যা আইডি DB-তে এরর দিয়ে অকারণে লাইফবোট চালু করত
+const PRODUCT_ID_RE = /^[1-9]\d{0,17}$/;
 const GENERIC_RETRY_MSG = 'একটু পরে আবার চেষ্টা করুন';
 const DB_TIMEOUT_MS = 7000;
 
@@ -215,7 +217,7 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
   for (const raw of rawItems) {
     const id = String(raw?.id ?? '').trim();
     const qty = Number(raw?.qty);
-    if (!id || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY_PER_ITEM) {
+    if (!PRODUCT_ID_RE.test(id) || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY_PER_ITEM) {
       return fail(t('কার্টের একটি আইটেম সঠিক নয়, রিফ্রেশ করে আবার চেষ্টা করুন'));
     }
     mergedMap[id] = (mergedMap[id] || 0) + qty;
@@ -517,7 +519,16 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
     }
 
     if (fetchedShipCfg) {
-      shipCfg = fetchedShipCfg;
+      // অ্যাডমিন কনফিগে ভুল ধরন ("70" টেক্সট/ফাঁকা/অস্বাভাবিক) থাকলে বিল ভাঙত — প্রতিটা রেট সংখ্যা হিসেবে যাচাই, নইলে ডিফল্ট
+      const rate = (v: unknown, d: number): number => {
+        const x = Number(v);
+        return Number.isFinite(x) && x >= 0 && x <= 2000 ? x : d;
+      };
+      shipCfg = {
+        dhaka: rate(fetchedShipCfg.dhaka, DEFAULT_SHIP_CFG.dhaka),
+        out: rate(fetchedShipCfg.out, DEFAULT_SHIP_CFG.out),
+        bd: rate(fetchedShipCfg.bd, DEFAULT_SHIP_CFG.bd),
+      };
     }
   } catch (e) {
     productsFailed = true;
@@ -600,12 +611,21 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
         if (couponRes.free_shipping === true) {
           sc = 0;
         }
-      } else if (couponRes?.error) {
+      } else if (!couponErr && couponRes && couponRes.ok === false && couponRes.error) {
+        // কুপন সত্যিই অবৈধ/মেয়াদোত্তীর্ণ/শর্ত অপূর্ণ — গ্রাহককে কারণ জানিয়ে ফেরত
         await revertLegendaryVoucherIfNeeded();
         return fail(t(couponRes.error));
+      } else {
+        // RPC এরর বা অচেনা উত্তর = আমাদের সিস্টেমের সমস্যা। গ্রাহককে ছাড় দেখানো হয়েছিল, তাই কুপন ছাড়া
+        // নীরবে অর্ডার নয় — আর টাকা পাঠানো গ্রাহকের অর্ডার হারাতেও দেব না, লাইফবোটে অ্যাডমিনকে।
+        logError('[checkout] coupon RPC failed — fail-closed:', couponErr?.message || JSON.stringify(couponRes));
+        await revertLegendaryVoucherIfNeeded();
+        return rescue(ctx, 'কুপন যাচাই', t('কুপন যাচাই করা যায়নি, একটু পরে আবার চেষ্টা করুন'));
       }
     } catch (e) {
-      logWarn('[checkout] coupon validation skipped:', e);
+      logError('[checkout] coupon validation threw — fail-closed:', e);
+      await revertLegendaryVoucherIfNeeded();
+      return rescue(ctx, 'কুপন যাচাই', t('কুপন যাচাই করা যায়নি, একটু পরে আবার চেষ্টা করুন'));
     }
   }
 

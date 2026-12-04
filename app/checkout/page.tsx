@@ -706,6 +706,19 @@ export default function CheckoutPage() {
       try { action = localStorage.getItem('vc_post_login_action'); } catch { /* ignore */ }
       if (action !== 'confirmOrder') return;
 
+      // 🛡️ বাসি ডেটা: ১৫ মিনিটের বেশি পুরনো (বা সময় লেখা নেই) হলে অটো-সাবমিট/ফর্ম-ভরা নয় — ফ্ল্যাগ ও ডেটা মুছে ফেলা
+      let stale = true;
+      try {
+        const rawAge = localStorage.getItem('vc_pending_order_data');
+        const savedAt = rawAge ? Number((JSON.parse(rawAge) as { savedAt?: unknown }).savedAt) : 0;
+        stale = !savedAt || Date.now() - savedAt > 15 * 60 * 1000;
+      } catch { /* ignore — নষ্ট ডেটা বাসি ধরা হবে */ }
+      if (stale) {
+        try { localStorage.removeItem('vc_post_login_action'); } catch { /* ignore */ }
+        try { localStorage.removeItem('vc_pending_order_data'); } catch { /* ignore */ }
+        return;
+      }
+
       const safeUser = await checkOAuthCallback(supabase);
       const user = safeUser || useAuthStore.getState().currentUser;
       if (!user) return;
@@ -1013,6 +1026,7 @@ export default function CheckoutPage() {
     if (email.trim() && !validateEmail(email.trim())) nextErrors.eEmail = t('সঠিক ইমেইল লিখুন (যেমন: name@gmail.com)');
     if (!selectedShip) nextErrors.eShip = t('শিপিং অপশন সিলেক্ট করুন');
     setErrors(nextErrors);
+    scrollToFirstError(nextErrors as Record<string, string | undefined>, ['eN', 'eP', 'eD', 'eA', 'eEmail', 'eShip']);
     
     if (Object.keys(nextErrors).length === 0) {
       // INTENTIONAL: ক্লিক হ্যান্ডলারের ভেতরে ref বদল (রেন্ডারে নয়) — আসল বাগ নয়, React-Compiler-স্টাইল false-positive।
@@ -1021,6 +1035,19 @@ export default function CheckoutPage() {
       fireLeadSafe();
       updateStep(2);
     }
+  };
+
+  // ভুল থাকলে প্রথম ভুল ফিল্ডে স্ক্রল (টেক্সট ফিল্ড হলে ফোকাসও) — লম্বা ফর্মে লাল লেখা চোখে না পড়া ঠেকাতে
+  const scrollToFirstError = (errs: Record<string, string | undefined>, order: string[]) => {
+    const key = order.find((k) => errs[k]);
+    if (!key || typeof document === 'undefined') return;
+    setTimeout(() => {
+      const box = document.getElementById(`vc-f-${key}`);
+      if (!box) return;
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const field = box.querySelector('input, textarea') as HTMLInputElement | HTMLTextAreaElement | null;
+      if (field && key !== 'eD' && key !== 'eShip') field.focus({ preventScroll: true });
+    }, 60);
   };
 
   const goToStep3 = () => {
@@ -1032,11 +1059,13 @@ export default function CheckoutPage() {
     const l4 = last4.trim();
     if (!txnUpper && !l4) {
       setErrors((e) => ({ ...e, eTxn: t('ট্রানজেকশন আইডি অবশ্যই ১০ ক্যারেক্টার হতে হবে'), eL4: t('Transaction ID অথবা শেষ ৪ ডিজিট দিন') }));
+      scrollToFirstError({ eTxn: 'x' }, ['eTxn']);
       return;
     }
     if (txnUpper) {
       if (!validateTxnId(txnUpper)) {
         setErrors((e) => ({ ...e, eTxn: t('দয়া করে সঠিক ১০ সংখ্যার বিকাশ ট্রানজেকশন আইডি দিন') }));
+        scrollToFirstError({ eTxn: 'x' }, ['eTxn']);
         return;
       }
       setTxn(txnUpper);
@@ -1070,10 +1099,30 @@ export default function CheckoutPage() {
 
   const copyBkash = async () => {
     const num = bkashNum.replace(/\D/g, '');
+    let copied = false;
     try {
       await navigator.clipboard.writeText(num);
+      copied = true;
     } catch {
-      // ignore
+      // ইন-অ্যাপ ব্রাউজারে (Facebook/Messenger) clipboard API ব্লক থাকে — পুরনো পদ্ধতিতে চেষ্টা
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = num;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, num.length);
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      showToast(t('কপি করা যায়নি — নম্বরটি চেপে ধরে কপি করুন'));
+      return;
     }
     setCopyLabel(t('কপি হয়েছে!'));
     setTimeout(() => setCopyLabel('Copy'), 2000);
@@ -1583,7 +1632,7 @@ export default function CheckoutPage() {
                   সার্ভারে (app/actions/checkout.ts) এই ফিল্ডে কিছু এলেই বট ধরে বাতিল হয়। */}
               <input
                 type="text"
-                name="company_website"
+                name="vc_extra_note"
                 value={hp}
                 onChange={(e) => setHp(e.target.value)}
                 tabIndex={-1}
@@ -1598,12 +1647,14 @@ export default function CheckoutPage() {
                   pointerEvents: 'none',
                 }}
               />
-              <div className="mb-3.5">
+              <div className="mb-3.5" id="vc-f-eN">
                 <label className={fieldLabelClass}>{t('পূর্ণ নাম')}</label>
                 <div className="relative">
                   <span className={fieldIconClass}><IconUser /></span>
                   <input
                     className={fieldInputClass(!!errors.eN)}
+                    name="name"
+                    autoComplete="name"
                     value={name}
                     maxLength={MAX_NAME_LEN}
                     onChange={(e) => setName(sanitizePlainName(cleanTyping(e.target.value)))}
@@ -1613,12 +1664,14 @@ export default function CheckoutPage() {
                 {errors.eN && <div className={fieldErrClass}><IconWarning />{errors.eN}</div>}
               </div>
 
-              <div className="mb-3.5">
+              <div className="mb-3.5" id="vc-f-eP">
                 <label className={fieldLabelClass}>{t('ফোন নম্বর')} <span className={optionalTagClass}>{t('(বাংলাদেশি নম্বর)')}</span></label>
                 <div className="relative">
                   <span className={fieldIconClass}><IconPhone /></span>
                   <input
                     className={fieldInputClass(!!errors.eP)}
+                    name="phone"
+                    autoComplete="tel-national"
                     value={phone}
                     maxLength={PHONE_INPUT_MAX_CHARS}
                     inputMode="tel"
@@ -1629,7 +1682,7 @@ export default function CheckoutPage() {
                 {errors.eP && <div className={fieldErrClass}><IconWarning />{errors.eP}</div>}
               </div>
 
-              <div className="mb-3.5">
+              <div className="mb-3.5" id="vc-f-eD">
                 <label className={fieldLabelClass}>{t('জেলা')}</label>
                 <div className="relative">
                   <span className={fieldIconClass}><IconPin /></span>
@@ -1645,12 +1698,14 @@ export default function CheckoutPage() {
                 {errors.eD && <div className={fieldErrClass}><IconWarning />{errors.eD}</div>}
               </div>
 
-              <div className="mb-3.5">
+              <div className="mb-3.5" id="vc-f-eA">
                 <label className={fieldLabelClass}>{t('সম্পূর্ণ ডেলিভারি ঠিকানা')}</label>
                 <div className="relative">
                   <span className={`${fieldIconClass} top-4 translate-y-0`}><IconHome /></span>
                   <textarea
                     className={fieldInputClass(!!errors.eA)}
+                    name="address"
+                    autoComplete="street-address"
                     rows={3}
                     value={addr}
                     maxLength={MAX_ADDR_LEN}
@@ -1661,13 +1716,16 @@ export default function CheckoutPage() {
                 {errors.eA && <div className={`${fieldErrClass} -mt-1`}><IconWarning />{errors.eA}</div>}
               </div>
 
-              <div className="mb-3.5">
+              <div className="mb-3.5" id="vc-f-eEmail">
                 <label className={fieldLabelClass}>{t('ইমেইল')} <span className={optionalTagClass}>{t('(ঐচ্ছিক — ইনভয়েস পাঠানো হবে)')}</span></label>
                 <div className="relative">
                   <span className={fieldIconClass}><IconMail /></span>
                   <input
                     className={fieldInputClass(!!errors.eEmail)}
                     type="email"
+                    name="email"
+                    autoComplete="email"
+                    inputMode="email"
                     value={email}
                     maxLength={MAX_EMAIL_LEN}
                     onChange={(e) => setEmail(sanitizeEmailInput(e.target.value))}
@@ -1678,7 +1736,7 @@ export default function CheckoutPage() {
               </div>
 
               {shipOptions.length > 0 && (
-                <div className="mb-4">
+                <div className="mb-4" id="vc-f-eShip">
                   <label className={fieldLabelClass}>{t('শিপিং')}</label>
                   <div className="flex flex-col gap-2.5">
                     {shipOptions.map((opt) => (
@@ -1944,7 +2002,7 @@ export default function CheckoutPage() {
                 {t('নিচের যেকোনো একটি দেওয়া বাধ্যতামূলক')}
               </div>
 
-              <div className="mb-3.5">
+              <div className="mb-3.5" id="vc-f-eTxn">
                 <label className={fieldLabelClass}>{t('ট্রানজেকশন আইডি')} <span className={optionalTagClass}>(10 ক্যারেক্টার, যেমন: 8N5O2A3BDE)</span></label>
                 <div className="relative">
                   <span className={fieldIconClass}><IconDoc /></span>
@@ -1952,6 +2010,10 @@ export default function CheckoutPage() {
                     className={fieldInputClass(!!errors.eTxn)}
                     value={txn}
                     maxLength={10}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
                     onChange={(e) => { setTxn(e.target.value.toUpperCase()); if (errors.eTxn) setErrors((err) => ({ ...err, eTxn: undefined })); }}
                     placeholder="bKash Transaction ID"
                   />

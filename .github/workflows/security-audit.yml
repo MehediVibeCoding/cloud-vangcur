@@ -9,6 +9,9 @@ on:
     # প্রতি মাসের ১ তারিখ সকাল ৬টায় (UTC) — রুটিন মাসিক npm audit
     - cron: '0 6 1 * *'
 
+permissions:
+  contents: read
+
 jobs:
   audit:
     runs-on: ubuntu-latest

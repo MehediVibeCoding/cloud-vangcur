@@ -595,7 +595,7 @@ export default function WaitingOverlay() {
                 {t('দুঃখিত!')}
               </h2>
               <p className="relative z-10 mb-5 font-body text-[13px] leading-relaxed text-ink/80">
-                {t('আপনার পেমেন্ট তথ্যটি সঠিক নয়। সঠিক তথ্য দিয়ে আবার চেষ্টা করুন অথবা সরাসরি WhatsApp-এ যোগাযোগ করুন।')}
+                {status === 'cancelled' ? t('আপনার অর্ডারটি বাতিল করা হয়েছে। টাকা পাঠিয়ে থাকলে অনুগ্রহ করে WhatsApp-এ যোগাযোগ করুন, আমরা সাহায্য করব।') : t('আপনার পেমেন্ট তথ্যটি সঠিক নয়। সঠিক তথ্য দিয়ে আবার চেষ্টা করুন অথবা সরাসরি WhatsApp-এ যোগাযোগ করুন।')}
               </p>
 
               <div className="relative z-10 flex flex-col gap-2.5">

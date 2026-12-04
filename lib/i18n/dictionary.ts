@@ -545,7 +545,9 @@ export const staticDictionary: Record<string, string> = {
   'রিজেক্ট করার কারণ লিখুন (কাস্টমার দেখতে পাবেন):': 'Write the reason for rejecting (the customer will see it):',
   'কারণ লিখুন...': 'Write a reason...',
   'প্রশ্নকর্তা': 'Questioner',
-  '(JPG, PNG, WEBP — সর্বোচ্চ ৫MB)': '(JPG, PNG, WEBP — max 5MB)',
+  '(JPG, PNG, WEBP — সর্বোচ্চ ২০MB)': '(JPG, PNG, WEBP — max 20MB)',
   'ভাঙচুর টিম ভেরিফিকেশন ব্যাজ': 'Vangcur Team verification badge',
   'প্রোফাইল ভেরিফায়েড কাস্টমার': 'Profile-verified customer',
+  'কপি করা যায়নি — নম্বরটি চেপে ধরে কপি করুন': 'Could not copy — press and hold the number to copy it',
+  'আপনার অর্ডারটি বাতিল করা হয়েছে। টাকা পাঠিয়ে থাকলে অনুগ্রহ করে WhatsApp-এ যোগাযোগ করুন, আমরা সাহায্য করব।': 'Your order has been cancelled. If you already sent a payment, please contact us on WhatsApp and we will help.',
 };

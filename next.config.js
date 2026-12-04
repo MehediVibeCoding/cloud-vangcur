@@ -11,6 +11,8 @@ const STATIC_ORIGIN =
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // `X-Powered-By: Next.js` হেডার বন্ধ — সার্ভারের প্রযুক্তি অকারণে জানানো হয় না
+  poweredByHeader: false,
   // `/_next/static/*` (JS, CSS, ফন্ট) এই হোস্ট থেকে লোড হয়। `public/` ফাইল এতে পড়ে না — সেগুলো lib/staticUrl.ts দিয়ে।
   assetPrefix: STATIC_ORIGIN || undefined,
   // 🔖 বিল্ড-আইডি: ডেপ্লয় বদলেছে কিনা ধরতে (StaleTabReload + /api/build-id)। Cloudflare Workers Builds-এ কমিট SHA থাকে;
