@@ -38,7 +38,8 @@
 import Link from 'next/link';
 import { sanitizeHref } from './security';
 
-const EMOJI_PATTERN = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
+// ⚠️ ZWJ (\u200D) ইচ্ছা করে এখানে নেই: বাংলা র‍্যাম/র‍্যাপিড-এর য-ফলা সংযোগে ZWJ লাগে, স্ট্রিপ করলে বানান ভাঙে
+const EMOJI_PATTERN = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu;
 // দ্রুত early-exit: লিংক/বোল্ড/ইতালিক/ইমোজি — এই ৪টার একটাও না থাকলে বাকি কোনো প্রসেসিং লাগবে না
 const HAS_ANYTHING_TO_PARSE = /\]\(|\*|[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/u;
 

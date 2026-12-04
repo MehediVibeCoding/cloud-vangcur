@@ -1197,7 +1197,7 @@ export default function ProductReviews({
                     <label className="flex cursor-pointer flex-col items-center gap-1 text-center font-body text-xs text-muted hover:text-brand-light">
                       <span className="text-xl">📷</span>
                       <span className="font-semibold">{t('ছবি ড্র্যাগ করে আনুন অথবা ব্রাউজ করুন')}</span>
-                      <span className="text-[10.5px] text-muted/70">{t('(JPG, PNG, WEBP — সর্বোচ্চ ৫MB)')}</span>
+                      <span className="text-[10.5px] text-muted/70">{t('(JPG, PNG, WEBP — সর্বোচ্চ ২০MB)')}</span>
                       <input
                         type="file"
                         multiple

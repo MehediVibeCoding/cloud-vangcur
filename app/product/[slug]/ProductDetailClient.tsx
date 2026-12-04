@@ -946,7 +946,7 @@ export default function ProductDetailClient({
       showToast(t('একটি পণ্য সর্বোচ্চ ১০টি নেওয়া যাবে'));
     }
     
-    trackAddToCart(
+    if (res.ok) trackAddToCart(
       {
         item_id: prod.id,
         item_name: prod.name,
