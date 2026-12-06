@@ -167,6 +167,9 @@ export default function PolicyModal({ open, onClose, onAgreeAndConfirm }: Policy
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={lang === 'en' ? 'Terms & Policy Agreement' : 'নীতিমালা ও বিক্রয় শর্তাবলী'}
             className="sleek-scrollbar relative z-10 flex h-full min-h-dvh sm:min-h-0 sm:h-auto max-h-dvh sm:max-h-[92vh] w-full sm:max-w-[520px] flex-col overflow-y-auto sm:overflow-hidden rounded-none sm:rounded-[20px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-none sm:shadow-sh3 sm:ring-1 sm:ring-white/80"
           >
             <div className="sticky top-0 z-[20] flex shrink-0 items-center justify-between border-b border-ink/10 bg-white/95 px-5 sm:px-6 py-3.5 backdrop-blur-md">
@@ -361,6 +364,15 @@ export default function PolicyModal({ open, onClose, onAgreeAndConfirm }: Policy
               </Section>
 
               <div className="pt-2">
+                <p className="mb-3 text-center font-body text-[11.5px] leading-relaxed text-muted">
+                  {lang === 'en' ? (
+                    <>To learn how your information is used, see our{' '}
+                      <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-bold text-brand-light underline">Privacy Policy</a>.</>
+                  ) : (
+                    <>আপনার তথ্য কীভাবে ব্যবহৃত হয় তা জানতে আমাদের{' '}
+                      <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-bold text-brand-light underline">গোপনীয়তা নীতি</a> দেখুন।</>
+                  )}
+                </p>
                 <motion.button
                   whileTap={{ scale: 0.96 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}

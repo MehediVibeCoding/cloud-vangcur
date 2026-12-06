@@ -146,8 +146,10 @@ export default function QuickOrderModal() {
     prodsRef.current = getCachedProds();
   }, []);
 
+  // 🛡️ রিকোয়েস্ট-সেভিং: আগে মডাল বন্ধ থাকলেও ৩.৫ সেকেন্ড পর (idle) ক্যাটালগ আনা হতো। এখন শুধু মডাল
+  // খুললে (ক্যাশ ফাঁকা থাকলে) আনা হয় — কার্ট ড্রয়ারের মতোই।
   useEffect(() => {
-    if (!open && prodsRef.current.length > 0) return;
+    if (!open) return undefined;
     let cancelled = false;
 
     const loadProds = async () => {
@@ -173,15 +175,7 @@ export default function QuickOrderModal() {
       }
     };
 
-    if (open) {
-      loadProds();
-    } else {
-      const idleTimer = setTimeout(loadProds, 3500);
-      return () => {
-        cancelled = true;
-        clearTimeout(idleTimer);
-      };
-    }
+    loadProds();
 
     return () => {
       cancelled = true;
@@ -391,7 +385,7 @@ export default function QuickOrderModal() {
         onClick={() => setOpen(false)}
       />
 
-      <div className="fixed inset-x-0 bottom-0 z-[980] mx-auto flex max-h-[90vh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 transition-all duration-300 ease-brand sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-[28px]">
+      <div role="dialog" aria-modal="true" aria-label={lang === 'en' ? 'Shopping Cart' : 'শপিং কার্ট'} className="fixed inset-x-0 bottom-0 z-[980] mx-auto flex max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 transition-all duration-300 ease-brand sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-[28px]">
         <div className="relative shrink-0 overflow-hidden border-b border-ink/10 px-6 pb-3.5 pt-5 text-left">
           <HeaderDecor />
           <div className="relative z-10 flex items-center justify-between">
@@ -410,7 +404,7 @@ export default function QuickOrderModal() {
               whileTap={{ scale: 0.92 }}
               transition={{ type: 'spring', stiffness: 480, damping: 28 }}
               className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-brand hover:bg-white hover:text-ink focus-visible:outline-none"
-              aria-label="Close"
+              aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
             >
               ✕
             </motion.button>
@@ -446,7 +440,7 @@ export default function QuickOrderModal() {
                       transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                       onClick={() => handleQty(item.id, -1)}
                       className="flex h-6 w-6 items-center justify-center rounded-full border border-ink/25 bg-transparent font-body text-xs font-bold text-ink transition-brand hover:border-ink"
-                      aria-label="Decrease"
+                      aria-label={lang === 'en' ? 'Decrease quantity' : 'পরিমাণ কমান'}
                     >
                       −
                     </motion.button>
@@ -469,7 +463,7 @@ export default function QuickOrderModal() {
                       transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                       onClick={() => handleQty(item.id, 1)}
                       className="flex h-6 w-6 items-center justify-center rounded-full border border-ink/25 bg-transparent font-body text-xs font-bold text-ink transition-brand hover:border-ink"
-                      aria-label="Increase"
+                      aria-label={lang === 'en' ? 'Increase quantity' : 'পরিমাণ বাড়ান'}
                     >
                       +
                     </motion.button>
@@ -486,6 +480,7 @@ export default function QuickOrderModal() {
                     transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                     onClick={() => handleRemove(item.id)}
                     title={t('সরান')}
+                    aria-label={t('সরান')}
                     className="mt-2 flex h-7 w-7 items-center justify-center rounded-lg bg-transparent text-muted/40 transition-colors hover:bg-red-50 hover:text-red-500"
                   >
                     <TrashIcon />

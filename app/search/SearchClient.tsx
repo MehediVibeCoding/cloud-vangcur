@@ -136,6 +136,7 @@ function SearchHeader({ query, onApply, filterSlot }: { query: string; onApply: 
                 }
               }}
               autoComplete="off"
+              aria-label={t('পুনরায় সার্চ করুন...')}
               style={{ outline: 'none', WebkitAppearance: 'none' }}
               className={`h-11 w-full rounded-full border border-border-base bg-white text-[14px] font-medium text-ink outline-none focus:outline-none focus:ring-0 focus-visible:outline-none transition-colors duration-200 focus:border-brand-light pl-10 ${value ? 'pr-[4.5rem]' : 'pr-4'}`}
             />
@@ -564,7 +565,7 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
             )}
 
             {showCountLine && (
-              <p className="mb-4 text-[13px] text-muted">{lang === 'en' ? `${count} products found` : `${count}টি পণ্য পাওয়া গেছে`}</p>
+              <p role="status" aria-live="polite" className="mb-4 text-[13px] text-muted">{lang === 'en' ? `${count} products found` : `${count}টি পণ্য পাওয়া গেছে`}</p>
             )}
 
             <ActiveFilterChips filters={filters} onChange={setFilters} brandLabels={brandLabels} lang={lang} />

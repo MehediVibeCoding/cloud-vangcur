@@ -85,8 +85,17 @@ export default function InvoiceClient() {
   const [downloading, setDownloading] = useState(false);
   const [previewScale, setPreviewScale] = useState(1);
   const [lookupPhone, setLookupPhone] = useState<string | undefined>(undefined);
+  // অর্ডার তথ্য আনতে ব্যর্থ হলে হোমে না পাঠিয়ে পেজেই "আবার চেষ্টা" দেখানো হয়
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const downloadRef = useRef<() => void>(() => {});
+
+  const retryLoad = () => {
+    setLoadError(false);
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   // স্ক্রিনের মাপ অনুযায়ী মোবাইল ডিভাইসে জুম স্কেলিং হিসাব (কখনোই লেখা ভেঙে নিচে নামবে না)
   useEffect(() => {
@@ -108,14 +117,16 @@ export default function InvoiceClient() {
 
     (async () => {
       const paramOrderId = searchParams.get('id') || searchParams.get('orderId');
+      // 🔒 নতুন লিংকে ফোন URL-এ থাকে না (ট্যাবের sessionStorage-এ থাকে); URL-এর phone শুধু পুরনো লিংকের ফলব্যাক
       const paramPhone = searchParams.get('phone');
+      const stashedPhone = paramOrderId ? readInvoicePhone(paramOrderId) : '';
 
       const pendingLsId = typeof window !== 'undefined' ? localStorage.getItem('vc_pending_ls') : null;
       const pendingPhone = typeof window !== 'undefined' ? localStorage.getItem('vc_pending_phone_ls') : null;
       const latestGuest = readLatestGuestOrder();
 
       const finalOrderId = paramOrderId || pendingLsId || latestGuest?.id;
-      const finalPhone = paramPhone || pendingPhone || latestGuest?.phone;
+      const finalPhone = stashedPhone || paramPhone || pendingPhone || latestGuest?.phone;
 
       if (!finalOrderId) {
         if (!cancelled) {
@@ -130,18 +141,20 @@ export default function InvoiceClient() {
         if (cancelled) return;
 
         if (!row) {
-          showToast(t('❌ অর্ডার তথ্য পাওয়া যাচ্ছে না'));
-          router.replace('/');
+          // হোমে না পাঠিয়ে পেজেই "আবার চেষ্টা" (নেটওয়ার্ক হিঁচকিতেও fetchFullOrder null দেয়)
+          setLoadError(true);
+          setLoading(false);
           return;
         }
 
+        setLoadError(false);
         setOrder(mapSupabaseOrderRow(row));
         setLookupPhone(finalPhone || undefined);
         setLoading(false);
       } catch {
         if (!cancelled) {
-          showToast(t('❌ সমস্যা হয়েছে, হোমপেজে নিয়ে যাওয়া হচ্ছে'));
-          router.replace('/');
+          setLoadError(true);
+          setLoading(false);
         }
       }
     })();
@@ -149,7 +162,7 @@ export default function InvoiceClient() {
     return () => {
       cancelled = true;
     };
-  }, [searchParams, supabase, router, t]);
+  }, [searchParams, supabase, router, t, reloadKey]);
 
   useEffect(() => {
     if (!order) return undefined;
@@ -243,7 +256,7 @@ export default function InvoiceClient() {
   // শুধু যদি এই অর্ডারের ইনভয়েস আগে কখনো ডাউনলোড না হয়ে থাকে।
   useEffect(() => {
     if (loading || !order || !statusReady || !autoPending) return undefined;
-    if (remaining !== MAX_INVOICE_DOWNLOADS) {
+    if (remaining !== MAX_INVOICE_DOWNLOADS || shouldSkipAutoDownload()) {
       setAutoPending(false);
       return undefined;
     }
@@ -316,6 +329,30 @@ export default function InvoiceClient() {
     router.replace('/');
   };
 
+  if (loadError && !order) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white px-5 py-10 sm:min-h-screen">
+        <div className="w-full max-w-[400px]">
+          <ConnectionPanel
+            lang={lang}
+            title={lang === 'en' ? 'Could not load your invoice' : 'ইনভয়েসটি লোড করা যায়নি'}
+            body={lang === 'en'
+              ? 'This usually happens when the internet is slow or unstable. Please try again.'
+              : 'সাধারণত ইন্টারনেট ধীর বা অস্থির থাকলে এমন হয়। অনুগ্রহ করে আবার চেষ্টা করুন।'}
+            onRetry={retryLoad}
+          />
+          <button
+            type="button"
+            onClick={() => router.replace('/')}
+            className="mx-auto mt-2 block cursor-pointer font-body text-[13px] font-bold text-muted hover:text-ink"
+          >
+            {lang === 'en' ? 'Back to home' : 'হোমে ফিরে যান'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (loading || !order) {
     return (
       <SkeletonTransition isReady={false} skeleton={<InvoiceLoadingSkeleton />}>
@@ -330,7 +367,8 @@ export default function InvoiceClient() {
 
   return (
     <SkeletonTransition isReady skeleton={<InvoiceLoadingSkeleton />}>
-      <div className="sleek-scrollbar relative min-h-dvh sm:min-h-screen overflow-x-hidden bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white flex flex-col justify-between lg:bg-none">
+      {/* 🔒 data-clarity-mask: Clarity চালু থাকলেও ইনভয়েসের লেখা (নাম/ফোন/ঠিকানা) রেকর্ডিংয়ে মাস্ক থাকে */}
+      <div data-clarity-mask="True" className="sleek-scrollbar relative min-h-dvh sm:min-h-screen overflow-x-hidden bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white flex flex-col justify-between lg:bg-none">
         {/* 💻 শুধু ল্যাপটপ: ফিক্সড প্রিমিয়াম ব্যাকগ্রাউন্ড */}
         <DesktopBackdrop />
         <div className="sticky top-0 z-20 w-full border-b border-ink/10 bg-white/95 px-4 py-2.5 sm:py-3 shadow-xs backdrop-blur-md">
@@ -383,8 +421,8 @@ export default function InvoiceClient() {
             <span>
               {downloading
                 ? (lang === 'en'
-                    ? 'Generating your invoice — this can take up to 15 seconds, please wait...'
-                    : 'আপনার ইনভয়েস তৈরি হচ্ছে — ১৫ সেকেন্ড পর্যন্ত সময় লাগতে পারে, একটু অপেক্ষা করুন...')
+                    ? 'Your invoice is being downloaded, please wait...'
+                    : 'আপনার ইনভয়েস ডাউনলোড হচ্ছে, একটু অপেক্ষা করুন...')
                 : t('আপনার ইনভয়েস প্রস্তুত হচ্ছে, একটু অপেক্ষা করুন...')}
             </span>
           </div>

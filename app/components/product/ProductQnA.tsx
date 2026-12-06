@@ -1,6 +1,8 @@
 'use client';
 
 import { cleanTyping } from '@/lib/profanityFilter';
+import { stripReservedNameTokens } from '@/lib/security';
+import { cutSafe } from '@/lib/textCut';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion } from 'motion/react';
 import { createClient } from '@/lib/supabase/client';
@@ -206,7 +208,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
 
   const openAskModal = () => {
     // প্রোফাইল-নাম ২০ অক্ষরের বেশি হলে ছেঁটে বসানো হয় (নাম ফিল্ড disabled থাকে, তাই বদলানোর উপায় নেই)
-    setAskName((currentUser?.name || '').slice(0, QNA_NAME_MAX));
+    setAskName(cutSafe(currentUser?.name || '', QNA_NAME_MAX));
     setAskQuestion('');
     setAskError('');
     setAskModalOpen(true);
@@ -556,7 +558,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
           className="fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px] animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setAskModalOpen(false); }}
         >
-          <div className="w-full max-w-[440px] rounded-[22px] bg-white p-6 shadow-sh3">
+          <div role="dialog" aria-modal="true" aria-label={lang === 'en' ? 'Ask a question' : 'প্রশ্ন করুন'} className="w-full max-w-[440px] rounded-[22px] bg-white p-6 shadow-sh3">
             <div className="mb-4 flex items-center justify-between border-b border-border-base pb-3">
               <h3 className="flex items-center gap-2 font-body text-base font-bold text-ink">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-light text-white">
@@ -566,6 +568,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
               </h3>
               <motion.button
                 onClick={() => setAskModalOpen(false)}
+                aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
                 whileTap={{ scale: 0.92 }}
                 transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                 className="flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-ink"
@@ -586,7 +589,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                   maxLength={QNA_NAME_MAX}
                   value={askName}
                   disabled={!!currentUser?.name && !isAdmin}
-                  onChange={(e) => setAskName(cleanTyping(e.target.value))}
+                  onChange={(e) => setAskName(stripReservedNameTokens(cleanTyping(e.target.value)))}
                   placeholder={t('আপনার নাম লিখুন')}
                   className="w-full rounded-xl border border-border-base bg-white px-3.5 py-2.5 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light disabled:bg-surface-muted disabled:text-muted"
                 />
@@ -632,7 +635,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
           className="fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px] animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setReplyTarget(null); }}
         >
-          <div className="w-full max-w-[440px] rounded-[22px] bg-white p-6 shadow-sh3">
+          <div role="dialog" aria-modal="true" aria-label={lang === 'en' ? 'Write a reply' : 'উত্তর লিখুন'} className="w-full max-w-[440px] rounded-[22px] bg-white p-6 shadow-sh3">
             <div className="mb-4 flex items-center justify-between border-b border-border-base pb-3">
               <h3 className="flex items-center gap-2 font-body text-base font-bold text-ink">
                 <ReplyCurveIcon className="text-brand-light" /> 
@@ -640,6 +643,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
               </h3>
               <motion.button
                 onClick={() => setReplyTarget(null)}
+                aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
                 whileTap={{ scale: 0.92 }}
                 transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                 className="flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-ink"

@@ -74,7 +74,8 @@ function formatNavbarName(name?: string | null): string {
   const clean = name.trim();
   if (!clean) return '';
   const firstName = clean.split(/\s+/)[0] || '';
-  return firstName.slice(0, 7);
+  // চোখে-দেখা ৫টা অক্ষর (বাংলা কার-চিহ্ন/যুক্তাক্ষর ভাঙে না)
+  return firstGraphemes(firstName, 5);
 }
 
 function getNavbarInitials(name?: string | null): string {
@@ -82,7 +83,8 @@ function getNavbarInitials(name?: string | null): string {
   const clean = name.trim();
   if (!clean) return '?';
   const words = clean.split(/\s+/);
-  return words.map((w) => w[0]).join('').toUpperCase().slice(0, 2);
+  // প্রথম দুই শব্দের প্রথম অক্ষর (অক্ষরের মাঝখানে কাটে না)
+  return words.slice(0, 2).map((w) => firstGraphemes(w, 1)).join('').toUpperCase();
 }
 
 function SearchIcon({ className = '' }: { className?: string }) {
@@ -188,7 +190,7 @@ function SearchDefaultPanel({
         <>
           <div className="flex items-center justify-between px-3.5 pb-1.5 pt-1.5 text-[10.5px] font-bold uppercase tracking-[.5px] text-muted">
             <span>{t('সাম্প্রতিক অনুসন্ধান')}</span>
-            <a className="cursor-pointer text-[11px] font-semibold text-brand-light hover:underline" onClick={(e) => { e.stopPropagation(); onClearRecent(); }}>{t('সব মুছুন')}</a>
+            <button type="button" className="cursor-pointer text-[11px] font-semibold uppercase text-brand-light hover:underline" onClick={(e) => { e.stopPropagation(); onClearRecent(); }}>{t('সব মুছুন')}</button>
           </div>
           <div className="flex flex-wrap gap-2 px-3.5 pb-2.5">
             {recentSearches.map((term) => (
@@ -317,8 +319,8 @@ function SearchDropdown({
         <>
           <div className="sleek-scrollbar flex-1 overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border-base px-3.5 pb-1.5 pt-2 text-[10.5px] font-bold uppercase tracking-[.5px] text-muted">
-              <span>{lang === 'en' ? `${searchResults.length} products found` : `${searchResults.length}টি পণ্য পাওয়া গেছে`}</span>
-              <a className="cursor-pointer text-[11px] font-semibold text-brand-light hover:underline" onClick={onGoToSearch}>{t('সব দেখুন →')}</a>
+              <span aria-live="polite">{lang === 'en' ? `${searchResults.length} products found` : `${searchResults.length}টি পণ্য পাওয়া গেছে`}</span>
+              <button type="button" className="cursor-pointer text-[11px] font-semibold uppercase text-brand-light hover:underline" onClick={onGoToSearch}>{t('সব দেখুন →')}</button>
             </div>
             <div className="px-3.5 pb-1 pt-1.5 text-[10.5px] font-bold uppercase tracking-[.7px] text-muted">{t('পণ্য')}</div>
             {searchResults.map((p) => (
@@ -343,13 +345,13 @@ function SearchDropdown({
                 <div className="mx-3.5 my-1 h-px bg-border-base" />
                 <div className="px-3.5 pb-1 pt-2 text-[10.5px] font-bold uppercase tracking-[.7px] text-muted">{t('ক্যাটাগরি')}</div>
                 {catResults.map((c) => (
-                  <div key={c.id} className="flex cursor-pointer items-center gap-3 px-3.5 py-[9px] transition-colors hover:bg-surface-muted" onClick={() => onGoToCat(c.id)}>
+                  <button type="button" key={c.id} className="flex w-full cursor-pointer items-center gap-3 px-3.5 py-[9px] text-left transition-colors hover:bg-surface-muted" onClick={() => onGoToCat(c.id)}>
                     <CategoryIcon icon={c.icon} />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[13px] font-semibold">{c.name}</div>
-                      <div className="mt-0.5 text-[11px] text-muted">{t('ক্যাটাগরি দেখুন →')}</div>
-                    </div>
-                  </div>
+                    <span className="block min-w-0 flex-1">
+                      <span className="block text-[13px] font-semibold">{c.name}</span>
+                      <span className="mt-0.5 block text-[11px] text-muted">{t('ক্যাটাগরি দেখুন →')}</span>
+                    </span>
+                  </button>
                 ))}
               </>
             )}
@@ -625,7 +627,7 @@ export default function Navbar({
         if (fullyInside === prev) return prev;
         if (fullyInside) {
           initSearchData();
-          router.prefetch('/search');
+          prefetchSearchOnce(router);
         }
         return fullyInside;
       });
@@ -685,7 +687,7 @@ export default function Navbar({
     const clean = value.replace(/[<>`]/g, '').slice(0, MAX_SEARCH_LEN);
     setSearchQuery(clean);
     setShowDropdown(true);
-    router.prefetch('/search');
+    prefetchSearchOnce(router);
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     if (!clean.trim()) {
       setSearchResults([]);
@@ -886,11 +888,12 @@ export default function Navbar({
                       initSearchData();
                       setDesktopSearchFocused(true);
                       setShowDropdown(true);
-                      router.prefetch('/search');
+                      prefetchSearchOnce(router);
                     }}
                     onBlur={() => setDesktopSearchFocused(false)}
                     autoComplete="off"
                     name="product-search"
+                    aria-label={t('প্রোডাক্ট খুঁজুন...')}
                     style={{ outline: 'none', WebkitAppearance: 'none' }}
                     className={`${desktopSearchInputClass} h-full ${searchQuery ? 'pr-9' : ''}`}
                   />
@@ -939,6 +942,7 @@ export default function Navbar({
                   className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
                   onClick={onWishClick}
                   title="Wishlist"
+                  aria-label={`${lang === 'en' ? 'Wishlist' : 'উইশলিস্ট'}${wishCount > 0 ? ` (${wishCount})` : ''}`}
                 >
                   <NavWishlistIcon wrapRef={wishIconWrapRef} liquidPhase={wishLiquidPhase} />
                   <span className={`absolute right-[2px] top-[2px] h-[15px] w-[15px] items-center justify-center rounded-full bg-brand-light text-[9px] font-bold text-white ${wishCount > 0 ? 'flex animate-badge-hot-glow' : 'hidden'}`}>{wishCount}</span>
@@ -951,6 +955,7 @@ export default function Navbar({
                   ref={cartBtnRef}
                   onClick={onCartClick}
                   title={t('কার্ট')}
+                  aria-label={`${t('কার্ট')}${cartCount > 0 ? ` (${cartCount})` : ''}`}
                 >
                   <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
                     <circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" />
@@ -993,6 +998,7 @@ export default function Navbar({
                   className="hidden min-[401px]:flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
                   onClick={handleTrackClick}
                   title={t('অর্ডার ট্র্যাক করুন')}
+                  aria-label={t('অর্ডার ট্র্যাক করুন')}
                 >
                   <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                     <path d="M9 17H7A5 5 0 017 7h2" /><path d="M15 7h2a5 5 0 010 10h-2" />
@@ -1009,9 +1015,11 @@ export default function Navbar({
                     const next = !mobileSearchOpen;
                     setMobileSearchOpen(next);
                     setShowDropdown(next);
-                    router.prefetch('/search');
+                    prefetchSearchOnce(router);
                   }}
                   title="Search"
+                  aria-label={lang === 'en' ? 'Search' : 'সার্চ'}
+                  aria-expanded={mobileSearchOpen}
                 >
                   <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                     <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
@@ -1043,14 +1051,15 @@ export default function Navbar({
                   onFocus={() => {
                     initSearchData();
                     setShowDropdown(true);
-                    router.prefetch('/search');
+                    prefetchSearchOnce(router);
                   }}
                   onTouchStart={() => {
                     initSearchData();
-                    router.prefetch('/search');
+                    prefetchSearchOnce(router);
                   }}
                   ref={mobileSearchInputRef}
                   autoComplete="off"
+                  aria-label={t('প্রোডাক্ট খুঁজুন...')}
                   style={{ outline: 'none', WebkitAppearance: 'none' }}
                   className={`${searchInputClass} ${searchQuery ? 'pr-9' : ''}`}
                 />

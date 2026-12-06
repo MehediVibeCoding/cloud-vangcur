@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, type ComponentType } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import FloatCartBadge from './cart/FloatCartBadge';
@@ -20,6 +20,8 @@ import { useAuthStore } from '@/lib/store/authStore';
 import { TOAST_EVENT, type ToastDetail, type ToastType, showToast } from '@/lib/toast';
 import { RESERVED_URL_PREFIXES } from '@/types/guides';
 import ScrollMemory from './layout/ScrollMemory';
+import { ConnectionPanel } from './checkout/OrderFallback';
+import { DEFAULT_WA_LINK } from '@/lib/floatButtonsData';
 
 const CartSidebar = dynamic(() => import('./cart/CartSidebar'), { ssr: false });
 const WishlistDrawer = dynamic(() => import('./cart/WishlistDrawer'), { ssr: false });
@@ -27,7 +29,30 @@ const TrackOrderModal = dynamic(() => import('./cart/TrackOrderModal'), { ssr: f
 const PendingLockModal = dynamic(() => import('./modals/PendingLockModal'), { ssr: false });
 const FloatContactButtons = dynamic(() => import('./layout/FloatContactButtons'), { ssr: false });
 const BackToTopButton = dynamic(() => import('./layout/BackToTopButton'), { ssr: false });
-const RareOverlays = dynamic(() => import('./RareOverlays'), { ssr: false });
+
+// RareOverlays-এ "অর্ডার করুন", অর্ডারের পরের পপআপ ইত্যাদি আছে। ডেপ্লয়ের পর পুরনো ট্যাবে বা দুর্বল নেটওয়ার্কে
+// এই চাঙ্ক লোড ব্যর্থ হতে পারে। তাই ব্যর্থ হলে নিজে থেকে আরও ২ বার চেষ্টা (১.২ ও ২.৫ সেকেন্ড পর)।
+// তবুও ব্যর্থ হলে একটা খালি কম্পোনেন্ট ফেরত দিয়ে 'vc:rareFailed' ইভেন্ট ছোড়া হয় — নিচে GlobalOverlays
+// তখন (শুধু যদি গ্রাহক কিছু খুলতে চেয়ে থাকে) রিলোড/WhatsApp প্যানেল দেখায়।
+function loadRareOverlays(): Promise<{ default: ComponentType }> {
+  const attempt = (n: number): Promise<{ default: ComponentType }> =>
+    import('./RareOverlays').catch((err: unknown) => {
+      if (n >= 2) {
+        try {
+          const e = err as { name?: string; message?: string } | null;
+          const reason = e && (e.name || e.message) ? `${e.name || 'Error'}: ${e.message || ''}` : String(err);
+          window.dispatchEvent(new CustomEvent('vc:rareFailed', { detail: { reason: reason.slice(0, 120) } }));
+        } catch {
+          /* ignore */
+        }
+        const Empty: ComponentType = () => null;
+        return { default: Empty };
+      }
+      return new Promise<void>((resolve) => setTimeout(resolve, n === 0 ? 1200 : 2500)).then(() => attempt(n + 1));
+    });
+  return attempt(0);
+}
+const RareOverlays = dynamic(loadRareOverlays, { ssr: false });
 
 // ────────────────────────────────────────────────────────────────────────────────
 // টোস্ট আইকনসমূহ — বৃত্তাকার গাঢ় রঙের ভেতর সাদা SVG আইকন
@@ -102,6 +127,11 @@ export default function GlobalOverlays() {
   const [wishOpen, setWishOpen] = useState(false);
   const [trackOpen, setTrackOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  // RareOverlays লোডের অবস্থা: waiting = কোনো ইভেন্ট জমে আছে, চাঙ্ক এখনো আসেনি; failReason = সব চেষ্টা ব্যর্থ
+  const [rareWaiting, setRareWaiting] = useState(false);
+  const [showRareSpinner, setShowRareSpinner] = useState(false);
+  const [rareFailReason, setRareFailReason] = useState<string | null>(null);
+  const [rareFailCount, setRareFailCount] = useState(0);
   const [toast, setToast] = useState<{ message: string; type: ToastType; visible: boolean } | null>(null);
   
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -145,11 +175,14 @@ export default function GlobalOverlays() {
       'vc:stockNotify', // = STOCK_NOTIFY_EVENT (lib/productData.ts) — productData এখানে ইমপোর্ট না করে বান্ডল হালকা রাখা
     ];
     const pending: Event[] = [];
-    const onEarly = (e: Event) => { pending.push(e); setMounted(true); };
+    const onEarly = (e: Event) => { pending.push(e); setMounted(true); setRareWaiting(true); };
     const onReady = () => {
       names.forEach((n) => window.removeEventListener(n, onEarly));
       const queued = pending.splice(0);
       queued.forEach((e) => window.dispatchEvent(new CustomEvent(e.type, { detail: (e as CustomEvent).detail })));
+      setRareWaiting(false);
+      setRareFailReason(null);
+      try { sessionStorage.removeItem('vc_rare_fail'); } catch { /* ignore */ }
     };
     names.forEach((n) => window.addEventListener(n, onEarly));
     window.addEventListener('vc:rareReady', onReady, { once: true });
@@ -158,6 +191,32 @@ export default function GlobalOverlays() {
       window.removeEventListener('vc:rareReady', onReady);
     };
   }, []);
+
+  // সব চেষ্টা ব্যর্থ হলে: কারণ রাখা + এই সেশনে কতবার ব্যর্থ হলো গোনা (দ্বিতীয়বার ব্যর্থ হলে WhatsApp বাটনও আসে)
+  useEffect(() => {
+    const onFailed = (e: Event) => {
+      const reason = String((e as CustomEvent<{ reason?: string }>).detail?.reason || 'unknown');
+      let count = 1;
+      try {
+        count = (parseInt(sessionStorage.getItem('vc_rare_fail') || '0', 10) || 0) + 1;
+        sessionStorage.setItem('vc_rare_fail', String(count));
+      } catch { /* ignore */ }
+      setRareFailCount(count);
+      setRareFailReason(reason);
+    };
+    window.addEventListener('vc:rareFailed', onFailed);
+    return () => window.removeEventListener('vc:rareFailed', onFailed);
+  }, []);
+
+  // অপেক্ষা চলাকালে: ০.৬ সেকেন্ড পর স্পিনার (দ্রুত লোডে ঝলক এড়াতে); ২০ সেকেন্ডেও না এলে ব্যর্থ ধরা
+  useEffect(() => {
+    if (!rareWaiting || rareFailReason) { setShowRareSpinner(false); return undefined; }
+    const spin = setTimeout(() => setShowRareSpinner(true), 600);
+    const giveUp = setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('vc:rareFailed', { detail: { reason: 'TIMEOUT' } }));
+    }, 20000);
+    return () => { clearTimeout(spin); clearTimeout(giveUp); };
+  }, [rareWaiting, rareFailReason]);
 
   useEffect(() => {
     useLanguageStore.getState().hydrateLanguage();
@@ -202,9 +261,10 @@ export default function GlobalOverlays() {
         visible: true,
       });
 
+      // ত্রুটির বার্তা পড়ার জন্য বেশি সময় (৫ সেকেন্ড); বাকি সব ৩ সেকেন্ড
       toastTimerRef.current = setTimeout(() => {
         setToast((prev) => (prev ? { ...prev, visible: false } : null));
-      }, 2800);
+      }, (detail.type || 'success') === 'error' ? 5000 : 3000);
     };
 
     window.addEventListener(TOAST_EVENT, onShowToast);
@@ -271,6 +331,55 @@ export default function GlobalOverlays() {
           {toast?.message}
         </span>
       </div>
+
+      {/* ⏳ গ্রাহক কিছু খুলতে চেয়েছে কিন্তু RareOverlays এখনো আসেনি: স্পিনার → (ব্যর্থ হলে) রিলোড বাটন → (আবার ব্যর্থ হলে) WhatsApp */}
+      {rareWaiting && showRareSpinner && !rareFailReason && (
+        <div role="status" aria-live="polite" className="pointer-events-none fixed inset-0 z-[1250] flex items-center justify-center">
+          <span className="flex items-center gap-2 rounded-full bg-white/95 px-4 py-2.5 font-body text-[13px] font-bold text-ink shadow-sh2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="animate-spin" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.75" opacity="0.22" />
+              <path d="M21 12a9 9 0 00-9-9" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" />
+            </svg>
+            {lang === 'en' ? 'Loading…' : 'লোড হচ্ছে…'}
+          </span>
+        </div>
+      )}
+
+      {rareWaiting && rareFailReason && (
+        <div className="fixed inset-0 z-[1250] flex items-center justify-center bg-ink/55 p-5 backdrop-blur-[3px]">
+          <div role="alertdialog" aria-modal="true" className="w-full max-w-[400px]">
+            <ConnectionPanel
+              lang={lang === 'en' ? 'en' : 'bn'}
+              title={lang === 'en' ? 'The page could not load fully' : 'পেজটি পুরোপুরি লোড হয়নি'}
+              body={lang === 'en'
+                ? 'This usually happens when the internet is slow or the site was just updated. Please reload the page.'
+                : 'ইন্টারনেট ধীর থাকলে বা সাইট এইমাত্র আপডেট হলে এমন হতে পারে। অনুগ্রহ করে পেজটি রিলোড করুন।'}
+              onRetry={() => window.location.reload()}
+            />
+            {rareFailCount >= 2 && (
+              <a
+                href={`${DEFAULT_WA_LINK}?text=${encodeURIComponent(
+                  lang === 'en'
+                    ? `The website is not loading properly for me (the order/popup screen did not open). Please help.\n\nProblem code: OVERLAY_LOAD_FAILED\nReason: ${rareFailReason}\nPage: ${typeof window !== 'undefined' ? window.location.pathname : ''}\nTime: ${new Date().toISOString()}\nDevice: ${typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 90) : ''}`
+                    : `ওয়েবসাইটে সমস্যা হচ্ছে — অর্ডার/পপআপ স্ক্রিন খুলছে না। অনুগ্রহ করে সাহায্য করুন।\n\nসমস্যার কোড: OVERLAY_LOAD_FAILED\nকারণ: ${rareFailReason}\nপেজ: ${typeof window !== 'undefined' ? window.location.pathname : ''}\nসময়: ${new Date().toISOString()}\nডিভাইস: ${typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 90) : ''}`,
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-[13.5px] font-body text-[15px] font-bold text-white shadow-sh2 no-underline transition-[filter] duration-brand hover:brightness-[1.03] active:scale-95"
+              >
+                {lang === 'en' ? 'Tell us on WhatsApp' : 'WhatsApp-এ আমাদের জানান'}
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => setRareWaiting(false)}
+              className="mx-auto mt-3 block cursor-pointer font-body text-[13px] font-bold text-white/90 hover:text-white"
+            >
+              {lang === 'en' ? 'Close' : 'বন্ধ করুন'}
+            </button>
+          </div>
+        </div>
+      )}
 
       <CartSidebar isOpen={cartOpen} onClose={() => setCartOpen(false)} />
       <WishlistDrawer isOpen={wishOpen} onClose={() => setWishOpen(false)} />

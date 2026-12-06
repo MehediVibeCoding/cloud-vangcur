@@ -7,6 +7,7 @@ import { motion } from 'motion/react';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
 import { useT } from '@/lib/i18n/useT';
 import { formatSafeDate } from '@/lib/safeLocaleDate';
+import { stashInvoicePhone } from '@/lib/invoicePhone';
 import type { Order, OrderStatus } from '@/types';
 
 export const ORDER_STATUS_CLASS: Record<OrderStatus, string> = {
@@ -168,9 +169,9 @@ function OrderStatusTimeline({ status, lang }: { status: OrderStatus; lang: 'en'
   const labels = lang === 'en' ? ORDER_STATUS_LABEL_EN : ORDER_STATUS_LABEL_BN;
 
   return (
-    <div className="mb-3.5 px-0.5">
+    <div className="mb-3.5 px-0.5" role="list" aria-label={lang === "en" ? "Order progress" : "অর্ডারের অগ্রগতি"}>
       <div className="relative flex items-start justify-between">
-        <div className="absolute left-[10px] right-[10px] top-[9px] flex h-[3px] gap-[3px]">
+        <div className="absolute left-[10px] right-[10px] top-[9px] flex h-[3px] gap-[3px]" aria-hidden="true">
           {[0, 1, 2].map((segI) => {
             const reached = idx > segI;
             return (
@@ -194,7 +195,7 @@ function OrderStatusTimeline({ status, lang }: { status: OrderStatus; lang: 'en'
           const isCurrent = i === idx;
           const Icon = STEP_ICONS[step as TimelineStep];
           return (
-            <div key={step} className="relative z-10 flex flex-1 flex-col items-center gap-1">
+            <div key={step} className="relative z-10 flex flex-1 flex-col items-center gap-1" role="listitem" aria-current={isCurrent ? "step" : undefined}>
               <motion.span
                 initial={{ scale: 0.4, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
@@ -257,10 +258,11 @@ export default function OrderCard({ order: o, onInvoice, from }: OrderCardProps)
     if (onInvoice) {
       onInvoice(o.id);
     }
-    const phoneParam = o.customer?.phone ? `&phone=${encodeURIComponent(o.customer.phone)}` : '';
+    // 🔒 ফোন নম্বর URL-এ যায় না (ট্র্যাকার/হিস্ট্রিতে ফাঁস ঠেকাতে) — ট্যাবের sessionStorage-এ রাখা হয়
+    stashInvoicePhone(o.id, o.customer?.phone);
     const fromParam = detectedFrom ? `&from=${encodeURIComponent(detectedFrom)}` : '';
     const returnToParam = returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : '';
-    router.push(`/checkout/invoice?id=${encodeURIComponent(String(o.id))}${phoneParam}${fromParam}${returnToParam}`);
+    router.push(`/checkout/invoice?id=${encodeURIComponent(String(o.id))}${fromParam}${returnToParam}`);
   };
 
   // টাইমলাইন-ভিত্তিক স্ট্যাটাসে (pending/confirmed/shipped/delivered) নিচে স্টেপ-বার আছে,
@@ -296,7 +298,7 @@ export default function OrderCard({ order: o, onInvoice, from }: OrderCardProps)
               ORDER_STATUS_CLASS[o.status] || ORDER_STATUS_CLASS.pending
             }`}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${dotClass} animate-pulse`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
             <span>{statusLabel}</span>
           </span>
         )}

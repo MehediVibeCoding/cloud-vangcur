@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ProductQuestion, ProductQuestionAnswer } from '@/types';
-import { sanitizeInput, sanitizePlainName } from './security';
+import { sanitizeInput, sanitizePlainName, isReservedName } from './security';
 import { QNA_NAME_MAX } from './inputLimits';
+import { cutSafe } from './textCut';
 import { logWarn } from './logger';
 import { withTimeout } from './withTimeout';
 
@@ -9,6 +10,17 @@ const MIN_QUESTION_LEN = 10;
 const MAX_QUESTION_LEN = 100;
 const MIN_ANSWER_LEN = 5;
 const MAX_ANSWER_LEN = 500;
+
+// ডাটাবেজ-ট্রিগার (vc_qna_before_insert) যে কোডগুলো ছোড়ে, সেগুলোকে গ্রাহকের বোঝার মতো বার্তায় বদলানো
+const RESERVED_NAME_MESSAGE = 'এই নামটি ব্যবহার করা যাবে না। অনুগ্রহ করে আপনার নিজের নাম দিন।';
+function qnaLimitMessage(err: { message?: string } | null | undefined): string | null {
+  const m = String(err?.message || '');
+  if (m.includes('VC_QNA_NAME_RESERVED')) return RESERVED_NAME_MESSAGE;
+  if (m.includes('VC_QNA_RATE_PRODUCT')) return 'এই পণ্যে আজ আপনি সর্বোচ্চ ২টি প্রশ্ন করেছেন। আগামীকাল আবার চেষ্টা করুন।';
+  if (m.includes('VC_QNA_RATE_USER')) return 'আজকের জন্য আপনি সর্বোচ্চ ৫টি প্রশ্ন করেছেন। আগামীকাল আবার চেষ্টা করুন।';
+  if (m.includes('VC_QNA_RATE_IP')) return 'এই নেটওয়ার্ক থেকে আজ অনেক প্রশ্ন জমা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।';
+  return null;
+}
 
 /**
  * ⚠️ শুধু UI দেখানোর জন্য (বাটন show/hide) — এটা অথোরাইজেশন চেক না।
@@ -120,11 +132,16 @@ export async function submitProductQuestion(
 ): Promise<{ ok: boolean; data?: ProductQuestion; error?: string }> {
   // নামের সর্বোচ্চ সীমা QNA_NAME_MAX (২০) — লগইন করা ইউজারের প্রোফাইল-নাম বড় হলে ছেঁটে নেওয়া হয়,
   // যাতে তাদের প্রশ্ন সীমার কারণে আটকে না যায়।
-  const name = sanitizePlainName(payload.userName || '').trim().slice(0, QNA_NAME_MAX).trim();
+  const name = cutSafe(sanitizePlainName(payload.userName || '').trim(), QNA_NAME_MAX).trim();
   const qText = sanitizeInput(payload.question || '').trim();
 
   if (!name || name.length < 2) {
     return { ok: false, error: `অনুগ্রহ করে সঠিক নাম দিন (২-${QNA_NAME_MAX} অক্ষর)` };
+  }
+
+  // 🛡️ অ্যাডমিন/ব্র্যান্ড/টিম নামে প্রশ্ন করা যাবে না (DB-ট্রিগারও একই নিয়মে আটকায়)
+  if (isReservedName(name)) {
+    return { ok: false, error: RESERVED_NAME_MESSAGE };
   }
 
   if (!qText || qText.length < MIN_QUESTION_LEN || qText.length > MAX_QUESTION_LEN) {
@@ -148,7 +165,7 @@ export async function submitProductQuestion(
 
     if (error || !data) {
       logWarn('[QnA] submitProductQuestion error:', error);
-      return { ok: false, error: 'প্রশ্ন জমা দেওয়া যায়নি। আবার চেষ্টা করুন।' };
+      return { ok: false, error: qnaLimitMessage(error) || 'প্রশ্ন জমা দেওয়া যায়নি। আবার চেষ্টা করুন।' };
     }
 
     return { ok: true, data: { ...data, answers: [] } as ProductQuestion };
@@ -190,7 +207,7 @@ export async function submitProductAnswer(
     // অ্যাডমিন ছাড়া অন্য কেউ "Vangcur টিম" ব্র্যান্ড নেম স্পুফ করতে পারবে না
     const finalAuthorName = isPrivilegedAdminOrMod
       ? 'Vangcur টিম'
-      : (name && name !== 'Vangcur টিম' ? name : 'কাস্টমার');
+      : (name && !isReservedName(name) ? name : 'কাস্টমার');
 
     const { data, error } = await supabase
       .from('product_question_answers')

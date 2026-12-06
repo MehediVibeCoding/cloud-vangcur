@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useT } from '@/lib/i18n/useT';
+import { SUPPORT_PHONE_LABEL } from '@/lib/siteContact';
 import {
   PolicyHeader,
   PolicySection,
@@ -78,9 +79,9 @@ export default function RefundPolicyClient() {
     <>
       <PolicyHeader
         icon={<ReturnBoxIcon />}
-        title="রিটার্ন ও রিফান্ড পলিসি (Return & Refund Policy)"
-        subtitle="রিপ্লেসমেন্ট, রিটার্ন ও দাবি নিষ্পত্তির আইনি নীতিমালা"
-        updated="আগস্ট ২০২৬"
+        title={lang === 'en' ? 'Return & Refund Policy' : 'রিটার্ন ও রিফান্ড পলিসি (Return & Refund Policy)'}
+        subtitle={lang === 'en' ? 'Replacement, return and claim settlement policy' : 'রিপ্লেসমেন্ট, রিটার্ন ও দাবি নিষ্পত্তির আইনি নীতিমালা'}
+        updated={lang === 'en' ? 'August 2026' : 'আগস্ট ২০২৬'}
       />
 
       <PolicySection
@@ -184,8 +185,8 @@ export default function RefundPolicyClient() {
         <ul className={policyUlClass}>
           <PolicyBulletPoint>
             {lang === 'en'
-              ? 'Step 1: As soon as you notice a problem, contact our official WhatsApp Support (01897-804055). Within 24 to 48 hours of receiving the parcel is best, and the sooner you report, the sooner we can resolve it.'
-              : 'ধাপ ১: সমস্যা ধরা পড়ার সাথে সাথে আমাদের অফিসিয়াল WhatsApp সাপোর্টে (01897-804055) মেসেজ দিন। পার্সেল পাওয়ার ২৪ থেকে ৪৮ ঘণ্টার মধ্যে জানানো সবচেয়ে ভালো, আর যত দ্রুত জানাবেন সমাধানও তত দ্রুত হবে।'}
+              ? `Step 1: As soon as you notice a problem, contact our official WhatsApp Support (${SUPPORT_PHONE_LABEL}). Within 24 to 48 hours of receiving the parcel is best, and the sooner you report, the sooner we can resolve it.`
+              : `ধাপ ১: সমস্যা ধরা পড়ার সাথে সাথে আমাদের অফিসিয়াল WhatsApp সাপোর্টে (${SUPPORT_PHONE_LABEL}) মেসেজ দিন। পার্সেল পাওয়ার ২৪ থেকে ৪৮ ঘণ্টার মধ্যে জানানো সবচেয়ে ভালো, আর যত দ্রুত জানাবেন সমাধানও তত দ্রুত হবে।`}
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {lang === 'en'
@@ -194,7 +195,7 @@ export default function RefundPolicyClient() {
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {lang === 'en'
-              ? 'Step 3: Our technical verification team will review the video within a few hours and dispatch a brand-new replacement unit to your address with zero additional cost.'
+              ? 'Step 3: Our team will verify the video and book a brand-new replacement unit to your address within 24 hours, at zero additional cost.'
               : 'ধাপ ৩: আমাদের টিম ভিডিওটি যাচাই করে ২৪ ঘণ্টার মধ্যে সম্পূর্ণ ফ্রিতে আপনার ঠিকানায় নতুন রিপ্লেসমেন্ট প্রোডাক্ট বুকিং করে দেবে।'}
           </PolicyBulletPoint>
         </ul>

@@ -191,8 +191,11 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
     if (isOpen) refreshCartImages();
   }, [isOpen]);
 
+  // 🛡️ রিকোয়েস্ট-সেভিং: আগে ড্রয়ার বন্ধ থাকলেও ৩ সেকেন্ড পর (idle) ক্যাটালগ আনা হতো — প্রতিটা নতুন
+  // ভিজিটরের জন্য একটা করে অতিরিক্ত Worker-রিকোয়েস্ট ও KV-রিড, কার্ট না খুললেও। এখন শুধু ড্রয়ার খুললে
+  // (ক্যাশ ফাঁকা থাকলে) আনা হয়; অ্যাড-টু-কার্টের সময় QUICK_CART_EVENT নিচে আগের মতোই ক্যাশ ভরে রাখে।
   useEffect(() => {
-    if (!isOpen && prodsRef.current.length > 0) return;
+    if (!isOpen) return undefined;
     let cancelled = false;
 
     const loadProds = async () => {
@@ -218,15 +221,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
       }
     };
 
-    if (isOpen) {
-      loadProds();
-    } else {
-      const idleTimer = setTimeout(loadProds, 3000);
-      return () => {
-        cancelled = true;
-        clearTimeout(idleTimer);
-      };
-    }
+    loadProds();
 
     return () => {
       cancelled = true;
@@ -475,7 +470,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
               whileTap={{ scale: 0.92 }}
               transition={{ type: 'spring', stiffness: 480, damping: 28 }}
               className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-brand hover:bg-white hover:text-ink focus-visible:outline-none"
-              aria-label="Close"
+              aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
             >
               ✕
             </motion.button>
@@ -532,7 +527,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
                         transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                         onClick={() => handleQty(item.id, -1)}
                         className="flex h-6 w-6 items-center justify-center rounded-full border border-ink/25 bg-transparent font-body text-xs font-bold text-ink transition-brand hover:border-ink"
-                        aria-label="Decrease"
+                        aria-label={lang === 'en' ? 'Decrease quantity' : 'পরিমাণ কমান'}
                       >
                         −
                       </motion.button>
@@ -555,7 +550,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
                         transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                         onClick={() => handleQty(item.id, 1)}
                         className="flex h-6 w-6 items-center justify-center rounded-full border border-ink/25 bg-transparent font-body text-xs font-bold text-ink transition-brand hover:border-ink"
-                        aria-label="Increase"
+                        aria-label={lang === 'en' ? 'Increase quantity' : 'পরিমাণ বাড়ান'}
                       >
                         +
                       </motion.button>
@@ -572,6 +567,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
                       transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                       onClick={() => handleRemove(item.id)}
                       title={t('সরান')}
+                      aria-label={t('সরান')}
                       className="mt-2 flex h-7 w-7 items-center justify-center rounded-lg bg-transparent text-muted/40 transition-colors hover:bg-red-50 hover:text-red-500"
                     >
                       <TrashIcon />

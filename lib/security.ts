@@ -92,21 +92,74 @@ export function validateEmail(email: string): boolean {
 const PLAIN_NAME_REGEX = /^[\p{L}\p{M}\s]*$/u;
 export const MAX_NAME_LEN = 30;
 
+// 🛡️ সংরক্ষিত নাম: অ্যাডমিন / ব্র্যান্ড (ভাঙচুর, Vangcur) / টিম-সাপোর্ট পরিচয়ে কেউ নাম দিতে পারবে না।
+// ⚠️ শুধু "নাম" ঘরে (sanitizePlainName / validateName) — প্রশ্ন, রিভিউ, ঠিকানার ফ্রি-টেক্সটে নয়,
+//    কারণ সেখানে "Type-C সাপোর্ট করে", "team", "official" ইত্যাদি একদম স্বাভাবিক শব্দ।
+// তালিকা ডাটাবেজের vc_name_is_reserved() ফাংশনের সাথে এক রাখতে হবে (নতুন শব্দ যোগ করলে দুই জায়গাতেই)।
+const RESERVED_NAME_WORDS = new Set([
+  'admin', 'administrator', 'moderator', 'support', 'official', 'staff', 'team', 'owner', 'business',
+  'এডমিন', 'অ্যাডমিন', 'এ্যাডমিন', 'অ্যাডমিনিস্ট্রেটর', 'এডমিনিস্ট্রেটর', 'মডারেটর', 'সাপোর্ট', 'অফিসিয়াল', 'অফিশিয়াল',
+  'অফিসিয়েল', 'টিম', 'স্টাফ', 'বিজনেস', 'ওনার',
+]);
+const RESERVED_NAME_BRANDS = [
+  'vangcur', 'vangchur', 'bhangchur', 'bhangcur', 'bhangchor', 'vanchur', 'vangchor',
+  'ভাঙচুর', 'ভাংচুর', 'ভাঙ্গচুর', 'ভাঙচুড়', 'ভাংচুড়', 'ভাঙ্গচুড়',
+];
+
+// ছোট হাতের ইংরেজি/বাংলা অক্ষর ছাড়া সব (সংখ্যা, ডট, আন্ডারস্কোর, অদৃশ্য অক্ষর) বাদ → "A.d.m.i.n", "admin123" ধরা পড়ে
+function reservedKey(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+    .replace(/[^a-z\u0980-\u09E5\u09F0-\u09FF]+/g, ' ')
+    .trim();
+}
+
+function tokenIsReservedName(token: string): boolean {
+  const k = reservedKey(token).replace(/ /g, '');
+  if (!k) return false;
+  if (RESERVED_NAME_WORDS.has(k)) return true;
+  return RESERVED_NAME_BRANDS.some((b) => k.includes(b));
+}
+
+export function isReservedName(value: string): boolean {
+  const key = reservedKey(String(value ?? ''));
+  if (!key) return false;
+  const compact = key.replace(/ /g, '');
+  if (RESERVED_NAME_BRANDS.some((b) => compact.includes(b))) return true;
+  if (RESERVED_NAME_WORDS.has(compact)) return true;
+  return key.split(' ').some((tok) => RESERVED_NAME_WORDS.has(tok));
+}
+
+// টাইপ করার সময়: শুধু সম্পূর্ণ হয়ে যাওয়া শব্দ (পরে স্পেস আছে) বাদ যায়; শেষের শব্দ এখনো লেখা হচ্ছে হতে পারে।
+// শেষের শব্দ সংরক্ষিত হলে সাবমিটে validateName / সার্ভার-চেক আটকায়।
+export function stripReservedNameTokens(s: string): string {
+  if (!s || !/\s/.test(s)) return s;
+  const parts = s.split(/(\s+)/);
+  for (let i = 0; i < parts.length - 1; i += 2) {
+    if (tokenIsReservedName(parts[i])) parts[i] = '';
+  }
+  return parts.join('').replace(/\s{2,}/g, ' ').replace(/^\s+/, '');
+}
+
 export function sanitizePlainName(value: string): string {
   const lettersOnly = Array.from(value)
     .filter((ch) => /[\p{L}\p{M}\s]/u.test(ch))
     .join('');
   // কাটার পর শেষে যেন একা কোনো মাত্রা/চিহ্ন (\p{M}) না থাকে — নাহলে অক্ষরটা ভেঙে যায়
-  return lettersOnly
-    .replace(/\s{2,}/g, ' ')
-    .replace(/^\s+/, '')
+  return stripReservedNameTokens(lettersOnly.replace(/\s{2,}/g, ' ').replace(/^\s+/, ''))
     .slice(0, MAX_NAME_LEN)
     .replace(/\p{M}+$/u, '');
 }
 
 export function validateName(name: string): boolean {
   const trimmed = name.trim();
-  return trimmed.length >= 3 && trimmed.length <= MAX_NAME_LEN && PLAIN_NAME_REGEX.test(trimmed);
+  return (
+    trimmed.length >= 3 &&
+    trimmed.length <= MAX_NAME_LEN &&
+    PLAIN_NAME_REGEX.test(trimmed) &&
+    !isReservedName(trimmed)
+  );
 }
 
 export function sanitizeEmailInput(value: string): string {

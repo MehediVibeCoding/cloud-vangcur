@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { createClient } from '@/lib/supabase/client';
 import { fetchFullOrder, readLatestGuestOrder, clearPendingOrder } from '@/lib/orderStatus';
 import { mapSupabaseOrderRow } from '@/lib/orderMapping';
+import { stashInvoicePhone } from '@/lib/invoicePhone';
 import { useAuthStore } from '@/lib/store/authStore';
 import { SHOW_BG_CONFIRM_EVENT } from '@/lib/uiEvents';
 import { useT } from '@/lib/i18n/useT';
@@ -231,9 +232,10 @@ export default function BgConfirmPopup() {
     clearPendingOrder();
     setOpen(false);
     setOrder(null);
-    
-    const phoneParam = finalInvoicePhone ? `&phone=${encodeURIComponent(finalInvoicePhone)}` : '';
-    router.push(`/checkout/invoice?id=${encodeURIComponent(String(o.id))}${phoneParam}`);
+
+    // 🔒 ফোন URL-এ নয় — ট্যাবের sessionStorage-এ (ট্র্যাকার/হিস্ট্রিতে ফাঁস ঠেকাতে)
+    stashInvoicePhone(o.id, finalInvoicePhone);
+    router.push(`/checkout/invoice?id=${encodeURIComponent(String(o.id))}`);
   };
 
   return (
