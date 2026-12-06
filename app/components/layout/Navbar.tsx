@@ -8,6 +8,8 @@ import { motion } from 'motion/react';
 import { createClient } from '@/lib/supabase/client';
 import { useCartStore } from '@/lib/store/cartStore';
 import { prefetchCheckoutOnce } from '@/lib/checkoutPrefetch';
+import { prefetchSearchOnce } from '@/lib/searchPrefetch';
+import { firstGraphemes } from '@/lib/textCut';
 import { lockBody, unlockBody, isModalOpen } from '@/lib/bodyScrollLock';
 import { scrollToProductsSection } from '@/lib/scrollToProducts';
 import { fetchCatalogIndex, productHref } from '@/lib/productData';

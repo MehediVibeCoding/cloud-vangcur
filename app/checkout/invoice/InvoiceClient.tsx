@@ -5,12 +5,14 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { fetchFullOrder, readLatestGuestOrder, clearPendingOrder } from '@/lib/orderStatus';
 import { mapSupabaseOrderRow } from '@/lib/orderMapping';
+import { readInvoicePhone } from '@/lib/invoicePhone';
 import { showToast } from '@/lib/toast';
 import { DEFAULT_FOOTER } from '@/lib/footerData';
 import { useT } from '@/lib/i18n/useT';
 import { RippleLayer, rippleThen } from '@/lib/ripple';
 import SkeletonTransition from '@/app/components/ui/SkeletonTransition';
 import { InvoiceLoadingSkeleton } from '@/app/components/ui/Skeletons';
+import { ConnectionPanel } from '@/app/components/checkout/OrderFallback';
 import { InvoiceCardBody, INVOICE_FIXED_WIDTH, type InvoiceContact } from '@/lib/invoice/InvoiceCardBody';
 import { buildInvoiceViewModel } from '@/lib/invoice/invoiceViewModel';
 import { OPEN_TRACK_ORDER_EVENT } from '@/lib/uiEvents';
@@ -256,7 +258,7 @@ export default function InvoiceClient() {
   // শুধু যদি এই অর্ডারের ইনভয়েস আগে কখনো ডাউনলোড না হয়ে থাকে।
   useEffect(() => {
     if (loading || !order || !statusReady || !autoPending) return undefined;
-    if (remaining !== MAX_INVOICE_DOWNLOADS || shouldSkipAutoDownload()) {
+    if (remaining !== MAX_INVOICE_DOWNLOADS) {
       setAutoPending(false);
       return undefined;
     }
@@ -281,7 +283,7 @@ export default function InvoiceClient() {
     const from = searchParams.get('from');
 
     // 🔁 এখানে ইচ্ছাকৃতভাবে router.replace() ব্যবহার করা হচ্ছে, router.push() নয়।
-    // ইনভয়েস পেজে ঢোকার সময় হিস্ট্রি স্ট্যাকে ইতিমধ্যে একটা এন্ট্রি যোগ হয়ে গেছে
+    // ইনভয়েস পেজে ঢোকার সময় হিস্টরি স্ট্যাকে ইতিমধ্যে একটা এন্ট্রি যোগ হয়ে গেছে
     // (ট্র্যাক-অর্ডার/অ্যাকাউন্ট পেজ থেকে)। এখান থেকে push করে ফিরে গেলে স্ট্যাকে
     // ওই একই পেজের আরেকটা ডুপ্লিকেট এন্ট্রি জমত, যার ফলে ব্যবহারকারী ফিজিক্যাল
     // ব্যাক বাটনে চাপ দিলে আবার এই ইনভয়েস পেজেই ফিরে আসতেন (ইনভয়েস ↔ ট্র্যাক-অর্ডার
@@ -334,7 +336,7 @@ export default function InvoiceClient() {
       <div className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white px-5 py-10 sm:min-h-screen">
         <div className="w-full max-w-[400px]">
           <ConnectionPanel
-            lang={lang}
+            lang={lang === 'en' ? 'en' : 'bn'}
             title={lang === 'en' ? 'Could not load your invoice' : 'ইনভয়েসটি লোড করা যায়নি'}
             body={lang === 'en'
               ? 'This usually happens when the internet is slow or unstable. Please try again.'
