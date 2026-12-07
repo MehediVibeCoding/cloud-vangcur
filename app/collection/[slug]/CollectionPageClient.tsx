@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
+import LoginModal from '@/app/components/auth/LazyLoginModal';
 import Navbar from '@/app/components/layout/Navbar';
 import Footer from '@/app/components/layout/Footer';
 import VirtualizedProductGrid from '@/app/components/product/VirtualizedProductGrid';
@@ -13,7 +13,6 @@ import { OPEN_CART_EVENT, OPEN_WISHLIST_EVENT, OPEN_TRACK_ORDER_EVENT } from '@/
 import { useT } from '@/lib/i18n/useT';
 import type { Product } from '@/types';
 
-const LoginModal = dynamic(() => import('@/app/components/auth/LoginModal'));
 
 function EmptyBoxIcon() {
   return (

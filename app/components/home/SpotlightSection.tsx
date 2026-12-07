@@ -85,7 +85,7 @@ function SpotlightRow({ s, reverse, first }: { s: ShowcaseSpotlight; reverse: bo
       <div className="aspect-[5/4] w-full md:aspect-auto md:h-full" aria-hidden="true" />
       {slides.map((src, k) => (
         <img
-          key={src}
+          key={`${src}-${k}`}
           src={optimizeCloudinaryUrl(src, 1000)}
           alt={k === 0 ? title : `${title} – ${k + 1}`}
           loading="lazy"
@@ -106,7 +106,7 @@ function SpotlightRow({ s, reverse, first }: { s: ShowcaseSpotlight; reverse: bo
               type="button"
               aria-label={`${k + 1} / ${slides.length}`}
               onClick={() => setIdx(k)}
-              className={`pointer-events-auto h-1.5 rounded-full transition-all duration-300 ${k === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/55 hover:bg-white/80'}`}
+              className={`pointer-events-auto relative h-1.5 rounded-full transition-all duration-300 before:absolute before:-inset-[9px] before:content-[''] ${k === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/55 hover:bg-white/80'}`}
             />
           ))}
         </div>

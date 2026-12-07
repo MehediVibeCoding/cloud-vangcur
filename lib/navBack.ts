@@ -34,6 +34,8 @@ export function trackInAppNav(isPop: boolean): void {
 }
 
 let pendingJump: number | null = null;
+// অপেক্ষমাণ জাম্পের লক্ষ্য পাথ (normPath করা) — জাম্প শেষে সত্যিই এখানে নামলাম কি না যাচাইয়ের জন্য
+let pendingJumpTarget: string | null = null;
 
 /** আগের পেজ সাইটেরই হলে true — তখন router.back() নিরাপদ। */
 export function canGoBackInApp(): boolean {
@@ -162,9 +164,18 @@ function clearJumpTimer(): void {
 /** GlobalOverlays: প্রতি পাথ-বদলে ডাকে — ভেরিয়েন্ট-হিস্ট্রির পয়েন্টার ঠিক রাখে */
 export function variantHistoryOnNav(pathname: string, isPop: boolean): void {
   if (isPop) clearJumpTimer(); // লাফ (বা অন্য ব্যাক) পৌঁছেছে — ব্যর্থতার টাইমার আর দরকার নেই
+  const here = normPath(pathname);
+  if (isPop && pendingJumpTarget !== null) {
+    // 🛡️ লক্ষ্য-পাথ যাচাই: history.go(n) ভুল পাথে নামলে (হিস্ট্রি বদলে গেলে/অন্য ট্যাব-অ্যাকশন) স্ট্যাক আর বিশ্বাসযোগ্য নয় — সাফ
+    const expected = pendingJumpTarget;
+    pendingJumpTarget = null;
+    if (here !== expected) {
+      writeVH(null);
+      return;
+    }
+  }
   const st = readVH();
   if (!st) return;
-  const here = normPath(pathname);
   if (isPop) {
     const idx = st.s.findIndex((p) => normPath(p) === here);
     if (idx < 0) {
@@ -217,16 +228,25 @@ export function handleVariantClick(
       if (delta === 0) return false;
       writeVH({ ...st, i: idx });
       pendingJump = delta;
+      pendingJumpTarget = target;
       clearJumpTimer();
       window.history.go(delta);
       jumpTimer = window.setTimeout(() => {
         jumpTimer = undefined;
-        if (normPath(window.location.pathname) === cur) {
+        const nowPath = normPath(window.location.pathname);
+        if (nowPath === cur) {
           // লাফ কাজ করেনি (সম্ভবত হিস্ট্রি বদলে গেছে) — সাধারণ push, হিস্ট্রি রিসেট
           pendingJump = null;
+          pendingJumpTarget = null;
           writeVH({ c: groupId, s: [cur, target], i: 1 });
           try { sessionStorage.setItem(VH_INTENT_KEY, target); } catch { /* ignore */ }
           push(targetHref);
+        } else if (nowPath !== target) {
+          // লাফ অন্য কোথাও নামিয়েছে (না cur, না target) — পুরনো অপেক্ষমাণ জাম্প/স্ট্যাক ফেলে দিই,
+          // যাতে পরের কোনো অসম্পর্কিত ব্যাকে ভুল গণনা/পয়েন্টার না লাগে
+          pendingJump = null;
+          pendingJumpTarget = null;
+          writeVH(null);
         }
       }, JUMP_FALLBACK_MS);
       return true;

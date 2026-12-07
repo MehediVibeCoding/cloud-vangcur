@@ -5,7 +5,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
+import LoginModal from '@/app/components/auth/LazyLoginModal';
 import { createClient } from '@/lib/supabase/client';
 import {
   fetchFullOrder, watchOrderStatus, readPendingOrder, clearPendingOrder, softenPendingOrder, RESOLVED_ORDER_STATUSES, readLatestGuestOrder,
@@ -38,7 +38,6 @@ function readPendingTs(): number {
   }
 }
 
-const LoginModal = dynamic(() => import('@/app/components/auth/LoginModal'));
 
 const lineIcon = {
   viewBox: '0 0 24 24',

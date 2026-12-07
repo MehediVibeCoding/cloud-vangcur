@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import dynamic from 'next/dynamic';
+import LoginModal from '@/app/components/auth/LazyLoginModal';
 import { createClient } from '@/lib/supabase/client';
 import Navbar from '@/app/components/layout/Navbar';
 import Footer from '@/app/components/layout/Footer';
@@ -18,7 +18,6 @@ import SkeletonTransition from '@/app/components/ui/SkeletonTransition';
 import { OrderListSkeleton } from '@/app/components/ui/Skeletons';
 import type { Order } from '@/types';
 
-const LoginModal = dynamic(() => import('@/app/components/auth/LoginModal'));
 
 function ClearTrackSvgIcon({ className = '' }: { className?: string }) {
   return (

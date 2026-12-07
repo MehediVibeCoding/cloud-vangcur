@@ -9,6 +9,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import useHistoryModal from '@/lib/useHistoryModal';
 import {
   EMPTY_FILTERS,
   countActiveFilters,
@@ -25,6 +26,8 @@ interface Props {
   resultCount: number;
   lang: string;
   hidden?: boolean; // কোয়েরি না থাকলে লুকানো (লেআউট জায়গা ধরে রাখে, যাতে হেডার লাফ না দেয়)
+  /** প্যানেল খোলা/বন্ধের খবর — প্যারেন্ট খোলা থাকাকালীন URL-সিঙ্ক পিছিয়ে রাখে (history-স্লটের সাথে সংঘাত এড়াতে) */
+  onOpenChange?: (open: boolean) => void;
 }
 
 type SortIcon = 'relevance' | 'asc' | 'desc' | 'newest';
@@ -87,14 +90,49 @@ function SectionTitle({ children, hint }: { children: React.ReactNode; hint?: Re
 
 const chipBase = 'rounded-full border px-3.5 py-2 font-body text-[12.5px] font-semibold transition-colors duration-brand';
 const chipOff = 'border-border-base bg-white text-ink hover:border-brand-light hover:text-brand-light';
-const chipOn = 'border-brand-light bg-brand-bg text-brand-light';
+// ♿ আগে text-brand-light (#44A7FC) on bg-brand-bg (#C3DEFC) ≈ 2.1:1 ছিল — গাঢ় স্পষ্ট নীল (WCAG AA)
+const chipOn = 'border-brand-light bg-brand-bg text-[#0369A1] dark:text-[#7DD3FC]';
 
-export default function SearchFilterPanel({ filters, onChange, brands, priceBounds, resultCount, lang, hidden }: Props) {
+export default function SearchFilterPanel({ filters, onChange, brands, priceBounds, resultCount, lang, hidden, onOpenChange }: Props) {
   const en = lang === 'en';
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null); // null = মোবাইল শিট
   const btnRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const sortRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const wasOpenRef = useRef(false);
   const active = countActiveFilters(filters);
+
+  // 📱 মোবাইলের হার্ডওয়্যার/জেসচার ব্যাকে শুধু ফিল্টার প্যানেল বন্ধ হবে (পেজ থেকে বেরোবে না)।
+  // Escape/রিসাইজ আগের মতোই setOpen(false) করে — দুটোই একই (idempotent) বন্ধ, তাই দ্বন্দ্ব নেই।
+  useHistoryModal(open, () => setOpen(false), 'search-filter');
+
+  // প্যারেন্টকে জানানো + ফোকাস: খুললে ডায়ালগের ভেতরে, বন্ধ করলে ফিল্টার-বাটনে ফেরত
+  useEffect(() => {
+    onOpenChange?.(open);
+    if (open) {
+      wasOpenRef.current = true;
+      dialogRef.current?.focus({ preventScroll: true });
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      btnRef.current?.focus({ preventScroll: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const onSortKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const keys = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Home', 'End'];
+    if (!keys.includes(e.key)) return;
+    e.preventDefault();
+    const cur = Math.max(0, SORTS.findIndex((o) => o.key === filters.sort));
+    let next = cur;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (cur + 1) % SORTS.length;
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = (cur - 1 + SORTS.length) % SORTS.length;
+    else if (e.key === 'Home') next = 0;
+    else next = SORTS.length - 1;
+    onChange({ ...filters, sort: SORTS[next].key });
+    sortRefs.current[next]?.focus();
+  };
 
   // মূল্যের ইনপুট টাইপ করার সময় লোকাল স্টেট — ফোকাস হারালে/Enter-এ প্রয়োগ, যাতে প্রতি অক্ষরে লিস্ট নড়ে না
   const [minTxt, setMinTxt] = useState('');
@@ -191,10 +229,13 @@ export default function SearchFilterPanel({ filters, onChange, brands, priceBoun
         aria-hidden
       />
       <div
+        ref={dialogRef}
         role="dialog"
+        aria-modal="true"
         aria-label={en ? 'Filter and sort' : 'ফিল্টার ও সর্ট'}
+        tabIndex={-1}
         style={pos ? { top: pos.top, right: pos.right } : undefined}
-        className={`fixed z-[1300] flex flex-col overflow-hidden border border-border-base bg-white shadow-sh2 ${
+        className={`fixed z-[1300] flex flex-col overflow-hidden border border-border-base bg-white shadow-sh2 outline-none ${
           pos
             ? 'max-h-[calc(100vh-110px)] w-[400px] rounded-[24px]'
             : 'inset-x-0 bottom-0 max-h-[88vh] rounded-t-[28px] border-b-0'
@@ -234,16 +275,23 @@ export default function SearchFilterPanel({ filters, onChange, brands, priceBoun
           {/* সর্ট — রেডিও-স্টাইল তালিকা, প্রতিটার সামনে আইকন, দামের লাইনে স্পষ্ট তীর */}
           <section>
             <SectionTitle>{en ? 'Sort by' : 'সাজান'}</SectionTitle>
-            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
-              {SORTS.map((o) => {
+            <div
+              role="radiogroup"
+              aria-label={en ? 'Sort by' : 'সাজান'}
+              onKeyDown={onSortKeyDown}
+              className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2"
+            >
+              {SORTS.map((o, idx) => {
                 const on = filters.sort === o.key;
                 const [first, second] = en ? o.en : o.bn;
                 return (
                   <button
                     key={o.key}
+                    ref={(el) => { sortRefs.current[idx] = el; }}
                     type="button"
                     role="radio"
                     aria-checked={on}
+                    tabIndex={on || (idx === 0 && !SORTS.some((x) => x.key === filters.sort)) ? 0 : -1}
                     onClick={() => onChange({ ...filters, sort: o.key })}
                     className={`flex min-h-[48px] items-center gap-2.5 rounded-[14px] border px-3 py-2.5 text-left transition-colors duration-brand ${
                       on ? 'border-brand-light bg-brand-bg' : 'border-border-base bg-white hover:border-brand-light'

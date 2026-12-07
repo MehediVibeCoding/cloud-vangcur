@@ -1,7 +1,7 @@
 'use client';
 
 import { canGoBackInApp } from '@/lib/navBack';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -12,7 +12,7 @@ import { searchProducts, matchCategories } from '@/lib/searchData';
 import { fetchProductsByIds } from '@/lib/productData';
 import { DEFAULT_CATEGORIES } from '@/lib/categoryData';
 import { sanitizeSvgHtml } from '@/lib/sanitize';
-import { brandifyCategoryIcon } from '@/lib/categoryData';
+import { brandifyCategoryIcon, scopeSvgIds } from '@/lib/categoryData';
 import { showToast } from '@/lib/toast';
 import { useT } from '@/lib/i18n/useT';
 import { RippleLayer, rippleThen } from '@/lib/ripple';
@@ -208,12 +208,13 @@ function ArrowRightIcon() {
 const brandCtaBtnClass = 'inline-flex items-center gap-2 rounded-full border-none bg-gradient-to-r from-info to-brand-light px-7 py-3 font-body text-sm font-bold text-white no-underline shadow-sh2 transition-colors duration-brand hover:brightness-[1.03]';
 
 function CategoryIcon({ icon }: { icon?: string }) {
+  const uid = useId();
   const isSvg = typeof icon === 'string' && icon.trim().startsWith('<svg');
   if (isSvg) {
     return (
       <span
         className="flex h-5 w-5 shrink-0 items-center justify-center vc-cat-icon text-brand-light [&_svg]:!h-5 [&_svg]:!w-5"
-        dangerouslySetInnerHTML={{ __html: sanitizeSvgHtml(brandifyCategoryIcon(icon)) }}
+        dangerouslySetInnerHTML={{ __html: sanitizeSvgHtml(scopeSvgIds(brandifyCategoryIcon(icon), uid)) }}
       />
     );
   }
@@ -471,21 +472,38 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
 
   // ফিল্টার বদলালে URL আপডেট (কোয়েরি থাকলে)
   const urlFirstRunRef = useRef(true);
+  // ফিল্টার প্যানেল খোলা থাকাকালীন URL বদলালে useHistoryModal-এর history-স্লট (URL মিলিয়ে দেখা হয়) নষ্ট হয়ে একটা বাড়তি
+  // এন্ট্রি রয়ে যেত — তাই খোলা অবস্থায় URL লেখা স্থগিত; বন্ধের পর (ব্যাক-এন্ট্রি সরার জন্য একটু সময় দিয়ে) একবারে লেখা হয়।
+  const [filterPanelOpen, setFilterPanelOpen] = useState(false);
+  const panelWasOpenRef = useRef(false);
   useEffect(() => {
-    if (!query) return;
-    const wasFirst = urlFirstRunRef.current;
-    urlFirstRunRef.current = false;
-    const url = buildSearchUrl(query, filters);
-    if (typeof window === 'undefined') return;
-    const cur = new URL(window.location.href);
-    const pg = cur.searchParams.get('page');
-    cur.searchParams.delete('page');
-    const curNoPage = cur.pathname + cur.search;
-    if (url !== curNoPage) {
-      // প্রথম রান ছাড়া সবসময় page বাদ; প্রথম রানে (URL-এর ফরম্যাট আলাদা হলেও) পেজ নম্বর ধরে রাখি
-      window.history.replaceState(window.history.state, '', wasFirst && pg ? `${url}&page=${encodeURIComponent(pg)}` : url);
+    if (!query) return undefined;
+    if (filterPanelOpen) {
+      panelWasOpenRef.current = true;
+      return undefined;
     }
-  }, [filters, query]);
+    const write = () => {
+      const wasFirst = urlFirstRunRef.current;
+      urlFirstRunRef.current = false;
+      const url = buildSearchUrl(query, filters);
+      if (typeof window === 'undefined') return;
+      const cur = new URL(window.location.href);
+      const pg = cur.searchParams.get('page');
+      cur.searchParams.delete('page');
+      const curNoPage = cur.pathname + cur.search;
+      if (url !== curNoPage) {
+        // প্রথম রান ছাড়া সবসময় page বাদ; প্রথম রানে (URL-এর ফরম্যাট আলাদা হলেও) পেজ নম্বর ধরে রাখি
+        window.history.replaceState(window.history.state, '', wasFirst && pg ? `${url}&page=${encodeURIComponent(pg)}` : url);
+      }
+    };
+    if (panelWasOpenRef.current) {
+      panelWasOpenRef.current = false;
+      const timer = setTimeout(write, 180);
+      return () => clearTimeout(timer);
+    }
+    write();
+    return undefined;
+  }, [filters, query, filterPanelOpen]);
 
   // URL আপডেট শুধু ব্রাউজারের history-তে — Next.js-এর সার্ভার-রিকোয়েস্ট ছাড়া (router.replace
   // প্রতিবার সার্ভার থেকে পুরো পেজ আবার আনত)। useSearchParams এটা নিজে ধরে নেয়।
@@ -536,6 +554,7 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
             resultCount={count ?? 0}
             lang={lang}
             hidden={!hasQuery}
+            onOpenChange={setFilterPanelOpen}
           />
         )}
       />

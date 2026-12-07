@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
+import LoginModal from '@/app/components/auth/LazyLoginModal';
 import { motion } from 'motion/react';
 import { createClient } from '@/lib/supabase/client';
 import Navbar from '@/app/components/layout/Navbar';
@@ -21,7 +21,6 @@ import { productHref, startQuickOrder } from '@/lib/productData';
 import { fetchActiveOffer, type ActiveOffer, type OfferConfig } from '@/lib/offerData';
 import type { Product } from '@/types';
 
-const LoginModal = dynamic(() => import('@/app/components/auth/LoginModal'));
 
 function HeaderDecor() {
   return (

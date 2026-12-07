@@ -34,7 +34,7 @@ import WarrantyModal from '@/app/components/modals/WarrantyModal';
 import { hasWarranty } from '@/lib/warrantyData';
 import { GalleryBadge, PriceRow, StockLine, WarrantyBanner } from '@/app/components/product/ProductInfoBlocks';
 import useCloseWhenOffscreen from '@/lib/useCloseWhenOffscreen';
-import LoginModal from '@/app/components/auth/LoginModal';
+import LoginModal from '@/app/components/auth/LazyLoginModal';
 import ProductQnA from '@/app/components/product/ProductQnA';
 import ProductReviews from '@/app/components/product/ProductReviews';
 import { useT } from '@/lib/i18n/useT';

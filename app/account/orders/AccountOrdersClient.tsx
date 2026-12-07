@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
+import LoginModal from '@/app/components/auth/LazyLoginModal';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import Navbar from '@/app/components/layout/Navbar';
@@ -20,7 +20,6 @@ import {
 import { useT } from '@/lib/i18n/useT';
 import type { Order } from '@/types';
 
-const LoginModal = dynamic(() => import('@/app/components/auth/LoginModal'));
 
 const MAX_ORDER_QUERY_LEN = 20;
 

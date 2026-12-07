@@ -569,8 +569,42 @@ const VC_ICON_PALETTES = {
  * অ্যাডমিন/ডাটাবেসে সেভ করা পুরোনো আইকনে গাঢ় নীল (#0058C7 ইত্যাদি) থাকতে পারে —
  * রেন্ডারের সময় সেগুলো ব্র্যান্ড ফ্রেশ স্কাই-ব্লু প্যালেটে বদলে দেয় (ডেটা বদলাতে হয় না)।
  */
+// ⚡ প্রতি রেন্ডারে ৮–১০টা regex চালানো এড়াতে ফলাফল ক্যাশ (থিম const — তাই ইনপুট-স্ট্রিংই যথেষ্ট কী)।
+const BRANDIFY_CACHE = new Map<string, string>();
+const BRANDIFY_CACHE_MAX = 300;
+
 export function brandifyCategoryIcon(icon?: string): string | undefined {
   if (!icon || !icon.trim().startsWith('<svg')) return icon;
+  const cached = BRANDIFY_CACHE.get(icon);
+  if (cached !== undefined) return cached;
+  const result = brandifyCategoryIconUncached(icon);
+  if (BRANDIFY_CACHE.size >= BRANDIFY_CACHE_MAX) BRANDIFY_CACHE.clear();
+  BRANDIFY_CACHE.set(icon, result);
+  return result;
+}
+
+/**
+ * একই পাতায় একই আইকন দুই জায়গায় থাকলে `id="vc-xxx-b"` ডুপ্লিকেট হয় (Safari-তে গ্র্যাডিয়েন্ট ভেঙে যায়)।
+ * কম্পোনেন্টের `useId()` মান দিয়ে SVG-র সব `id` এবং তাদের রেফারেন্স (`url(#id)`, `href="#id"`) ইউনিক প্রিফিক্স করে।
+ */
+export function scopeSvgIds(svg: string | undefined, uid: string): string | undefined {
+  if (!svg) return svg;
+  const prefix = uid.replace(/[^A-Za-z0-9_-]/g, '');
+  if (!prefix) return svg;
+  const ids = new Set<string>();
+  svg.replace(/\sid="([^"]+)"/g, (m, id: string) => {
+    ids.add(id);
+    return m;
+  });
+  if (!ids.size) return svg;
+  const scoped = (id: string) => (ids.has(id) ? `${prefix}-${id}` : id);
+  return svg
+    .replace(/(\sid=")([^"]+)(")/g, (_m, a: string, id: string, c: string) => `${a}${scoped(id)}${c}`)
+    .replace(/url\(#([^)]+)\)/g, (_m, id: string) => `url(#${scoped(id)})`)
+    .replace(/(href=")#([^"]+)(")/g, (_m, a: string, id: string, c: string) => `${a}#${scoped(id)}${c}`);
+}
+
+function brandifyCategoryIconUncached(icon: string): string {
   const P = VC_ICON_PALETTES[VC_ICON_THEME];
   let out = icon
     .replace(/#0058C7/gi, '#44A7FC')

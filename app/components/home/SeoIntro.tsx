@@ -34,6 +34,14 @@ export default function SeoIntro() {
         সরবরাহ করে থাকি।
       </p>
       <p>
+        Vangcur is one of Bangladesh&apos;s leading innovative gadget and
+        lifestyle e-commerce brands. Catering to modern lifestyle tech and
+        everyday creative needs, we bring you the finest collection of
+        trending RGB &amp; neon lights, ambient crystal lamps, premium TWS
+        earbuds, smartwatches, portable cooling fans, and unique utility
+        gadgets.
+      </p>
+      <p>
         আমাদের প্রতিটি পণ্য নিজস্ব কোয়ালিটি চেকের মাধ্যমে শতভাগ গুণগত মান
         নিশ্চিত করে গ্রাহকের কাছে পৌঁছানো হয়। দেশের স্বনামধন্য কুরিয়ার
         পার্টনারের মাধ্যমে ঢাকা সিটি সহ সমগ্র বাংলাদেশের ৬৪টি জেলাতেই রয়েছে
@@ -42,12 +50,12 @@ export default function SeoIntro() {
         স্বচ্ছ ও প্রিমিয়াম কেনাকাটার অভিজ্ঞতা দেওয়াই আমাদের মূল অঙ্গীকার।
       </p>
       <p>
-        Vangcur is one of Bangladesh&apos;s leading innovative gadget and
-        lifestyle e-commerce brands, offering trending RGB &amp; neon lights,
-        ambient crystal lamps, premium TWS earbuds, smartwatches, portable
-        cooling fans, and unique utility gadgets, with fast home delivery
-        across all 64 districts of Bangladesh and genuine replacement
-        warranties on every order.
+        Every product undergoes strict quality inspections to ensure
+        uncompromised quality before reaching your doorstep. Partnered with
+        top logistics providers, we offer fast and reliable home delivery
+        across all 64 districts of Bangladesh, backed by genuine replacement
+        warranties and dedicated customer support to ensure a secure,
+        transparent, and seamless shopping experience.
       </p>
       <p>
         ২০২৩ সাল থেকে শুরু হওয়া আমাদের পথচলায় এখন পর্যন্ত ৩,০০০+ হ্যাপি

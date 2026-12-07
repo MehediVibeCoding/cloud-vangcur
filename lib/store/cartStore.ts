@@ -6,10 +6,22 @@ import { subscribeTabSync, notifyTabSync } from '@/lib/crossTabSync';
 const CART_KEY = 'vc_cart';
 const CART_CHANNEL = 'vc-cart-sync';
 
-// আগে থেকে সেভ হওয়া কার্টে সীমার বেশি পরিমাণ থাকলে নামিয়ে আনা।
+// localStorage-এ আগে থেকে সেভ হওয়া কার্ট যাচাই: অবৈধ/নষ্ট এন্ট্রি (অবজেক্ট নয়, id নেই, qty NaN/অসংখ্যা/≤০) বাদ;
+// দশমিক পরিমাণ নিচের পূর্ণসংখ্যায়; আর পরিমাণ সবসময় ১ থেকে MAX_QTY_PER_PRODUCT-এর মধ্যে।
 function clampCart(cart: CartItem[]): CartItem[] {
   if (!Array.isArray(cart)) return [];
-  return cart.map((i) => (i && i.qty > MAX_QTY_PER_PRODUCT ? { ...i, qty: MAX_QTY_PER_PRODUCT } : i));
+  const out: CartItem[] = [];
+  for (const raw of cart as unknown[]) {
+    if (!raw || typeof raw !== 'object') continue;
+    const item = raw as CartItem;
+    if (item.id === undefined || item.id === null || item.id === '') continue;
+    const qtyNum = typeof item.qty === 'number' ? item.qty : Number(item.qty);
+    if (!Number.isFinite(qtyNum)) continue;
+    const qty = Math.min(MAX_QTY_PER_PRODUCT, Math.floor(qtyNum));
+    if (qty < 1) continue;
+    out.push(qty === item.qty ? item : { ...item, qty });
+  }
+  return out;
 }
 
 function loadCart(): CartItem[] {

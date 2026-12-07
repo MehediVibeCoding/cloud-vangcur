@@ -94,14 +94,20 @@ export function saveScrollPosition(link?: Element | null): void {
   // ফুটারের লিংক হলে সেটাকেই নোঙর বানাই (একই href-এর লিংক ফুটারে একটাই)
   const href = link?.getAttribute('href');
   if (link && href && !href.includes('"')) {
+    // CSS.escape: href-এ বিশেষ চিহ্ন (\\, ], ইত্যাদি) থাকলেও সিলেক্টর বৈধ থাকে
+    const escHref = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(href) : href;
     if (link.closest('footer')) {
-      pos.a = { sel: `footer a[href="${href}"]`, top: Math.round(link.getBoundingClientRect().top) };
+      pos.a = { sel: `footer a[href="${escHref}"]`, top: Math.round(link.getBoundingClientRect().top) };
     } else if (href.startsWith('/product/')) {
       // প্রোডাক্ট-কার্ড: কার্ডের লিংকটাই নোঙর (হোমের content-visibility/virtualized গ্রিডে px-এর চেয়ে নির্ভরযোগ্য)।
       // ফিরে এসে কার্ড DOM-এ না থাকলে (virtualized) নিচের px/নিচ-থেকে-দূরত্ব দিয়ে আগে কাছাকাছি যাওয়া হয়, তারপর কার্ডে মেলানো।
-      const sel = `a[href="${href}"]`;
-      const n = Array.from(document.querySelectorAll(sel)).indexOf(link);
-      if (n >= 0) pos.a = { sel, top: Math.round(link.getBoundingClientRect().top), n };
+      const sel = `a[href="${escHref}"]`;
+      try {
+        const n = Array.from(document.querySelectorAll(sel)).indexOf(link);
+        if (n >= 0) pos.a = { sel, top: Math.round(link.getBoundingClientRect().top), n };
+      } catch {
+        // অবৈধ সিলেক্টর — নোঙর ছাড়াই px-ভিত্তিক পজিশন সেভ হবে
+      }
     }
   }
   const key = currentLocationKey();
@@ -197,7 +203,12 @@ function runRestore(saved: SavedPos): void {
   // এই মুহূর্তে কোথায় বসা উচিত — এখনো বলার মতো অবস্থা না হলে (পেজ ছোট/নোঙর আঁকা হয়নি) null
   const desiredTop = (H: number, maxScroll: number): number | null => {
     if (saved.a) {
-      const el = document.querySelectorAll(saved.a.sel)[saved.a.n ?? 0];
+      let el: Element | undefined;
+      try {
+        el = document.querySelectorAll(saved.a.sel)[saved.a.n ?? 0];
+      } catch {
+        el = undefined; // পুরোনো/নষ্ট সেভ-করা সিলেক্টর — px-ভিত্তিক পজিশনে ফল-ব্যাক
+      }
       if (el) return Math.round(window.scrollY + el.getBoundingClientRect().top - saved.a.top);
     }
     if (saved.b < NEAR_BOTTOM_PX) {
@@ -207,9 +218,17 @@ function runRestore(saved: SavedPos): void {
     return maxScroll >= saved.y - 2 ? saved.y : null;
   };
 
+  // প্রতি ফ্রেমে scrollHeight/getBoundingClientRect পড়লে সস্তা ফোনে জ্যাঙ্ক — তাই ~৯০ms পরপর কাজ (STABLE_MS/MIN_ACTIVE_MS সময়-ভিত্তিক, তাই অপরিবর্তিত)
+  const TICK_MS = 90;
+  let lastWork = -Infinity;
   const tick = () => {
     if (stopped) return;
     const now = performance.now();
+    if (now - lastWork < TICK_MS) {
+      requestAnimationFrame(tick);
+      return;
+    }
+    lastWork = now;
     const H = document.documentElement.scrollHeight;
     const maxScroll = Math.max(0, H - window.innerHeight);
     const want = desiredTop(H, maxScroll);

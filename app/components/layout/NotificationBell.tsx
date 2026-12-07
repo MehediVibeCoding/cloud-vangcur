@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { createClient } from '@/lib/supabase/client';
@@ -24,6 +24,79 @@ import {
   type NotificationItem,
 } from '@/lib/notificationsData';
 import { fetchMyOrders, fetchDrafts, orderStats } from '@/lib/accountData';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ⚡ sessionStorage ক্যাশ (২.৫ মিনিট) — পেজ বদলালে NotificationBell রিমাউন্ট হয়; আগে প্রতিবার ৪–৫টা DB/RPC কল যেত।
+// কী = ইউজার আইডি (গেস্ট হলে 'guest') + ভাষা। লগইন/লগআউট/ভাষা বদলালে কী মেলে না → পুরোনো ক্যাশ বাতিল।
+// ক্যাশে "ডিসমিস-ফিল্টারের আগের" তালিকা থাকে; ডিসমিসড আইডি পড়ার সময় আলাদাভাবে ছাঁকা হয়।
+// ─────────────────────────────────────────────────────────────────────────────
+const NOTIF_CACHE_KEY = 'vc_notif_cache_v1';
+const NOTIF_CACHE_TTL_MS = 150_000;
+const NOTIF_TYPES: ReadonlyArray<NotificationItem['type']> = ['offer', 'stock', 'draft', 'review', 'tier', 'code'];
+
+interface NotifCache {
+  key: string;
+  ts: number;
+  items: NotificationItem[];
+}
+
+function isNotificationItem(x: unknown): x is NotificationItem {
+  if (!x || typeof x !== 'object') return false;
+  const o = x as Record<string, unknown>;
+  return (
+    typeof o.id === 'string' &&
+    typeof o.title === 'string' &&
+    typeof o.href === 'string' &&
+    typeof o.type === 'string' &&
+    (NOTIF_TYPES as ReadonlyArray<string>).includes(o.type) &&
+    (o.subtitle === undefined || typeof o.subtitle === 'string')
+  );
+}
+
+function readNotifCache(key: string): NotifCache | null {
+  try {
+    const raw = sessionStorage.getItem(NOTIF_CACHE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    const o = parsed as Record<string, unknown>;
+    if (o.key !== key) {
+      // অন্য ইউজার/ভাষার ক্যাশ — রিসেট
+      sessionStorage.removeItem(NOTIF_CACHE_KEY);
+      return null;
+    }
+    if (typeof o.ts !== 'number' || !Array.isArray(o.items)) return null;
+    if (Date.now() - o.ts > NOTIF_CACHE_TTL_MS || o.ts > Date.now() + 60_000) return null;
+    if (!o.items.every(isNotificationItem)) return null;
+    return { key, ts: o.ts, items: o.items as NotificationItem[] };
+  } catch {
+    return null;
+  }
+}
+
+function writeNotifCache(key: string, items: NotificationItem[], ts: number = Date.now()): void {
+  try {
+    sessionStorage.setItem(NOTIF_CACHE_KEY, JSON.stringify({ key, ts, items } satisfies NotifCache));
+  } catch {
+    // sessionStorage অনুপস্থিত/পূর্ণ — ক্যাশ ছাড়াই চলবে
+  }
+}
+
+/** ডিসমিস/ক্লিকের পর ক্যাশ থেকেও আইটেম সরানো (টাইমস্ট্যাম্প অপরিবর্তিত — মেয়াদ বাড়ে না)। */
+function removeFromNotifCache(id: string): void {
+  try {
+    const raw = sessionStorage.getItem(NOTIF_CACHE_KEY);
+    if (!raw) return;
+    const o = JSON.parse(raw) as Partial<NotifCache> | null;
+    if (!o || typeof o.key !== 'string' || typeof o.ts !== 'number' || !Array.isArray(o.items)) return;
+    writeNotifCache(o.key, (o.items as NotificationItem[]).filter((i) => i.id !== id), o.ts);
+  } catch {
+    // ignore
+  }
+}
+
+// একই ক্যাশ-কী-র জন্য একসাথে একাধিক বেল (যেমন AccountClient-এর দুই জায়গা) থাকলে একটাই নেটওয়ার্ক রিকোয়েস্ট
+const inflightFetches = new Map<string, Promise<NotificationItem[]>>();
 
 function IconBell({ className = '' }: { className?: string }) {
   return (
@@ -121,8 +194,22 @@ function NotificationRow({
   const { t } = useT();
   const [dragX, setDragX] = useState(0);
   const [removing, setRemoving] = useState(false);
+  const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const DELETE_THRESHOLD = 64;
   const MAX_DRAG = 96;
+
+  // আনমাউন্টে ঝুলে থাকা ডিসমিস-টাইমার পরিষ্কার
+  useEffect(() => () => {
+    if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
+  }, []);
+
+  const startRemove = (offsetX: number) => {
+    if (removing) return;
+    setDragX(offsetX);
+    setRemoving(true);
+    if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
+    dismissTimerRef.current = setTimeout(() => onDismiss(item.id), 180);
+  };
 
   const leftReveal = Math.max(0, Math.min(1, dragX / DELETE_THRESHOLD));
   const rightReveal = Math.max(0, Math.min(1, -dragX / DELETE_THRESHOLD));
@@ -149,9 +236,7 @@ function NotificationRow({
         onDrag={(_, info) => setDragX(info.offset.x)}
         onDragEnd={(_, info) => {
           if (Math.abs(info.offset.x) >= DELETE_THRESHOLD) {
-            setDragX(info.offset.x);
-            setRemoving(true);
-            setTimeout(() => onDismiss(item.id), 180);
+            startRemove(info.offset.x);
           } else {
             setDragX(0);
           }
@@ -189,7 +274,23 @@ function NotificationRow({
                 e.stopPropagation();
                 onDismiss(item.id);
               }}
-              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted opacity-0 transition-all hover:bg-red-50 hover:text-red-500 group-hover:opacity-100 sm:flex cursor-pointer"
+              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted opacity-0 transition-all hover:bg-red-50 hover:text-red-500 focus-visible:opacity-100 group-hover:opacity-100 sm:flex cursor-pointer"
+            >
+              <IconTrashSmall className="h-3.5 w-3.5" />
+            </button>
+          )}
+
+          {isMobile && (
+            <button
+              type="button"
+              title={t('মুছুন')}
+              aria-label={t('মুছুন')}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                startRemove(-DELETE_THRESHOLD);
+              }}
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-red-50 hover:text-red-500 cursor-pointer"
             >
               <IconTrashSmall className="h-3.5 w-3.5" />
             </button>
@@ -223,15 +324,24 @@ function tileColorForType(type: NotificationItem['type']) {
 }
 
 export default function NotificationBell({ className = '' }: { className?: string }) {
-  const { lang } = useT();
+  const { lang, t } = useT();
   const currentUser = useAuthStore((s) => s.currentUser);
   const supabase = useRef(createClient()).current;
+  const panelId = useId();
 
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [hasUnread, setHasUnread] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const openRef = useRef(false);
+  const reqIdRef = useRef(0);
+
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 639px)');
@@ -241,36 +351,74 @@ export default function NotificationBell({ className = '' }: { className?: strin
     return () => mq.removeEventListener('change', update);
   }, []);
 
-  const loadNotifications = useCallback(async () => {
-    const [offer, stock, orders, drafts] = await Promise.all([
-      fetchLiveOfferNotification(supabase, lang),
-      fetchStockBackNotifications(supabase, lang),
-      currentUser ? fetchMyOrders(supabase, currentUser) : Promise.resolve([]),
-      currentUser ? fetchDrafts(supabase, currentUser) : Promise.resolve([]),
-    ]);
-    const draftNotifs = buildDraftOrderNotifications(drafts, lang);
-    const reviewNotifs = buildReviewRequestNotifications(orders, lang);
-    const tierNotif = buildTierUpgradeNotification(orderStats(orders).completed, lang);
-    // গেস্টের কোনো টায়ার রিওয়ার্ড নেই — তাই অকারণ RPC কল বাঁচাতে শুধু লগইন করা ইউজারের জন্য
-    const codeNotifs = currentUser ? await buildSecretCodeNotifications(supabase, lang) : [];
-
+  const applyItems = useCallback((all: NotificationItem[]) => {
     const dismissed = getDismissedNotifIds();
-    const next = [
-      ...(offer ? [offer] : []),
-      ...(tierNotif ? [tierNotif] : []),
-      ...stock,
-      ...draftNotifs,
-      ...reviewNotifs,
-      ...codeNotifs,
-    ].filter((n) => !dismissed.includes(n.id));
+    const next = all.filter((n) => !dismissed.includes(n.id));
     setItems(next);
     const sig = buildNotifSignature(next);
-    setHasUnread(next.length > 0 && sig !== getNotifSeenSignature());
-  }, [supabase, lang, currentUser]);
+    if (openRef.current) {
+      // বেল খোলা অবস্থায় নতুন তালিকা এলে সেটাও "দেখা" ধরা হয় (লাল ডট ফিরে আসে না)
+      setNotifSeenSignature(sig);
+      setHasUnread(false);
+    } else {
+      setHasUnread(next.length > 0 && sig !== getNotifSeenSignature());
+    }
+  }, []);
+
+  const cacheKey = `${currentUser?.id || 'guest'}|${lang}`;
+
+  const loadNotifications = useCallback(async () => {
+    const reqId = ++reqIdRef.current;
+
+    // ২.৫ মিনিটের মধ্যে ক্যাশ তাজা থাকলে DB কল ছাড়াই ক্যাশ থেকে (ব্যাজ/আইটেম একই)
+    let all: NotificationItem[] | null = readNotifCache(cacheKey)?.items ?? null;
+
+    if (!all) {
+      let pending = inflightFetches.get(cacheKey);
+      if (!pending) {
+        pending = (async () => {
+          const [offer, stock, orders, drafts] = await Promise.all([
+            fetchLiveOfferNotification(supabase, lang),
+            fetchStockBackNotifications(supabase, lang),
+            currentUser ? fetchMyOrders(supabase, currentUser) : Promise.resolve([]),
+            currentUser ? fetchDrafts(supabase, currentUser) : Promise.resolve([]),
+          ]);
+          const draftNotifs = buildDraftOrderNotifications(drafts, lang);
+          const reviewNotifs = buildReviewRequestNotifications(orders, lang);
+          const tierNotif = buildTierUpgradeNotification(orderStats(orders).completed, lang);
+          // গেস্টের কোনো টায়ার রিওয়ার্ড নেই — তাই অকারণ RPC কল বাঁচাতে শুধু লগইন করা ইউজারের জন্য
+          const codeNotifs = currentUser ? await buildSecretCodeNotifications(supabase, lang) : [];
+          const built = [
+            ...(offer ? [offer] : []),
+            ...(tierNotif ? [tierNotif] : []),
+            ...stock,
+            ...draftNotifs,
+            ...reviewNotifs,
+            ...codeNotifs,
+          ];
+          writeNotifCache(cacheKey, built);
+          return built;
+        })();
+        inflightFetches.set(cacheKey, pending);
+        const clear = () => { if (inflightFetches.get(cacheKey) === pending) inflightFetches.delete(cacheKey); };
+        pending.then(clear, clear);
+      }
+      try {
+        all = await pending;
+      } catch {
+        return;
+      }
+    }
+
+    // ইতিমধ্যে নতুন অনুরোধ (যেমন ইউজার/ভাষা বদল) শুরু হয়ে গেলে এই পুরোনো ফলাফল বাদ
+    if (reqId !== reqIdRef.current) return;
+    applyItems(all);
+  }, [supabase, lang, currentUser, cacheKey, applyItems]);
 
   const handleDismissItem = useCallback((id: string) => {
     setItems((prev) => prev.filter((i) => i.id !== id));
     dismissNotification(id);
+    removeFromNotifCache(id);
     if (id.startsWith('review:')) {
       const orderId = id.split(':')[1];
       if (orderId) dismissReviewNotification(orderId);
@@ -303,6 +451,21 @@ export default function NotificationBell({ className = '' }: { className?: strin
 
   useEffect(() => {
     if (!open) return undefined;
+    // ♿ Escape চাপলে বন্ধ হবে ও ফোকাস বেল-বাটনে ফিরবে
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        btnRef.current?.focus();
+      }
+    }
+    document.addEventListener('keydown', handleKey);
+    // খোলার পর ফোকাস প্যানেলে (স্ক্রিন-রিডার/কীবোর্ডের জন্য)
+    panelRef.current?.focus({ preventScroll: true });
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
     function handleOutside(e: MouseEvent) {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
     }
@@ -310,21 +473,27 @@ export default function NotificationBell({ className = '' }: { className?: strin
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [open]);
 
+  // শুধু মোবাইল (পূর্ণ-প্রস্থ শিট) খোলা থাকলে স্ক্রল-লক; ডেস্কটপ পপওভারে নয়। লক/আনলক জোড়ায় (cleanup-এ একবারই)
   useEffect(() => {
-    if (open) lockBody(); else unlockBody();
+    if (!open || !isMobile) return undefined;
+    lockBody();
     return () => unlockBody();
-  }, [open]);
+  }, [open, isMobile]);
 
   const handleToggle = () => {
     const next = !open;
     setOpen(next);
     if (next) {
+      // ক্যাশ পুরোনো হলে (২.৫ মিনিটের বেশি) বেল খুললে নতুন করে আনা হয়; তাজা হলে DB কল নেই
+      void loadNotifications();
       setHasUnread(false);
       setNotifSeenSignature(buildNotifSignature(items));
       const tierItem = items.find((i) => i.type === 'tier');
       if (tierItem) {
         const tierKey = tierItem.id.split(':')[1];
         if (tierKey) setLastNotifiedTier(tierKey);
+        // পরের লোডে (ক্যাশ থেকে) এই টায়ার-নোটিফিকেশন আর না আসে — আগের আচরণের সাথে মিল
+        removeFromNotifCache(tierItem.id);
       }
     }
   };
@@ -334,21 +503,30 @@ export default function NotificationBell({ className = '' }: { className?: strin
     if (item.type === 'review') {
       const orderId = item.id.split(':')[1];
       if (orderId) dismissReviewNotification(orderId);
+      removeFromNotifCache(item.id);
     }
   };
 
   return (
     <div className={`relative ${className}`} ref={wrapRef}>
       <motion.button
+        ref={btnRef}
         whileTap={{ scale: 0.88 }}
         transition={{ type: 'spring', stiffness: 500, damping: 24 }}
         onClick={handleToggle}
         title={lang === 'en' ? 'Notifications' : 'নোটিফিকেশন'}
+        aria-label={lang === 'en' ? 'Notifications' : 'নোটিফিকেশন'}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-controls={open ? panelId : undefined}
         className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light cursor-pointer"
       >
         <IconBell />
         {hasUnread && (
-          <span className="absolute right-[6px] top-[6px] h-2 w-2 rounded-full bg-red-500 ring-2 ring-white animate-badge-hot-glow" />
+          <>
+            <span aria-hidden="true" className="absolute right-[6px] top-[6px] h-2 w-2 rounded-full bg-red-500 ring-2 ring-white animate-badge-hot-glow" />
+            <span className="sr-only">{lang === 'en' ? 'New notifications' : 'নতুন নোটিফিকেশন আছে'}</span>
+          </>
         )}
       </motion.button>
 
@@ -363,11 +541,16 @@ export default function NotificationBell({ className = '' }: { className?: strin
 
             {/* ১০০% সলিড ড্রপডাউন প্যানেল (জিরো ট্রান্সপারেন্সি ও কোনো ওভারল্যাপ ছাড়া) */}
             <motion.div
+              ref={panelRef}
+              id={panelId}
+              role="dialog"
+              aria-label={lang === 'en' ? 'Notifications' : 'নোটিফিকেশন'}
+              tabIndex={-1}
               initial={{ opacity: 0, y: 8, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
               transition={{ type: 'spring', bounce: 0, duration: 0.26 }}
-              className="fixed inset-x-3 top-[84px] z-[960] max-h-[75vh] overflow-hidden rounded-[24px] border border-border-base bg-white shadow-sh3 sm:absolute sm:inset-x-auto sm:top-[calc(100%+20px)] sm:right-0 sm:w-[360px] sm:rounded-[22px]"
+              className="fixed inset-x-3 top-[84px] z-[960] max-h-[75vh] overflow-hidden rounded-[24px] border border-border-base bg-white shadow-sh3 outline-none sm:absolute sm:inset-x-auto sm:top-[calc(100%+20px)] sm:right-0 sm:w-[360px] sm:rounded-[22px]"
             >
               <div className="flex items-center justify-between border-b border-border-base bg-white px-4 py-3">
                 <span className="font-body text-[14px] font-extrabold text-ink">
@@ -379,7 +562,7 @@ export default function NotificationBell({ className = '' }: { className?: strin
                   whileTap={{ scale: 0.88 }}
                   transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                   className="flex h-8 w-8 items-center justify-center rounded-full border border-border-base/70 bg-surface-muted text-muted shadow-2xs transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-500 sm:hidden cursor-pointer"
-                  aria-label="close"
+                  aria-label={t('বন্ধ করুন')}
                 >
                   <IconCloseX />
                 </motion.button>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, type MouseEvent as ReactMouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -14,6 +14,7 @@ import {
   HERO_IMG_SIZES,
 } from '@/lib/cloudinaryUrl';
 import { isModalOpen } from '@/lib/bodyScrollLock';
+import { useT } from '@/lib/i18n/useT';
 import { productHref } from '@/lib/productData';
 import { scrollToProductsSection } from '@/lib/scrollToProducts';
 import { CATEGORY_FILTER_EVENT, FOCUS_PRODUCT_EVENT } from '@/lib/categoryData';
@@ -70,6 +71,7 @@ function HeroCardImage({
 export default function HeroSlider({ initialCards, onCategoryClick }: HeroSliderProps) {
   const supabase = useRef(createClient()).current;
   const router = useRouter();
+  const { t } = useT();
 
   const [cards, setCards] = useState<HeroCard[]>(() =>
     padCards(initialCards && initialCards.length ? initialCards : DEFAULT_HERO_CARDS)
@@ -94,6 +96,8 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
   const isInteractingRef = useRef(false);
   const infiniteJumpRef = useRef(false);
   const dragRef = useRef({ active: false, startX: 0 });
+  // ডেস্কটপে মাউস ধরে টেনে (> ৬px) স্লাইড সরানোর পর mouseup-এ কার্ডের click যেন না লাগে — click হ্যান্ডলারে ব্লক করা হয়
+  const didDragRef = useRef(false);
   const touchRef = useRef({ startX: 0, startY: 0 });
   const isVisibleRef = useRef(true);
 
@@ -233,6 +237,15 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
 
   const startAuto = useCallback((intervalMs = AUTOPLAY_MS) => {
     if (autoTimerRef.current) clearInterval(autoTimerRef.current);
+    autoTimerRef.current = null;
+    // ♿ "Reduce Motion" চালু থাকলে অটোপ্লে চালু হবে না (ম্যানুয়াল সোয়াইপ/বাটন আগের মতোই কাজ করবে)
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
     autoTimerRef.current = setInterval(() => {
       // মডাল/ড্রয়ার খোলা থাকলে অটো-স্লাইড হবে না (ব্যাটারি ও ফোকাস)
       if (!isInteractingRef.current && isVisibleRef.current && !isModalOpen()) {
@@ -319,6 +332,7 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
       if (window.innerWidth < 768) return;
       dragRef.current.startX = e.clientX;
       dragRef.current.active = true;
+      didDragRef.current = false;
       isInteractingRef.current = true;
       if (autoTimerRef.current) {
         clearInterval(autoTimerRef.current);
@@ -331,6 +345,7 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
       dragRef.current.active = false;
       isInteractingRef.current = false;
       const dx = e.clientX - dragRef.current.startX;
+      if (Math.abs(dx) > 6) didDragRef.current = true;
       if (Math.abs(dx) > 40) {
         duoStep(dx < 0 ? 1 : -1);
       }
@@ -484,6 +499,29 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
     goCategory(card.catId || 'all');
   };
 
+  // কার্ডের আসল লিংক (Ctrl/Cmd/মিডল-ক্লিকে নতুন ট্যাব, ক্রলারও লিংক পায়) — সাধারণ বাম-ক্লিকে handleCardClick-ই চলে
+  const cardHref = (card: HeroCard): string => {
+    const type = card.linkType || 'category';
+    const pid = card.productId;
+    if (type === 'product' && pid) {
+      return productHref({ id: pid, name: card.productName || String(pid) });
+    }
+    const catId = card.catId || 'all';
+    return catId === 'all' ? '/' : `/?cat=${encodeURIComponent(catId)}`;
+  };
+
+  const onCardLinkClick = (e: ReactMouseEvent<HTMLAnchorElement>, card: HeroCard) => {
+    if (didDragRef.current) {
+      // টেনে সরানোর শেষে আসা click — নেভিগেশন/অ্যাকশন বাতিল
+      didDragRef.current = false;
+      e.preventDefault();
+      return;
+    }
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    handleCardClick(card);
+  };
+
   const tripled = [...cards, ...cards, ...cards];
 
   return (
@@ -536,8 +574,12 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
                 key={`${catId}-${i}`}
                 className="aspect-[9/16] w-[calc((100%-12px)/2)] min-h-[220px] shrink-0 sm:min-h-[280px] md:w-[calc((100%-60px)/6)]"
               >
-                {deferredCopy ? null : <div
-                  className={`group relative flex h-full w-full cursor-pointer flex-col justify-end overflow-hidden rounded-[14px] bg-[#111] shadow-[0_4px_16px_rgba(0,0,0,.08)] transition-transform duration-300 ease-brand [-webkit-tap-highlight-color:transparent] hover:-translate-y-0.5 hover:scale-[1.006] active:scale-[.98] ${
+                {deferredCopy ? null : <a
+                  href={cardHref(card)}
+                  draggable={false}
+                  tabIndex={i >= cards.length ? -1 : undefined}
+                  aria-hidden={i >= cards.length ? true : undefined}
+                  className={`group relative flex h-full w-full cursor-pointer flex-col justify-end overflow-hidden rounded-[14px] bg-[#111] shadow-[0_4px_16px_rgba(0,0,0,.08)] transition-transform duration-300 ease-brand [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] hover:-translate-y-0.5 hover:scale-[1.006] active:scale-[.98] ${
                     isInitialCard ? 'hero-card-anim-in' : ''
                   }`}
                   data-hero-desktop-extra={isDesktopExtra ? 'true' : undefined}
@@ -545,7 +587,7 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
                     background: bg,
                     animationDelay: isInitialCard ? `${staggerDelay}s` : undefined,
                   }}
-                  onClick={() => handleCardClick(card)}
+                  onClick={(e) => onCardLinkClick(e, card)}
                 >
                   {card.img ? (
                     <HeroCardImage
@@ -578,7 +620,7 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
                       {label}
                     </span>
                   </div>
-                </div>}
+                </a>}
               </div>
             );
           })}
@@ -588,14 +630,14 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
       <button
         className="absolute left-1 top-[calc(50%-7px)] z-20 hidden h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-full bg-white/[.94] text-[22px] font-bold leading-none text-ink shadow-[0_4px_16px_rgba(0,0,0,.22)] transition-all duration-200 ease-out hover:scale-110 hover:bg-white hover:shadow-[0_6px_22px_rgba(0,0,0,.28)] md:flex"
         onClick={handleManualPrev}
-        aria-label="Previous"
+        aria-label={t('আগের')}
       >
         &#8249;
       </button>
       <button
         className="absolute right-1 top-[calc(50%-7px)] z-20 hidden h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-full bg-white/[.94] text-[22px] font-bold leading-none text-ink shadow-[0_4px_16px_rgba(0,0,0,.22)] transition-all duration-200 ease-out hover:scale-110 hover:bg-white hover:shadow-[0_6px_22px_rgba(0,0,0,.28)] md:flex"
         onClick={handleManualNext}
-        aria-label="Next"
+        aria-label={t('পরের')}
       >
         &#8250;
       </button>

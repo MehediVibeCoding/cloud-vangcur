@@ -10,7 +10,7 @@ import { showToast } from '@/lib/toast';
 import { useWishlistStore } from '@/lib/store/wishlistStore';
 import { useAuthStore } from '@/lib/store/authStore';
 import {
-  signInWithPassword, signUp, signInWithGoogle, checkOAuthCallback,
+  signInWithPassword, signUp, signInWithGoogle,
   syncWishlistFromSupabase, saveWishlistToSupabase, mergeGuestOrdersToUser,
   requestPasswordReset,
 } from '@/lib/authData';
@@ -38,7 +38,7 @@ const MAX_EMAIL_LEN = 254;
 
 type Mode = 'login' | 'register' | 'forgot';
 
-interface LoginModalProps {
+export interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
   orderMode?: boolean;
@@ -293,7 +293,6 @@ export default function LoginModal({
   const [rPassErr, setRPassErr] = useState(false);
 
   const [googleLoading, setGoogleLoading] = useState(false);
-  const oauthCheckedRef = useRef(false);
 
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotEmailErr, setForgotEmailErr] = useState('');
@@ -326,42 +325,6 @@ export default function LoginModal({
     }
   }, [isOpen, initialMode]);
 
-  useEffect(() => {
-    if (oauthCheckedRef.current) return;
-    oauthCheckedRef.current = true;
-    (async () => {
-      const safeUser = await checkOAuthCallback(supabase);
-      if (!safeUser) return;
-      // 🛡️ আগে গেস্ট-অর্ডার জোড়া লাগানোর কাজ সম্পূর্ণ শেষ করা হচ্ছে,
-      // তারপর লগইন-স্টেট সেট করা হচ্ছে — যাতে "আমার অর্ডার" পেজ ডাটা আনার আগেই জোড়া লাগানো শেষ থাকে
-      await mergeGuestOrdersToUser(supabase, safeUser.phone || '', safeUser.id || '');
-      useAuthStore.getState().setCurrentUser(safeUser);
-      await applyWishlistSync(safeUser.id || '');
-      showToast(t('Google দিয়ে লগইন সফল হয়েছে'));
-
-      try {
-        const redirectPath = sessionStorage.getItem('vc_auth_redirect');
-        if (isSafeRedirect(redirectPath) && window.location.pathname !== redirectPath) {
-          router.push(redirectPath);
-        }
-      } catch {
-        // ignore
-      }
-    })();
-  // NOTE (audit): এই react-hooks/exhaustive-deps warning ইচ্ছা করেই ঠিক করা হয়নি — dependency আন্দাজে যোগ করলে অসীম লুপ বা অপ্রত্যাশিত রি-রান হতে পারে।
-  // বদলানোর আগে আচরণ ভালো করে যাচাই করুন (এই hook-এর জন্য আলাদা করে ইচ্ছাকৃত কিনা যাচাই হয়নি)।
-  }, [router, supabase, t]);
-
-  useEffect(() => {
-    const unsub = useWishlistStore.subscribe((state, prevState) => {
-      if (state.wishlist === prevState.wishlist) return;
-      const user = useAuthStore.getState().currentUser;
-      if (!user?.id) return;
-      saveWishlistToSupabase(supabase, user.id, state.wishlist);
-    });
-    return unsub;
-  }, [supabase]);
-
   async function applyWishlistSync(userId: string) {
     const items = await syncWishlistFromSupabase(supabase, userId);
     if (items) {
@@ -383,6 +346,13 @@ export default function LoginModal({
     setForgotEmailErr('');
     setForgotLoading(true);
     try {
+      // 🛡️ বট-যাচাই: লগইন/রেজিস্টারের মতোই (ফর্মের Turnstile উইজেট সব মোডে মাউন্ট থাকে; ভেরিফিকেশন সার্ভার-সাইডে)
+      // রেট-লিমিট কাউন্টারের আগে — যাতে বট আসল ইউজারের দৈনিক লিমিট খরচ না করে
+      const verified = await runTurnstileCheck();
+      if (verified !== 'ok') {
+        setForgotEmailErr(turnstileMessage(verified));
+        return;
+      }
       const limit = await checkPasswordResetLimitAction(em);
       if (!limit.allowed) {
         setForgotEmailErr(t('আপনি দৈনিক ৩ বার পাসওয়ার্ড রিসেটের লিমিটে পৌঁছে গেছেন। আগামীকাল আবার চেষ্টা করুন।'));

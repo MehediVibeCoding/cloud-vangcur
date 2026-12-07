@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
+import LoginModal from '@/app/components/auth/LazyLoginModal';
 import Navbar from '@/app/components/layout/Navbar';
 import Footer from '@/app/components/layout/Footer';
 import VirtualizedProductGrid from '@/app/components/product/VirtualizedProductGrid';
@@ -14,7 +14,6 @@ import { useT } from '@/lib/i18n/useT';
 import type { Product } from '@/types';
 import type { ProductsListPaging } from '@/lib/productData';
 
-const LoginModal = dynamic(() => import('@/app/components/auth/LoginModal'));
 
 function ChevronLeftIcon() {
   return (
@@ -131,16 +130,16 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
                       <ChevronLeftIcon />
                     </Link>
                   ) : (
-                    <span className={pagerBtnDisabledClass}><ChevronLeftIcon /></span>
+                    <span role="link" aria-disabled="true" aria-label={lang === 'en' ? 'Previous page' : 'আগের পেজ'} className={pagerBtnDisabledClass}><ChevronLeftIcon /></span>
                   )}
 
                   {pageNumbers.map((p, i) =>
                     p === 'ellipsis' ? (
-                      <span key={`e${i}`} className="flex h-9 min-w-9 items-center justify-center text-[13px] text-muted">…</span>
+                      <span key={`e${i}`} aria-hidden="true" className="flex h-9 min-w-9 items-center justify-center text-[13px] text-muted">…</span>
                     ) : p === page ? (
                       <span key={p} className={pagerBtnActiveClass} aria-current="page">{p}</span>
                     ) : (
-                      <Link prefetch={false} key={p} href={buildHref(p, activeCat)} className={pagerBtnClass}>{p}</Link>
+                      <Link prefetch={false} key={p} href={buildHref(p, activeCat)} className={pagerBtnClass} aria-label={lang === 'en' ? `Page ${p}` : `পেজ ${p}`}>{p}</Link>
                     )
                   )}
 
@@ -149,7 +148,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
                       <ChevronRightIcon />
                     </Link>
                   ) : (
-                    <span className={pagerBtnDisabledClass}><ChevronRightIcon /></span>
+                    <span role="link" aria-disabled="true" aria-label={lang === 'en' ? 'Next page' : 'পরের পেজ'} className={pagerBtnDisabledClass}><ChevronRightIcon /></span>
                   )}
                 </nav>
               )}

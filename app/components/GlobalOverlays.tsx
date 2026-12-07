@@ -20,6 +20,7 @@ import { useAuthStore } from '@/lib/store/authStore';
 import { TOAST_EVENT, type ToastDetail, type ToastType, showToast } from '@/lib/toast';
 import { RESERVED_URL_PREFIXES } from '@/types/guides';
 import ScrollMemory from './layout/ScrollMemory';
+import AuthEffects from './auth/AuthEffects';
 import { ConnectionPanel } from './checkout/OrderFallback';
 import { DEFAULT_WA_LINK } from '@/lib/floatButtonsData';
 
@@ -387,6 +388,7 @@ export default function GlobalOverlays() {
       <PendingLockModal />
       <ConfirmDialog />
       <ScrollMemory />
+      <AuthEffects />
       
       {!hideFloatingBadges && !isGuidePage && <FloatCartBadge />}
 

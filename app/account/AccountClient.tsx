@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import LoginModal from '@/app/components/auth/LazyLoginModal';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { showToast } from '@/lib/toast';
@@ -45,7 +46,6 @@ import MembershipFromUrlSync from './MembershipFromUrlSync';
 import type { Order, DraftOrder, StockNotification } from '@/types';
 import { guardPendingLock } from '@/lib/pendingLock';
 
-const LoginModal = dynamic(() => import('@/app/components/auth/LoginModal'));
 const MembershipModal = dynamic(() => import('@/app/components/modals/MembershipModal'), { ssr: false });
 const CompleteProfileModal = dynamic(() => import('@/app/components/account/CompleteProfileModal'), { ssr: false });
 

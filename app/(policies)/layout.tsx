@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import dynamic from 'next/dynamic';
+import LoginModal from '@/app/components/auth/LazyLoginModal';
 import Navbar from '@/app/components/layout/Navbar';
 import Footer from '@/app/components/layout/Footer';
 import { useCartStore, cartCount } from '@/lib/store/cartStore';
@@ -11,7 +11,6 @@ import {
   OPEN_CART_EVENT, OPEN_WISHLIST_EVENT, OPEN_TRACK_ORDER_EVENT,
 } from '@/lib/uiEvents';
 
-const LoginModal = dynamic(() => import('@/app/components/auth/LoginModal'));
 
 function DesktopSideDecor() {
   return (

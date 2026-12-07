@@ -277,7 +277,7 @@ export interface GuidePageTemplate {
 export const RESERVED_URL_PREFIXES = [
   'account', 'api', 'category', 'checkout', 'collection', 'guide', 'guides', 'offers',
   'product', 'products', 'reset-password', 'search', 'track-order',
-  'privacy-policy', 'refund-policy', 'shipping', 'terms',
+  'privacy-policy', 'refund-policy', 'shipping', 'terms', 'warranty',
 ];
 
 /** guide_page_templates-এর একটা রো থেকে লাইভ URL পাথ বানানো — root-level, কোনো

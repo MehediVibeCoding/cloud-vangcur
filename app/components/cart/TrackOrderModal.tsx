@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import dynamic from 'next/dynamic';
+import LoginModal from '@/app/components/auth/LazyLoginModal';
 import { motion, AnimatePresence } from 'motion/react';
 import { createClient } from '@/lib/supabase/client';
 import { lockBody, unlockBody } from '@/lib/bodyScrollLock';
@@ -16,7 +16,6 @@ import SkeletonTransition from '@/app/components/ui/SkeletonTransition';
 import { OrderListSkeleton } from '@/app/components/ui/Skeletons';
 import type { Order } from '@/types';
 
-const LoginModal = dynamic(() => import('@/app/components/auth/LoginModal'));
 
 export interface TrackOrderModalProps {
   isOpen: boolean;

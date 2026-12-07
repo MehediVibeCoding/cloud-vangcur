@@ -8,6 +8,7 @@ import { lockBody, unlockBody } from '@/lib/bodyScrollLock';
 import { SHOW_BG_CONFIRM_EVENT } from '@/lib/uiEvents';
 import { readPendingOrder } from '@/lib/orderStatus';
 import { useT } from '@/lib/i18n/useT';
+import useHistoryModal, { suppressHistoryCleanup } from '@/lib/useHistoryModal';
 import {
   GAME_INVITE_DELAY_MS, GAME_MAX_PLAY_MS, getEnabledGames, gameUrl, type GameDef,
 } from '@/lib/games';
@@ -76,6 +77,11 @@ export default function WaitingGame({ variant, active }: Props) {
   const autoShownRef = useRef(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const openBtnRef = useRef<HTMLButtonElement | null>(null);
+  // ইউজার নিজে (✕ / backdrop / Esc / ব্যাক) বন্ধ করলে ইনভাইট খোলা-বাটনে ফোকাস ফেরানোর ফ্ল্যাগ
+  const restoreFocusRef = useRef(false);
+  const phaseRef = useRef<Phase>('idle');
+  useEffect(() => { phaseRef.current = phase; }, [phase]);
   // বর্তমান খেলার "রান" আইডি (সার্ভার খেলা শুরুতে দেয়; স্কোর জমার সময় লাগে)। Promise, কারণ খুব দ্রুত শেষ হওয়া খেলায়
   // স্কোর পাঠানোর সময় রান-রিকোয়েস্ট এখনো ফিরে নাও আসতে পারে — তখন অপেক্ষা করা হয়।
   const runRef = useRef<Promise<string | null> | null>(null);
@@ -105,6 +111,16 @@ export default function WaitingGame({ variant, active }: Props) {
     }
   }, []);
 
+  // ইউজার-চালিত বন্ধ (✕ / backdrop / Esc / মোবাইল ব্যাক) — বন্ধের পর খোলা-বাটনে ফোকাস ফেরে
+  const closeByUser = useCallback(() => {
+    restoreFocusRef.current = true;
+    closeAll();
+  }, [closeAll]);
+
+  // 📱 মোবাইলের হার্ডওয়্যার/জেসচার ব্যাক: গেম বা ইনভাইট খোলা থাকলে ব্যাকে শুধু ওভারলে বন্ধ হবে,
+  // /checkout/status থেকে বেরিয়ে যাবে না। (ইনভাইট → গেম একই history-স্লট ব্যবহার করে, কারণ isOpen অপরিবর্তিত থাকে।)
+  useHistoryModal(phase !== 'idle', closeByUser, 'waiting-game');
+
   // ⏱️ ৫ মিনিটের সীমা: টাইমার + ব্যাকগ্রাউন্ড থেকে ফিরলে আবার হিসাব (ব্রাউজার ব্যাকগ্রাউন্ডে টাইমার থামায়)
   useEffect(() => {
     if (!mounted) return undefined;
@@ -132,10 +148,23 @@ export default function WaitingGame({ variant, active }: Props) {
   }, [mounted, closeAll]);
 
   // 🔔 অর্ডার কনফার্ম হলে (SHOW_BG_CONFIRM_EVENT) গেম/পপআপ সঙ্গে সঙ্গে বন্ধ — কনফার্ম পপআপ যেন গেমের নিচে চাপা না পড়ে
+  // ⚠️ `page` ভ্যারিয়েন্টে (StatusClient) এই ইভেন্টের ঠিক পরেই router.replace('/') হয়। তাই ওভারলে খোলা থাকলে
+  // নেভিগেশনের আগে suppressHistoryCleanup() — না হলে useHistoryModal-এর deferred history.back() নতুন নেভিগেশনকে উল্টে দিত।
   useEffect(() => {
-    window.addEventListener(SHOW_BG_CONFIRM_EVENT, closeAll);
-    return () => window.removeEventListener(SHOW_BG_CONFIRM_EVENT, closeAll);
-  }, [closeAll]);
+    const onConfirm = () => {
+      if (variant === 'page' && phaseRef.current !== 'idle') suppressHistoryCleanup();
+      closeAll();
+    };
+    window.addEventListener(SHOW_BG_CONFIRM_EVENT, onConfirm);
+    return () => window.removeEventListener(SHOW_BG_CONFIRM_EVENT, onConfirm);
+  }, [closeAll, variant]);
+
+  // ♿ ইনভাইট/গেম ইউজার বন্ধ করলে আগের ("গেম খেলুন") বাটনে ফোকাস ফেরত
+  useEffect(() => {
+    if (phase !== 'idle' || !restoreFocusRef.current) return;
+    restoreFocusRef.current = false;
+    openBtnRef.current?.focus({ preventScroll: true });
+  }, [phase]);
 
   // স্ট্যাটাস বদলে গেলে (পেন্ডিং আর নেই)
   useEffect(() => {
@@ -272,13 +301,13 @@ export default function WaitingGame({ variant, active }: Props) {
   useEffect(() => {
     if (phase === 'idle') return undefined;
     lockBody();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeAll(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeByUser(); };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
       unlockBody();
     };
-  }, [phase, closeAll]);
+  }, [phase, closeByUser]);
 
   if (!mounted || !active || expired || games.length === 0) return null;
 
@@ -289,6 +318,7 @@ export default function WaitingGame({ variant, active }: Props) {
     <>
       {/* ইনলাইন "গেম খেলুন" বাটন — ওয়েটিং কার্ডের ডিজাইনের সাথে মিলিয়ে */}
       <button
+        ref={openBtnRef}
         type="button"
         onClick={openInvite}
         className="relative z-10 mb-4 flex w-full items-center justify-center gap-1.5 font-body text-[12.5px] font-bold text-brand-light transition-opacity duration-brand hover:opacity-80 active:scale-[0.98]"
@@ -303,7 +333,7 @@ export default function WaitingGame({ variant, active }: Props) {
           {phase === 'invite' && (
             <div
               className="fixed inset-0 z-[1300] flex items-center justify-center bg-ink/55 p-4 backdrop-blur-[3px] animate-soft-fade-in"
-              onClick={closeAll}
+              onClick={closeByUser}
               role="dialog"
               aria-modal="true"
             >
@@ -313,7 +343,7 @@ export default function WaitingGame({ variant, active }: Props) {
               >
                 <button
                   type="button"
-                  onClick={closeAll}
+                  onClick={closeByUser}
                   aria-label={en ? 'Close' : 'বন্ধ করুন'}
                   className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-brand-light/30 bg-white/90 text-ink/70 shadow-xs transition-colors hover:bg-white hover:text-ink active:scale-95"
                 >

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import dynamic from 'next/dynamic';
+import LoginModal from '@/app/components/auth/LazyLoginModal';
 import Navbar from '@/app/components/layout/Navbar';
 import { useCartStore, cartCount } from '@/lib/store/cartStore';
 import { useWishlistStore } from '@/lib/store/wishlistStore';
@@ -11,7 +11,6 @@ import { useT } from '@/lib/i18n/useT';
 import type { GuidePage } from '@/types/guides';
 import { GuideBlockRenderer, type ProductSnapshot } from '@/app/components/guides/GuideBlocks';
 
-const LoginModal = dynamic(() => import('@/app/components/auth/LoginModal'));
 
 export default function GuidePageClient({
   page,
