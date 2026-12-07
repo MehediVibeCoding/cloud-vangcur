@@ -48,7 +48,7 @@ async function getInitialOffer(): Promise<ActiveOffer> {
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!supabaseUrl || !supabaseKey) return { ok: false, config: null, model3Product: null };
   try {
-    return await fetchActiveOffer(createClient(supabaseUrl, supabaseKey));
+    return await fetchActiveOffer(createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } }));
   } catch {
     return { ok: false, config: null, model3Product: null };
   }

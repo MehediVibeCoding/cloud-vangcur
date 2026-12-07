@@ -13,7 +13,7 @@ import { DesktopBackdrop } from '@/app/components/ui/DesktopBackdrop';
 
 type Status = 'checking' | 'ready' | 'invalid' | 'done';
 
-const MAX_PASS_LEN = 30;
+const MAX_PASS_LEN = 64;
 
 const lineIcon = {
   viewBox: '0 0 24 24',

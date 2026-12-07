@@ -251,6 +251,10 @@ export async function submitProductReview(
   if (!payload.userId) {
     return { ok: false, error: 'রিভিউ দেওয়ার জন্য লগইন করা আবশ্যক।' };
   }
+  const { data: authData } = await supabase.auth.getUser();
+  if (!authData?.user || authData.user.id !== payload.userId) {
+    return { ok: false, error: 'অননুমোদিত অনুরোধ। অনুগ্রহ করে আবার লগইন করুন।' };
+  }
 
   const name = sanitizePlainName(payload.userName || '').trim();
   const text = sanitizeInput(payload.reviewText || '').trim();

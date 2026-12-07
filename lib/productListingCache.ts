@@ -23,6 +23,7 @@ import {
   fetchProductsPageFromIds,
   computeProductsListPaging,
   PRODUCTS_PAGE_SIZE,
+  PRODUCTS_LOAD_MORE_BATCHES,
   type ProductsPageResult,
   type OrderedIdRow,
 } from '@/lib/productData';
@@ -169,7 +170,8 @@ export async function fetchProductsPageForAction(
 ): Promise<ProductsPageResult> {
   const cat = normalizeCat(category);
   const off = clampInt(offset, 0, 100000);
-  const lim = clampInt(limit, 1, 180);
+  const allowedLimits = new Set([PRODUCTS_PAGE_SIZE, ...PRODUCTS_LOAD_MORE_BATCHES]);
+  const lim = allowedLimits.has(limit) ? limit : PRODUCTS_PAGE_SIZE;
   try {
     const rows = await getCachedOrderedRows();
     const ids = orderedIdsForCategory(rows, cat);

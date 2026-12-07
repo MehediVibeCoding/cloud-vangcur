@@ -13,9 +13,10 @@ import {
 import { mapSupabaseOrderRow } from '@/lib/orderMapping';
 import { DEFAULT_FOOTER } from '@/lib/footerData';
 import { useAuthStore } from '@/lib/store/authStore';
+import { useCartStore } from '@/lib/store/cartStore';
 import { SHOW_BG_CONFIRM_EVENT } from '@/lib/uiEvents';
 import { useT } from '@/lib/i18n/useT';
-import type { Order, OrderStatus } from '@/types';
+import type { Order, OrderStatus, Product } from '@/types';
 import { DesktopBackdrop } from '@/app/components/ui/DesktopBackdrop';
 import WaitingGame from '@/app/components/checkout/WaitingGame';
 import WaitingTip from '@/app/components/checkout/WaitingTip';
@@ -425,6 +426,27 @@ export default function StatusClient() {
   }, [order, t, lang]);
 
   const retryOrder = () => {
+    if (order && Array.isArray(order.items) && order.items.length > 0) {
+      const prods: Product[] = order.items.map((i) => ({
+        id: (i as unknown as { id?: string | number }).id || order.id,
+        name: i.name,
+        price: i.price,
+        old: i.price,
+        imgs: i.imgs || ['📦'],
+        cat: 'general',
+        cats: ['general'],
+        specs: {},
+        warranty: '',
+        badge: '',
+        stock: 99,
+        rating: 5,
+        discountColor: '',
+        desc: '',
+        _detailLoaded: false,
+      }));
+      const cartState = useCartStore.getState();
+      order.items.forEach((it, idx) => cartState.addToCart([prods[idx]], prods[idx].id, it.qty));
+    }
     clearPendingOrder();
     router.push('/checkout');
   };

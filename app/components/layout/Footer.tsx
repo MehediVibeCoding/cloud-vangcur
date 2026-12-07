@@ -339,7 +339,7 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
               />
             </Link>
 
-            <p className="font-body text-[12px] font-bold uppercase tracking-[1.5px] text-brand-light mb-4">
+            <p className="font-body text-[12px] font-bold uppercase tracking-[1.5px] text-sky-800 dark:text-sky-300 mb-4">
               Your First Choice For Gadgets
             </p>
 
@@ -398,7 +398,7 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
 
           {/* কলাম ২: গ্রাহক সেবা (Customer Care) */}
           <div>
-            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-brand-light">
+            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-sky-800 dark:text-sky-300">
               {lang === 'en' ? 'Customer Care' : 'গ্রাহক সেবা'}
             </h3>
             <ul className="space-y-3 font-body text-[13.5px]">
@@ -437,7 +437,7 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
 
           {/* কলাম ৩: কুইক লিঙ্কস */}
           <div>
-            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-brand-light">
+            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-sky-800 dark:text-sky-300">
               {t('কুইক লিঙ্কস')}
             </h3>
             <ul className="space-y-3 font-body text-[13.5px]">
@@ -489,7 +489,7 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
 
           {/* কলাম ৪: যোগাযোগ */}
           <div className="col-span-2 sm:col-span-1">
-            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-brand-light">
+            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-sky-800 dark:text-sky-300">
               {lang === 'en' ? 'Contact Us' : 'যোগাযোগ'}
             </h3>
 
@@ -588,5 +588,17 @@ export default function Footer({ eager = false, hotImage = false }: { eager?: bo
   }, [eager]);
 
   if (mounted) return <FooterContent hotImage={hotImage} />;
-  return <div ref={holderRef} aria-hidden="true" className="mt-12 h-10" />;
+  return (
+    <div ref={holderRef} className="mt-12">
+      <nav className="sr-only" aria-label="Footer Navigation">
+        <Link prefetch={false} href="/guide">User Guide</Link>
+        <Link prefetch={false} href="/shipping">Shipping Info</Link>
+        <Link prefetch={false} href="/warranty">Warranty</Link>
+        <Link prefetch={false} href="/refund-policy">Refund Policy</Link>
+        <Link prefetch={false} href="/privacy-policy">Privacy Policy</Link>
+        <Link prefetch={false} href="/terms">Terms &amp; Conditions</Link>
+      </nav>
+      <div aria-hidden="true" className="h-10" />
+    </div>
+  );
         }

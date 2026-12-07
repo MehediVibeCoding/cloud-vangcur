@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fetchProductById, productHref } from './productData';
+import { productHref } from './productData';
 import { getStockNotifications } from './accountData';
 import { MEMBERSHIP_TIERS, getTier, getMyTierRewards } from './membershipData';
 import type { Order, DraftOrder } from '@/types';
@@ -86,26 +86,31 @@ export async function fetchStockBackNotifications(
   const saved = getStockNotifications();
   if (!saved.length) return [];
 
-  const results = await Promise.all(
-    saved.map(async (item): Promise<NotificationItem | null> => {
-      try {
-        const product = await fetchProductById(supabase, item.prodId);
-        if (!product || (product.stock || 0) <= 0) return null;
-        const notification: NotificationItem = {
+
+  try {
+    const prodIds = Array.from(new Set(saved.map((s) => s.prodId)));
+    const { data, error } = await supabase
+      .from('custom_products')
+      .select('id, name, stock')
+      .in('id', prodIds);
+    if (error || !data) return [];
+    const prodMap = new Map(data.map((p) => [String(p.id), p]));
+    return saved
+      .map((item): NotificationItem | null => {
+        const product = prodMap.get(String(item.prodId));
+        if (!product || (Number(product.stock) || 0) <= 0) return null;
+        return {
           id: `stock:${item.key}`,
           type: 'stock',
           title: item.prodName || product.name || (lang === 'en' ? 'Product' : 'প্রোডাক্ট'),
           subtitle: lang === 'en' ? 'Back in stock!' : 'স্টকে এসেছে!',
-          href: productHref(product),
+          href: productHref({ id: product.id, name: product.name }),
         };
-        return notification;
-      } catch {
-        return null;
-      }
-    }),
-  );
-
-  return results.filter((x): x is NotificationItem => !!x);
+      })
+      .filter((x): x is NotificationItem => x !== null);
+  } catch {
+    return [];
+  }
 }
 
 /**

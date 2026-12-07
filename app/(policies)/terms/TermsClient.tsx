@@ -211,6 +211,11 @@ export default function TermsClient() {
               ? 'Courier delivery personnel are independent logistics agents and are not authorized to inspect, test, or approve technical returns on the spot.'
               : 'কুরিয়ার ডেলিভারিম্যান কেবল পার্সেল পৌঁছানোর দায়িত্বে থাকেন; স্পটে বসে প্রোডাক্টের টেকনিক্যাল পরীক্ষা বা রিটার্ন অনুমোদনের এখতিয়ার তাদের নেই।'}
           </PolicyBulletPoint>
+          <PolicyBulletPoint>
+            {lang === 'en'
+              ? 'Refusal of Delivery: If a customer unjustifiably refuses to accept the parcel upon the courier agent’s arrival after order confirmation, the advance payment made will be non-refundable to cover logistics and transit damages.'
+              : 'পার্সেল প্রত্যাখ্যান সংক্রান্ত নিয়ম: অর্ডার নিশ্চিত হওয়ার পর ডেলিভারিম্যান ঠিকানায় পৌঁছালে গ্রাহক যদি কোনো উপযুক্ত কারণ ছাড়া পার্সেল গ্রহণে অস্বীকৃতি জানান, তবে কুরিয়ার পরিবহন ক্ষতিপূরণ বাবদ অগ্রিম প্রদত্ত চার্জ অফেরতযোগ্য হিসেবে গণ্য হবে।'}
+          </PolicyBulletPoint>
         </ul>
       </PolicySection>
 

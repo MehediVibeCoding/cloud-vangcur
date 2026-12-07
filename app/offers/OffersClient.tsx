@@ -151,7 +151,11 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
     }
   };
 
-  const hasActiveOffer = !loading && config && config.active_model !== 'none';
+  const hasActiveOffer =
+    !loading &&
+    config &&
+    config.active_model !== 'none' &&
+    (config.active_model !== 'model3' || !!model3Product);
 
   return (
     <div className="relative min-h-screen bg-gradient-to-b from-brand-bg/35 via-[#DCEBFD]/45 to-white flex flex-col justify-between">
@@ -323,13 +327,18 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
 
                       <div className="mt-5 flex flex-wrap items-center gap-3">
                         <motion.button
-                          whileTap={{ scale: 0.96 }}
+                          whileTap={model3Product.stock > 0 ? { scale: 0.96 } : undefined}
                           transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-                          onClick={() => startQuickOrder(router, model3Product, 1)}
-                          className="shimmer-sheen flex-1 min-w-[140px] flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-3 font-body text-[13.5px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] cursor-pointer"
+                          onClick={() => model3Product.stock > 0 && startQuickOrder(router, model3Product, 1)}
+                          disabled={model3Product.stock <= 0}
+                          className={`shimmer-sheen flex-1 min-w-[140px] flex items-center justify-center gap-2 rounded-full py-3 font-body text-[13.5px] font-bold shadow-sh2 transition-[filter] duration-brand ${
+                            model3Product.stock <= 0
+                              ? 'bg-muted/40 text-white/80 cursor-not-allowed'
+                              : 'bg-gradient-to-r from-info to-brand-light text-white hover:brightness-[1.03] cursor-pointer'
+                          }`}
                         >
-                          <span>{lang === 'en' ? 'Order Now' : 'অর্ডার করুন'}</span>
-                          <ArrowRightIcon />
+                          <span>{model3Product.stock <= 0 ? (lang === 'en' ? 'Out of Stock' : 'স্টক শেষ') : (lang === 'en' ? 'Order Now' : 'অর্ডার করুন')}</span>
+                          {model3Product.stock > 0 && <ArrowRightIcon />}
                         </motion.button>
 
                         <Link prefetch={false}

@@ -103,6 +103,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
   const { t, lang } = useT();
   const router = useRouter();
   const items = useWishlistStore((s) => s.wishlist);
+  const [liveInfo, setLiveInfo] = useState<Record<string, { price: number; stock: number }>>({});
 
   // 📄 পেজিনেশন: ২০টি পর্যন্ত আগের মতোই, বেশি হলে নিচে ছোট তীর বাটন
   const [page, setPage] = useState(0);
@@ -140,7 +141,19 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
 
   // 🖼️ উইশলিস্ট খোলার সময় আইটেমের ছবি সর্বশেষ ছবিতে হালনাগাদ (৫ মিনিট ক্যাশসহ)
   useEffect(() => {
-    if (isOpen) refreshWishlistImages();
+    if (!isOpen) return;
+    refreshWishlistImages();
+    if (!items.length) return;
+    const ids = items.map((i) => i.id).join(',');
+    fetch(`/api/live-products?ids=${encodeURIComponent(ids)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { items?: Array<{ id: number | string; price: number; stock: number }> } | null) => {
+        if (!data || !Array.isArray(data.items)) return;
+        const map: Record<string, { price: number; stock: number }> = {};
+        for (const it of data.items) map[String(it.id)] = { price: it.price, stock: it.stock };
+        setLiveInfo((prev) => ({ ...prev, ...map }));
+      })
+      .catch(() => {});
   }, [isOpen]);
 
   useEffect(() => {
@@ -161,18 +174,25 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
   };
 
   const addToCart = (item: WishlistItem) => {
+    const live = liveInfo[String(item.id)];
+    if (live && live.stock <= 0) {
+      showToast(lang === 'en' ? 'Product is out of stock' : 'পণ্যটির স্টক শেষ', 'error');
+      return;
+    }
+    const price = live?.price ?? item.price;
+    const stock = live?.stock ?? 99;
     const prod: Product = {
       id: item.id,
       name: item.name,
-      price: item.price,
-      old: item.price,
+      price,
+      old: price,
       imgs: [item.emoji || '📦'],
       cat: item.cat || 'general',
       cats: [item.cat || 'general'],
       specs: {},
       warranty: '৭ দিন',
       badge: '',
-      stock: 99,
+      stock,
       rating: 5,
       discountColor: '',
       desc: '',
@@ -186,19 +206,26 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
   };
 
   const handleOrderNow = (item: WishlistItem) => {
+    const live = liveInfo[String(item.id)];
+    if (live && live.stock <= 0) {
+      showToast(lang === 'en' ? 'Product is out of stock' : 'পণ্যটির স্টক শেষ', 'error');
+      return;
+    }
+    const price = live?.price ?? item.price;
+    const stock = live?.stock ?? 99;
     onClose();
     const prod: Product = {
       id: item.id,
       name: item.name,
-      price: item.price,
-      old: item.price,
+      price,
+      old: price,
       imgs: [item.emoji || '📦'],
       cat: item.cat || 'general',
       cats: [item.cat || 'general'],
       specs: {},
       warranty: '৭ দিন',
       badge: '',
-      stock: 99,
+      stock,
       rating: 5,
       discountColor: '',
       desc: '',

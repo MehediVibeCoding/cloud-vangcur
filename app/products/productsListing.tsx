@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { createClient } from '@supabase/supabase-js';
+import { notFound } from 'next/navigation';
 import { fetchProductsPage, computeProductsListPaging } from '@/lib/productData';
 import { fetchCategories, makeCatSlug, DEFAULT_CATEGORIES } from '@/lib/categoryData';
 import { getServerLang } from '@/lib/i18n/getServerLang';
@@ -65,7 +66,7 @@ async function getCategoriesSafe() {
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!supabaseUrl || !supabaseKey) return DEFAULT_CATEGORIES;
   try {
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
     return await fetchCategories(supabase);
   } catch {
     return DEFAULT_CATEGORIES;
@@ -81,6 +82,7 @@ export async function ProductsListing({ cat: catParam, page: pageParam }: { cat?
   const cached = await loadProductsListingCached(activeCat, requestedPage);
   if (cached) {
     const catName = activeCat !== 'all' ? cached.cats.find((c) => c.id === activeCat)?.name : undefined;
+    if (activeCat !== 'all' && !catName) notFound();
     return (
       <ProductsPageClient
         products={cached.productsPage.products}
@@ -96,7 +98,7 @@ export async function ProductsListing({ cat: catParam, page: pageParam }: { cat?
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (supabaseUrl && supabaseKey) {
     try {
-      supabase = createClient(supabaseUrl, supabaseKey);
+      supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
     } catch (e) {
       logError('[Vangcur] ProductsPage: createClient() failed:', e);
       supabase = null;
@@ -121,6 +123,7 @@ export async function ProductsListing({ cat: catParam, page: pageParam }: { cat?
     : { products: [], hasMore: false, total: 0 };
 
   const categoryName = activeCat !== 'all' ? cats.find((c) => c.id === activeCat)?.name : undefined;
+  if (activeCat !== 'all' && !categoryName) notFound();
 
   return (
     <ProductsPageClient

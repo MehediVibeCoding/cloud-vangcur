@@ -215,7 +215,9 @@ const DISTRICT_COORDS: Record<string, { lat: number; lon: number }> = {
 
 async function getWeatherCode(lat: number, lon: number): Promise<number | null> {
   try {
-    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`, {
+      signal: AbortSignal.timeout(5000),
+    });
     const data = await res.json();
     const code = data.current_weather.weathercode;
     try {
@@ -443,18 +445,25 @@ export async function updateProfileName(supabase: SupabaseClient, currentUser: C
     return false;
   }
 
+  let authOk = true;
   try {
     const { error } = await supabase.auth.updateUser({ data: { name: cleanName } });
-    if (error) throw error;
+    if (error) {
+      logWarn('[Vangcur] auth.updateUser:', error);
+      authOk = false;
+    }
   } catch (e) {
     logWarn('[Vangcur] auth.updateUser:', e);
+    authOk = false;
   }
+  let profileOk = true;
   try {
-    await supabase.from('profiles').upsert({ id: currentUser.id, name: cleanName, updated_at: new Date().toISOString() });
+    const { error } = await supabase.from('profiles').upsert({ id: currentUser.id, name: cleanName, updated_at: new Date().toISOString() });
+    if (error) profileOk = false;
   } catch {
-    // profiles table fallback
+    profileOk = false;
   }
-  return true;
+  return authOk || profileOk;
 }
 
 export function getStockNotifications(): StockNotification[] {
@@ -511,7 +520,7 @@ export async function fetchDrafts(supabase: SupabaseClient, currentUser: Current
     try {
       const { data, error } = await supabase
         .from('abandoned_checkouts')
-        .select('*')
+        .select('id, draft_id, customer_name, customer_phone, customer_district, customer_address, customer_email, items, shipping, created_at')
         .eq('user_id', currentUser.id)
         .order('created_at', { ascending: false })
         .limit(3);

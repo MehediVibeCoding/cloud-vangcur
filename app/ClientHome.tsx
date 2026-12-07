@@ -88,7 +88,7 @@ export default function ClientHome({
       <FAQ />
       <About />
       <Footer />
-      <LoginModal isOpen={loginOpen} onClose={() => setLoginOpen(false)} />
+      {loginOpen && <LoginModal isOpen={loginOpen} onClose={() => setLoginOpen(false)} />}
     </>
   );
 }

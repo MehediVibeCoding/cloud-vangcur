@@ -14,6 +14,7 @@
 // R2_BUCKET_NAME লাগে (শুধু লোকাল ডেভে)।
 
 import { getCloudflareContext } from '@opennextjs/cloudflare';
+import crypto from 'node:crypto';
 
 const DEFAULT_PUBLIC_BASE = 'https://img.vangcur.com';
 
@@ -88,8 +89,8 @@ export async function uploadToR2(
   ownerId?: string,
 ): Promise<R2UploadResult> {
   try {
-    // ownerId থাকলে key-তে বসে যায় ('reviews/<uuid>_<ts>_<rand>.webp') — মোছার সময় মালিকানা যাচাইয়ের জন্য
-    const owner = ownerId && /^[A-Za-z0-9-]{8,64}$/.test(ownerId) ? `${ownerId}_` : '';
+    const ownerHash = ownerId ? crypto.createHash('sha256').update(ownerId).digest('hex').slice(0, 16) : '';
+    const owner = ownerHash ? `u_${ownerHash}_` : '';
     const path = `${prefix}/${owner}${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
     const arrayBuffer = await file.arrayBuffer();
 
@@ -133,7 +134,9 @@ export function r2ReviewKeyFromUrl(url: string): string | null {
  * পুরনো ফরম্যাটের key (owner ছাড়া) কারো নামে ধরা হয় না — তাই সেগুলো এই পথে মোছা যায় না।
  */
 export function r2KeyOwnedBy(key: string, userId: string): boolean {
-  return !!userId && key.startsWith(`reviews/${userId}_`);
+  if (!userId) return false;
+  const hash = crypto.createHash('sha256').update(userId).digest('hex').slice(0, 16);
+  return key.startsWith(`reviews/u_${hash}_`) || key.startsWith(`reviews/${userId}_`);
 }
 
 /** R2 থেকে একগুচ্ছ অবজেক্ট মোছে (key-গুলো r2ReviewKeyFromUrl দিয়ে যাচাই-করা হওয়া উচিত)। ব্যর্থ হলে false */

@@ -54,6 +54,12 @@ function ensurePopstateListener() {
     const top = modalStack.pop();
     top?.close();
   });
+  window.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && modalStack.length > 0) {
+      const top = modalStack[modalStack.length - 1];
+      top?.close();
+    }
+  });
   listenerAttached = true;
 }
 

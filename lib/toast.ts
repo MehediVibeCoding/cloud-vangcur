@@ -219,8 +219,6 @@ export function detectToastType(msg: string): ToastType {
   if (
     normalized.includes('সঠিক নয়') ||
     normalized.includes('সঠিক নয়') ||
-    normalized.includes('নয়') ||
-    normalized.includes('নয়') ||
     normalized.includes('ভুল') ||
     normalized.includes('ব্যর্থ') ||
     normalized.includes('অবৈধ') ||
@@ -252,7 +250,7 @@ export function detectToastType(msg: string): ToastType {
     return 'info';
   }
 
-  return 'success';
+  return 'info';
 }
 
 /**
