@@ -157,7 +157,7 @@ async function handle(request, env) {
   const all = rows.map(toLive);
   const wanted = new Set(ids);
   const items = ids.length ? all.filter((p) => wanted.has(String(p.id))) : all;
-  return json({ items, total: all.length }, 200, ok);
+  return json({ items, total: all.length }, 200, (ids.length && !items.length) ? NO_STORE : ok);
 }
 
 export default class extends WorkerEntrypoint {

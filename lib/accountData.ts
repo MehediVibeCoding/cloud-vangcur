@@ -231,7 +231,7 @@ async function getWeatherCode(lat: number, lon: number): Promise<number | null> 
   }
 }
 
-export async function fetchIsRaining(supabase: SupabaseClient, currentUser: CurrentUser | null): Promise<boolean> {
+export async function fetchIsRaining(supabase: SupabaseClient, currentUser: CurrentUser | null, districtOverride?: string | null): Promise<boolean> {
   try {
     const cached = localStorage.getItem('vc_weather_cache');
     if (cached) {
@@ -245,9 +245,9 @@ export async function fetchIsRaining(supabase: SupabaseClient, currentUser: Curr
     let lat = 23.811;
     let lon = 90.412;
     try {
-      let userDistrict: string | null = null;
+      let userDistrict: string | null = districtOverride || null;
 
-      if (currentUser?.id) {
+      if (!userDistrict && currentUser?.id) {
         try {
           const { data: profile } = await supabase
             .from('profiles')
@@ -413,6 +413,7 @@ export async function fetchMyOrders(supabase: SupabaseClient, currentUser: Curre
       .from('orders')
       .select('id, order_num, created_at, customer_name, customer_phone, status, total, items, user_id, customer_email')
       .not('status', 'in', '(cancelled,rejected)')
+      .limit(200)
       .order('created_at', { ascending: false });
     if (currentUser.id) q = q.eq('user_id', currentUser.id);
     const { data, error } = await q;

@@ -321,7 +321,7 @@ export function InvoiceCardBody({
       >
         <div style={{ display: 'flex', alignItems: 'center', marginRight: 10 }}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#44A7FC" strokeWidth="2" style={{ marginRight: 5 }}><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>
-          <span>Payment: bKash (Verified)</span>
+          <span>Payment: {advancePaid > 0 ? 'bKash (Verified)' : 'Cash on Delivery'}</span>
         </div>
         <span style={{ color: '#BAE0FD', marginRight: 10 }}>|</span>
         <div style={{ display: 'flex', alignItems: 'center' }}>

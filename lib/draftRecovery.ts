@@ -70,7 +70,7 @@ export function getDraft(): CheckoutDraft | null {
     if (!raw) return null;
     const draft: CheckoutDraft = JSON.parse(raw);
 
-    if (Date.now() - draft.createdAt > MAX_DRAFT_AGE_MS) {
+    if (typeof draft?.createdAt !== 'number' || !Number.isFinite(draft.createdAt) || Date.now() - draft.createdAt > MAX_DRAFT_AGE_MS) {
       clearDraft();
       return null;
     }
@@ -112,6 +112,15 @@ export function clearDraft(): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.removeItem(DRAFT_KEY);
+    const now = Date.now();
+    const staleKeys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      const m = k.match(/^vc_draft_(?:dismissed|impression)_dr_(\d+)$/);
+      if (m && now - Number(m[1]) > MAX_DRAFT_AGE_MS) staleKeys.push(k);
+    }
+    for (const k of staleKeys) localStorage.removeItem(k);
   } catch {
     // ignore
   }
@@ -121,7 +130,7 @@ export function eligibleDraft(): CheckoutDraft | null {
   const draft = getDraft();
   if (!draft) return null;
 
-  if (Date.now() - draft.createdAt > MAX_DRAFT_AGE_MS) {
+  if (typeof draft.createdAt !== 'number' || !Number.isFinite(draft.createdAt) || Date.now() - draft.createdAt > MAX_DRAFT_AGE_MS) {
     clearDraft();
     return null;
   }

@@ -10,8 +10,12 @@ export default function RegisterSW() {
       navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
     };
     // পেজ লোড শেষ হওয়ার পর রেজিস্টার, যাতে প্রথম লোড ধীর না হয়
-    if (document.readyState === 'complete') register();
-    else window.addEventListener('load', register, { once: true });
+    if (document.readyState === 'complete') {
+      register();
+      return undefined;
+    }
+    window.addEventListener('load', register, { once: true });
+    return () => window.removeEventListener('load', register);
   }, []);
   return null;
 }

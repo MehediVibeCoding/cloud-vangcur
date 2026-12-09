@@ -14,6 +14,7 @@ import type { Product } from '@/types';
 import { mapCustomProduct } from './productData';
 import { COLLECTION_IDS, type CollectionId } from './showcaseData';
 import { logWarn } from './logger';
+import { getTimeoutSignal, optionalSignal } from './abortSignal';
 
 // productData.ts-এর GRID_COLS-এর সাথে একই কলাম (প্রোডাক্ট কার্ডের জন্য যা লাগে)
 const GRID_COLS = 'id,cat,cats,name,name_bn,price,old,stock,badge,warranty,rating,imgs,specs,color_group_id,color_name,color_swatch';
@@ -28,11 +29,13 @@ export function isCollectionId(value: string): value is CollectionId {
 }
 
 export async function fetchCollectionProducts(supabase: SupabaseClient, collectionId: CollectionId): Promise<Product[]> {
+  return (await fetchCollectionProductsOrNull(supabase, collectionId)) ?? [];
+}
+
+// ব্যর্থ হলে null (খালি কালেকশনের [] থেকে আলাদা) — মেটাডেটায় ভুল noindex এড়াতে
+export async function fetchCollectionProductsOrNull(supabase: SupabaseClient, collectionId: CollectionId): Promise<Product[] | null> {
   try {
-    let signal: AbortSignal | undefined;
-    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-      signal = AbortSignal.timeout(QUERY_TIMEOUT_MS);
-    }
+    const signal = getTimeoutSignal(QUERY_TIMEOUT_MS);
 
     const { data, error } = await supabase
       .from('custom_products')
@@ -41,11 +44,11 @@ export async function fetchCollectionProducts(supabase: SupabaseClient, collecti
       .order('sort_order', { ascending: true })
       .order('id', { ascending: true })
       .limit(COLLECTION_PAGE_LIMIT)
-      .abortSignal(signal as AbortSignal);
+      .abortSignal(optionalSignal(signal));
 
     if (error || !data) {
       logWarn('[Vangcur] fetchCollectionProducts error:', error?.message);
-      return [];
+      return null;
     }
 
     const mapped = (data as unknown as Parameters<typeof mapCustomProduct>[0][]).map(mapCustomProduct);
@@ -53,6 +56,6 @@ export async function fetchCollectionProducts(supabase: SupabaseClient, collecti
     return [...mapped].sort((a, b) => (a.stock <= 0 ? 1 : 0) - (b.stock <= 0 ? 1 : 0));
   } catch (e) {
     logWarn('[Vangcur] fetchCollectionProducts exception:', e);
-    return [];
+    return null;
   }
 }

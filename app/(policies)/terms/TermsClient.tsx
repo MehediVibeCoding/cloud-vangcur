@@ -119,9 +119,9 @@ export default function TermsClient() {
     <>
       <PolicyHeader
         icon={<DocumentTextIcon />}
-        title="শর্তাবলী (Terms & Conditions)"
-        subtitle="ডিজিটাল কমার্স পরিচালনা ও বিক্রয় চুক্তি"
-        updated="আগস্ট ২০২৬"
+        title={lang === 'en' ? 'Terms & Conditions' : 'শর্তাবলী (Terms & Conditions)'}
+        subtitle={lang === 'en' ? 'Digital commerce operating & sales agreement' : 'ডিজিটাল কমার্স পরিচালনা ও বিক্রয় চুক্তি'}
+        updated={lang === 'en' ? 'October 2026' : 'অক্টোবর ২০২৬'}
       />
 
       <PolicySection

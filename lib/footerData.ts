@@ -32,17 +32,16 @@ export const DEFAULT_SERVICE_LINKS: ServiceLink[] = [
 ];
 
 export function resolveServiceLink(lnk: { url?: string; label?: string }): ServiceLink {
-  const url = lnk.url || '#';
+  const url = (lnk.url || '').trim();
   const label = lnk.label || '';
-  if (url.startsWith('#') || url === '') {
-    const lower = url.toLowerCase();
-    if (url === '#faqSec' || lower.includes('faq')) return { label, action: 'faq' };
-    if (url === 'shipping' || url === '#shipping') return { label, action: 'info:shipping' };
-    if (url === 'returns' || url === '#returns') return { label, action: 'info:returns' };
-    if (url === 'privacy' || url === '#privacy') return { label, action: 'info:privacy' };
-    if (url === 'terms' || url === '#terms') return { label, action: 'info:terms' };
-    return { label, action: 'scroll', target: url };
-  }
+  const lower = url.toLowerCase();
+  if (lower === 'faq' || lower === '#faqsec' || (url.startsWith('#') && lower.includes('faq'))) return { label, action: 'faq' };
+  if (lower === 'shipping' || lower === '#shipping') return { label, action: 'info:shipping' };
+  if (lower === 'returns' || lower === '#returns') return { label, action: 'info:returns' };
+  if (lower === 'privacy' || lower === '#privacy') return { label, action: 'info:privacy' };
+  if (lower === 'terms' || lower === '#terms') return { label, action: 'info:terms' };
+  if (url === '' || url === '#') return { label, action: 'external', href: '#' };
+  if (url.startsWith('#')) return { label, action: 'scroll', target: url };
   return { label, action: 'external', href: sanitizeHref(url) };
 }
 

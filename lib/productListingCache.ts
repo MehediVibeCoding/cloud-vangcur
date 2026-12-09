@@ -110,8 +110,7 @@ const getCachedProductsPage = unstable_cache(
   async (cat: string, offset: number, limit: number): Promise<ProductsPageResult> => {
     const supabase = anonClient();
     if (!supabase) throw new Error('supabase env missing');
-    const rows = await fetchOrderedRows(supabase);
-    if (!rows) throw new Error('ordered rows fetch failed');
+    const rows = await getCachedOrderedRows();
     const ids = orderedIdsForCategory(rows, cat);
     return fetchProductsPageFromIds(supabase, ids, offset, limit, true);
   },

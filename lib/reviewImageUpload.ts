@@ -17,16 +17,20 @@ export async function uploadReviewImageToR2(file: File): Promise<string> {
   formData.append('file', compressedBlob, 'review.webp');
 
   let res: Response;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
   try {
     res = await fetch('/api/upload-review-image', {
       method: 'POST',
       body: formData,
-      signal: AbortSignal.timeout(15000),
+      signal: controller.signal,
     });
   } catch (netErr) {
     console.error('[Review upload] R2 আপলোড রুটে পৌঁছানো যায়নি:', netErr);
     const timedOut = netErr instanceof DOMException && (netErr.name === 'TimeoutError' || netErr.name === 'AbortError');
     throw new Error(timedOut ? 'আপলোডে অনেক সময় লাগছে (১৫ সেকেন্ড পার)' : 'নেটওয়ার্ক সমস্যা, সংযোগ যাচাই করুন');
+  } finally {
+    clearTimeout(timer);
   }
 
   const data = await res.json().catch(() => null);

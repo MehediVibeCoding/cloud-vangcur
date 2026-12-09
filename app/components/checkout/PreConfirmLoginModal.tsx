@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { lockBody, unlockBody } from '@/lib/bodyScrollLock';
 import useHistoryModal from '@/lib/useHistoryModal';
 import { useT } from '@/lib/i18n/useT';
 
@@ -54,6 +56,12 @@ export default function PreConfirmLoginModal({
 
   useHistoryModal(isOpen, onClose, 'pre-confirm-login-modal');
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    lockBody();
+    return () => unlockBody();
+  }, [isOpen]);
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -71,6 +79,9 @@ export default function PreConfirmLoginModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 8 }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={lang === 'en' ? 'Log in to secure your order and information' : 'আপনার তথ্য ও অর্ডার সুরক্ষার জন্য লগইন করুন'}
             className="sleek-scrollbar relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[430px] flex-col overflow-y-auto overflow-x-hidden rounded-[24px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white px-6 pb-6 pt-7 sm:px-8 sm:pb-7 sm:pt-8 [@media(max-height:760px)]:pb-5 [@media(max-height:760px)]:pt-5 text-center shadow-sh3 ring-1 ring-white/80"
           >
             <HeaderDecor />

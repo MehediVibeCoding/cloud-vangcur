@@ -15,7 +15,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { timingSafeEqual } from 'crypto';
+import { secretsMatch } from '@/lib/webhookAuth';
 import { createClient } from '@supabase/supabase-js';
 import { logWarn } from '@/lib/logger';
 import { purgeEdgeCache, purgeEdgeCachePaths, purgeLiveWorkerCache } from '@/lib/edgeCache';
@@ -31,13 +31,6 @@ import {
   stockOrderCrossings,
   type PurgeChange,
 } from '@/lib/catalogPurge';
-
-function secretsMatch(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
-}
 
 const NO_SPECIFIC_PAGES_CAP = 80; // এর বেশি আলাদা প্রোডাক্ট-পেজ মুছতে হলে একসাথে প্যাটার্ন-পার্জ সস্তা
 

@@ -32,7 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   if (supabaseUrl && supabaseKey) {
     try {
-      const supabase = createClient(supabaseUrl, supabaseKey);
+      const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
       // 🛡️ স্কেল-ফিক্স: আগে fetchCustomProducts (১৭ কলামের পুরো ক্যাটালগ, গড় ~১.২KB/সারি) + আলাদা updated_at কোয়েরি —
       // দুটোই পুরো টেবিল পেজ ধরে পড়ত। সাইটম্যাপের লাগে শুধু id, name, cat, cats, updated_at — এখন একটাই হালকা কোয়েরি।
       // F7: updated_at = প্রোডাক্টের আসল শেষ-কনটেন্ট-বদলের তারিখ (ডাটাবেজ ট্রিগার শুধু আসল কনটেন্ট বদলালে সেট করে,
@@ -62,49 +62,46 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: SITE_URL,
-      lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 1.0,
     },
     {
+      url: `${SITE_URL}/products`,
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
       url: `${SITE_URL}/offers`,
-      lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.8,
     },
     {
       url: `${SITE_URL}/guide`,
-      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.8,
     },
     {
       url: `${SITE_URL}/shipping`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.7,
     },
     {
       url: `${SITE_URL}/warranty`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.6,
     },
     {
       url: `${SITE_URL}/refund-policy`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.6,
     },
     {
       url: `${SITE_URL}/terms`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.6,
     },
     {
       url: `${SITE_URL}/privacy-policy`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.5,
     },
@@ -129,7 +126,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const collectionRoutes: MetadataRoute.Sitemap = COLLECTION_IDS.map((id) => ({
     url: `${SITE_URL}/collection/${id}`,
-    lastModified: new Date(),
     changeFrequency: 'weekly',
     priority: 0.7,
   }));
@@ -144,12 +140,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     };
   });
 
-  const guideRoutes: MetadataRoute.Sitemap = guidePages.map((g) => ({
-    url: `${SITE_URL}${g.url}`,
-    lastModified: new Date(g.updated_at),
-    changeFrequency: 'monthly',
-    priority: 0.75,
-  }));
+  const guideRoutes: MetadataRoute.Sitemap = guidePages.map((g) => {
+    const d = g.updated_at ? new Date(g.updated_at) : null;
+    const isValid = d && !Number.isNaN(d.getTime());
+    return {
+      url: `${SITE_URL}${g.url}`,
+      ...(isValid ? { lastModified: d } : {}),
+      changeFrequency: 'monthly' as const,
+      priority: 0.75,
+    };
+  });
 
   return [...staticRoutes, ...categoryRoutes, ...collectionRoutes, ...productRoutes, ...guideRoutes];
 }

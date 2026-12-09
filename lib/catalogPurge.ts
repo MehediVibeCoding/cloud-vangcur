@@ -79,9 +79,9 @@ const EFFECTS: Record<ChangeType, Effects> = {
   price: { tags: ['live', 'list', 'search'], listing: true, sitemap: false, self: true, neighbours: false },
   badge: { tags: ['live', 'list', 'search'], listing: true, sitemap: false, self: true, neighbours: false },
   stock: { tags: ['live'], listing: false, sitemap: false, self: false, neighbours: false },
-  stockorder: { tags: ['live', 'list'], listing: true, sitemap: false, self: false, neighbours: false },
+  stockorder: { tags: ['live', 'list', 'search'], listing: true, sitemap: false, self: false, neighbours: false },
   content: { tags: [], listing: false, sitemap: false, self: true, neighbours: false },
-  display: { tags: ['list', 'search'], listing: true, sitemap: false, self: true, neighbours: true },
+  display: { tags: ['live', 'list', 'search'], listing: true, sitemap: false, self: true, neighbours: true },
   created: { tags: ['live', 'list', 'search'], listing: true, sitemap: true, self: true, neighbours: true },
   deleted: { tags: ['live', 'list', 'search'], listing: true, sitemap: true, self: true, neighbours: true },
 };

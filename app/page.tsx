@@ -144,16 +144,20 @@ export default async function HomePage() {
   const lcpHeroSrcSet = initialHeroCards[0]?.img
     ? buildImageSrcSet(initialHeroCards[0].img, HERO_SRCSET_WIDTHS)
     : undefined;
+  const seenPreloads = new Set<string>();
+  if (lcpHeroImg) seenPreloads.add(lcpHeroImg);
   const desktopHeroPreloads = initialHeroCards
     .slice(1, 6)
-    .map((c) =>
-      c?.img
-        ? {
-            href: optimizeCloudinaryUrl(c.img, HERO_CARD_IMG_WIDTH),
-            srcSet: buildImageSrcSet(c.img, HERO_SRCSET_WIDTHS),
-          }
-        : null
-    )
+    .map((c) => {
+      if (!c?.img) return null;
+      const href = optimizeCloudinaryUrl(c.img, HERO_CARD_IMG_WIDTH);
+      if (seenPreloads.has(href)) return null;
+      seenPreloads.add(href);
+      return {
+        href,
+        srcSet: buildImageSrcSet(c.img, HERO_SRCSET_WIDTHS),
+      };
+    })
     .filter((h): h is { href: string; srcSet: string | undefined } => !!h);
 
   return (

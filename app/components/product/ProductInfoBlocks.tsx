@@ -10,7 +10,7 @@ import { badgeColorClass } from '@/lib/badgeStyle';
 
 export function ShieldIcon({ className = '' }: { className?: string }) {
   return (
-    <svg className={className} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z" />
       <path d="M9 12l2 2 4-4" />
     </svg>
@@ -58,7 +58,12 @@ export function StockLine({ stock }: { stock: number }) {
   return (
     <div className="mb-3 flex items-center gap-1.5 text-[12.5px] font-semibold">
       {stock <= 10 ? (
-        <span className="text-brand-light">⚡ {t('মাত্র')} {stock}{t('টি বাকি — দ্রুত অর্ডার করুন')}</span>
+        <span className="inline-flex items-center gap-1 text-brand-light">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M13 2 3 14h7l-1 8 11-14h-7l0-6Z" />
+          </svg>
+          {t('মাত্র')} {stock}{t('টি বাকি — দ্রুত অর্ডার করুন')}
+        </span>
       ) : (
         <span className="text-brand-light">{t('স্টকে আছে')} ({stock}{t('টি')})</span>
       )}

@@ -3,6 +3,8 @@ import { isModalOpen } from '@/lib/bodyScrollLock';
 const NAVBAR_OFFSET = 85;
 const CHECK_DELAYS_MS = [70, 300, 700, 1200];
 
+let activeTimers: number[] = [];
+
 /**
  * ক্যাটাগরি/প্রোডাক্ট সেকশনের শিরোনাম ("XYZ সমূহ") পর্যন্ত স্ক্রল করে।
  * সার্চ মডাল বন্ধ/আনলক হওয়া, নতুন পেজ রেন্ডার হওয়া বা Next.js-এর নিজস্ব
@@ -11,10 +13,12 @@ const CHECK_DELAYS_MS = [70, 300, 700, 1200];
  */
 export function scrollToProductsSection(): void {
   if (typeof window === 'undefined') return;
+  activeTimers.forEach((id) => window.clearTimeout(id));
+  activeTimers = [];
   let lastY = window.scrollY;
 
   CHECK_DELAYS_MS.forEach((delay, i) => {
-    window.setTimeout(() => {
+    const tid = window.setTimeout(() => {
       const isLast = i === CHECK_DELAYS_MS.length - 1;
       if (isModalOpen() && !isLast) return;
 
@@ -31,5 +35,6 @@ export function scrollToProductsSection(): void {
       window.scrollTo({ top: Math.max(0, targetY), behavior: i === 0 ? 'smooth' : 'auto' });
       lastY = currentY;
     }, delay);
+    activeTimers.push(tid);
   });
 }

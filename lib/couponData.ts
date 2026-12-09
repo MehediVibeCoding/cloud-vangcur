@@ -133,7 +133,7 @@ export function recalculateDiscount(
  * চেনা মেসেজ না হলে যেমন আছে তেমনই ফেরত দেয় (কিছু হারায় না)।
  */
 export function localizeCouponError(msg: string | undefined | null, lang: string): string {
-  const m = (msg || '').trim();
+  const m = (msg || '').normalize('NFC').trim();
   if (lang !== 'en' || !m) return m;
 
   const exact: Record<string, string> = {
@@ -155,7 +155,7 @@ export function localizeCouponError(msg: string | undefined | null, lang: string
   r = m.match(/^এই কুপনটি পেতে সর্বনিম্ন ৳(.+) টাকার পণ্য অর্ডার করতে হবে$/);
   if (r) return `A minimum order of ৳${r[1].replace(/\.0+$/, '')} is required for this coupon`;
 
-  r = m.match(/^এই কুপনের জন্য সর্বনিম্ন ৳(.+) টাকার অর্ডার প্রয়োজন$/);
+  r = m.match(/^এই কুপনের জন্য সর্বনিম্ন ৳(.+) টাকার অর্ডার প্র(?:\u09DF|\u09AF\u09BC)\u09CBজন$/);
   if (r) return `A minimum order of ৳${r[1].replace(/\.0+$/, '')} is required for this coupon`;
 
   return m;

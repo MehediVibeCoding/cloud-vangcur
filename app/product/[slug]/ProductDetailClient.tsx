@@ -1,7 +1,7 @@
 'use client';
 
 import { MAX_QTY_PER_PRODUCT } from '@/lib/cartLimits';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { handleVariantClick } from '@/lib/navBack';
@@ -217,53 +217,6 @@ function getQuickSpecPills(quickSpecsText: string | undefined, specs?: ProductSp
     return quickKeys.filter((k) => s[k] !== undefined).slice(0, 6).map((k) => `${k}: ${s[k]}`);
   }
   return [];
-}
-
-const SPEC_PILL_GAP = 8;
-
-function useSpecPillRows(pills: string[]) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const measureRef = useRef<HTMLDivElement>(null);
-  const [rows, setRows] = useState<string[][] | null>(null);
-
-  const pillsKey = pills.join('\u0001');
-
-  useLayoutEffect(() => {
-    if (!pills.length) { setRows([]); return; }
-    const recompute = () => {
-      const containerEl = containerRef.current;
-      const measureEl = measureRef.current;
-      if (!containerEl || !measureEl) return;
-      const containerWidth = containerEl.clientWidth;
-      if (!containerWidth) return;
-      const items = Array.from(measureEl.children) as HTMLElement[];
-      const widths = pills.map((_, i) => Math.ceil(items[i]?.getBoundingClientRect().width || 0));
-      const order = pills.map((_, i) => i).sort((a, b) => widths[b] - widths[a]);
-      const binRows: { idx: number[]; used: number }[] = [];
-      for (const idx of order) {
-        const w = widths[idx];
-        let placed = false;
-        for (const row of binRows) {
-          const needed = row.used + SPEC_PILL_GAP + w;
-          if (needed <= containerWidth) {
-            row.idx.push(idx);
-            row.used = needed;
-            placed = true;
-            break;
-          }
-        }
-        if (!placed) binRows.push({ idx: [idx], used: w });
-      }
-      setRows(binRows.map((r) => r.idx.map((i) => pills[i])));
-    };
-    recompute();
-    window.addEventListener('resize', recompute);
-    return () => window.removeEventListener('resize', recompute);
-  // NOTE (audit): এই react-hooks/exhaustive-deps warning ইচ্ছা করেই ঠিক করা হয়নি — dependency আন্দাজে যোগ করলে অসীম লুপ বা অপ্রত্যাশিত রি-রান হতে পারে।
-  // বদলানোর আগে আচরণ ভালো করে যাচাই করুন (এই hook-এর জন্য আলাদা করে ইচ্ছাকৃত কিনা যাচাই হয়নি)।
-  }, [pillsKey]);
-
-  return { containerRef, measureRef, rows };
 }
 
 function getTechSpecRows(specs?: ProductSpecs & { _quick_keys?: string[] }): [string, string][] {
@@ -741,10 +694,21 @@ export default function ProductDetailClient({
         })));
     };
 
-    const timer = setInterval(tick, POLL_MS);
+    const VISIBILITY_COOLDOWN_MS = 120_000;
+    let lastTickAt = Date.now();
+    const runTick = () => {
+      if (document.hidden) return;
+      lastTickAt = Date.now();
+      void tick();
+    };
+    const timer = setInterval(runTick, POLL_MS);
     // পেজ খোলার কিছুক্ষণ পর একবার — ক্যাশ করা পুরনো পেজের কালার/স্টক ঠিক করতে
-    const firstTick = setTimeout(tick, 3000);
-    const onVisible = () => { if (!document.hidden) tick(); };
+    const firstTick = setTimeout(runTick, 3000);
+    const onVisible = () => {
+      if (!document.hidden && Date.now() - lastTickAt >= VISIBILITY_COOLDOWN_MS) {
+        runTick();
+      }
+    };
     document.addEventListener('visibilitychange', onVisible);
 
     return () => {
@@ -792,7 +756,6 @@ export default function ProductDetailClient({
     () => (prod ? getQuickSpecPills(prod.quickSpecsText, prod.specs) : []),
     [prod],
   );
-  const { containerRef: specPillsRef, measureRef: specPillsMeasureRef, rows: specPillRows } = useSpecPillRows(quickSpecPills);
 
   const [qty, setQty] = useState(1);
   const [curImgIdx, setCurImgIdx] = useState(0);
@@ -843,9 +806,11 @@ export default function ProductDetailClient({
   const [wishBurst, setWishBurst] = useState<{ id: number; particles: HeartParticle[] } | null>(null);
   const wishBurstSeedRef = useRef(0);
   const wishBurstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cartTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => () => {
     if (wishBurstTimerRef.current) clearTimeout(wishBurstTimerRef.current);
+    cartTimersRef.current.forEach(clearTimeout);
   }, []);
 
   const wished = useWishlistStore((s) => (prod ? s.wishlist.some((x) => String(x.id) === String(prod.id)) : false));
@@ -926,9 +891,10 @@ export default function ProductDetailClient({
     }
     if (res.ok) {
       const wasCapped = !!res.capped;
+      cartTimersRef.current.forEach(clearTimeout);
       setCartButtonState('animating');
 
-      setTimeout(() => {
+      const t1 = setTimeout(() => {
         setCartButtonState('added');
         if (!wasCapped) showToast(t('কার্টে যোগ হয়েছে'));
 
@@ -937,9 +903,10 @@ export default function ProductDetailClient({
         }
       }, 1050);
 
-      setTimeout(() => {
+      const t2 = setTimeout(() => {
         setCartButtonState('idle');
       }, 2150);
+      cartTimersRef.current = [t1, t2];
     } else if (res.reason === 'stock') {
       showToast(t('স্টক শেষ!'));
     } else if (res.reason === 'limit') {
@@ -1086,6 +1053,7 @@ export default function ProductDetailClient({
     if (e.key === 'ArrowLeft') { e.preventDefault(); galleryArrow(-1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); galleryArrow(1); }
     else if (e.key === 'Escape' && zoomed) { setZoomed(false); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTransformOrigin('center center'); setZoomed((z) => !z); }
   };
 
   const scrollToSection = (id: string) => {
@@ -1161,7 +1129,7 @@ export default function ProductDetailClient({
       );
     }
     return (
-      <div className="min-h-screen bg-gradient-to-b from-brand-bg/25 via-white to-white">
+      <div className={`min-h-screen ${PRODUCT_PAGE_BG}`}>
         <Navbar {...navbarProps} />
         <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3.5 px-4 text-center">
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-bg/60 text-brand-light">
@@ -1198,7 +1166,7 @@ export default function ProductDetailClient({
   const discountPct = prod.old && prod.old > prod.price ? Math.round((1 - prod.price / prod.old) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-brand-bg/25 via-white to-white overflow-x-hidden">
+    <div className={`min-h-screen ${PRODUCT_PAGE_BG} overflow-x-hidden`}>
       <Navbar {...navbarProps} />
 
       <div className="mx-auto grid max-w-[1100px] grid-cols-1 gap-8 px-4 pb-6 pt-3.5 md:grid-cols-2 md:px-8 md:pb-10">
@@ -1260,9 +1228,10 @@ export default function ProductDetailClient({
                 <div className="mt-4 flex justify-center gap-1.5 md:hidden">
                   {imgs.map((_, i) => (
                     <button
+                      type="button"
                       key={i}
                       aria-label={lang === 'en' ? `Image ${i + 1}` : `ছবি ${i + 1}`}
-                      className={`h-1.5 rounded-full transition-brand duration-brand ${i === curImgIdx ? 'w-6 bg-brand-light' : 'w-1.5 bg-border-base hover:bg-brand-light/40'}`}
+                      className={`relative h-1.5 rounded-full transition-brand duration-brand before:absolute before:-inset-2.5 before:content-[''] ${i === curImgIdx ? 'w-6 bg-brand-light' : 'w-1.5 bg-border-base hover:bg-brand-light/40'}`}
                       onClick={() => goImg(i)}
                     />
                   ))}
@@ -1332,35 +1301,12 @@ export default function ProductDetailClient({
               <div className="mb-2.5 text-[11px] font-bold uppercase tracking-wide text-muted">
                 {t('স্পেসিফিকেশন এক নজরে')}
               </div>
-              <div ref={specPillsRef} className="relative overflow-hidden">
-                <div ref={specPillsMeasureRef} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 flex gap-2 opacity-0">
-                  {quickSpecPills.map((pill, i) => (
-                    <div key={i} className="max-w-full truncate whitespace-nowrap rounded-full bg-brand-bg/35 px-3 py-1.5 text-[13px] text-ink">
-                      {pill}
-                    </div>
-                  ))}
-                </div>
-                {specPillRows === null ? (
-                  <div className="flex flex-wrap gap-2">
-                    {quickSpecPills.map((pill, i) => (
-                      <div key={i} className="max-w-full truncate rounded-full bg-brand-bg/35 px-3 py-1.5 text-[13px] text-ink">
-                        {pill}
-                      </div>
-                    ))}
+              <div className="flex flex-wrap gap-2">
+                {quickSpecPills.map((pill, i) => (
+                  <div key={i} className="max-w-full truncate rounded-full bg-brand-bg/35 px-3 py-1.5 text-[13px] text-ink">
+                    {pill}
                   </div>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {specPillRows.map((row, ri) => (
-                      <div key={ri} className="flex flex-wrap gap-2">
-                        {row.map((pill, pi) => (
-                          <div key={pi} className="max-w-full truncate whitespace-nowrap rounded-full bg-brand-bg/35 px-3 py-1.5 text-[13px] text-ink">
-                            {pill}
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                ))}
               </div>
             </div>
           )}
@@ -1370,6 +1316,7 @@ export default function ProductDetailClient({
               <span className="text-[13px] font-semibold text-ink">{t('পরিমাণ')}</span>
               <div className="flex items-center gap-1">
                 <button
+                  type="button"
                   className="flex h-8 w-8 items-center justify-center rounded-full text-base font-bold text-ink transition-brand duration-brand hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed"
                   onClick={() => chgQty(-1)}
                   disabled={sold || qty <= 1}
@@ -1379,6 +1326,7 @@ export default function ProductDetailClient({
                 </button>
                 <span className="min-w-[26px] text-center text-[14px] font-bold text-ink">{sold ? 0 : qty}</span>
                 <button
+                  type="button"
                   className="flex h-8 w-8 items-center justify-center rounded-full text-base font-bold text-ink transition-brand duration-brand hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed"
                   onClick={() => chgQty(1)}
                   disabled={sold || qty >= maxQty}
@@ -1400,6 +1348,7 @@ export default function ProductDetailClient({
             <div className="ml-auto flex items-center gap-1">
               <div className="relative h-9 w-9">
                 <button
+                  type="button"
                   onClick={toggleWishFromPP}
                   title={t('Wishlist এ যোগ করুন')}
                   aria-label={t('Wishlist এ যোগ করুন')}
@@ -1567,9 +1516,13 @@ export default function ProductDetailClient({
         <div
           className="no-scrollbar mx-auto flex max-w-[1100px] gap-1 overflow-x-auto px-4 [overscroll-behavior-x:contain] [touch-action:pan-x_pan-y] md:px-8"
           style={{ WebkitOverflowScrolling: 'touch' }}
+          role="tablist"
         >
           {TABS.map((tab) => (
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
               key={tab.id}
               className={`whitespace-nowrap border-b-2 px-3.5 py-3.5 text-[13px] font-semibold transition-brand duration-brand ${activeTab === tab.id ? 'border-brand-light text-brand-light' : 'border-transparent text-muted hover:text-ink'}`}
               onClick={() => scrollToSection(tab.id)}
@@ -1719,6 +1672,7 @@ export default function ProductDetailClient({
                     >
                       <button
                         type="button"
+                        aria-expanded={isOpen}
                         className="flex w-full items-center justify-between gap-3 p-4 text-left font-body text-[15px] font-bold text-ink transition-colors"
                         onClick={() => toggleFaq(i)}
                       >
@@ -1728,8 +1682,10 @@ export default function ProductDetailClient({
                       
                       <div
                         className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
-                          isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                          isOpen ? 'grid-rows-[1fr] opacity-100' : 'invisible grid-rows-[0fr] opacity-0 pointer-events-none'
                         }`}
+                        inert={!isOpen || undefined}
+                        aria-hidden={!isOpen || undefined}
                       >
                         <div className="min-h-0 overflow-hidden">
                           <div className="border-t border-brand-light/15 px-4 pb-4 pt-3 font-body text-[15px] leading-[1.85] text-ink/85">
@@ -1782,7 +1738,11 @@ export default function ProductDetailClient({
       <WarrantyModal isOpen={warrantyOpen} onClose={() => setWarrantyOpen(false)} warrantyText={prod.warranty} />
       <LoginModal isOpen={loginOpen} onClose={() => setLoginOpen(false)} onAuthSuccess={handleAuthSuccess} />
 
-      <div className={`fixed inset-x-0 bottom-0 z-[45] border-t border-border-base bg-white/95 pb-[max(10px,env(safe-area-inset-bottom))] shadow-sh3 backdrop-blur transition-transform duration-300 ${stickyShown ? 'translate-y-0' : 'translate-y-full'}`}>
+      <div
+        inert={!stickyShown || undefined}
+        aria-hidden={!stickyShown || undefined}
+        className={`fixed inset-x-0 bottom-0 z-[45] border-t border-border-base bg-white/95 pb-[max(10px,env(safe-area-inset-bottom))] shadow-sh3 backdrop-blur transition-transform duration-300 ${stickyShown ? 'translate-y-0' : 'translate-y-full'}`}
+      >
         <div className="mx-auto flex max-w-[1100px] items-center justify-between gap-3 px-4 pt-2.5 md:px-8">
           <div className="min-w-0 flex flex-1 flex-col justify-center pr-2">
             <div className="line-clamp-2 font-body text-[12px] font-semibold leading-tight text-ink">

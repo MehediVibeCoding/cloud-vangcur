@@ -199,7 +199,7 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
   // (audit P2-B1) ক্লায়েন্ট-জেনারেটেড UUID; একই চেকআউট-চেষ্টার রিট্রাই/ডাবল-ক্লিক চেনার জন্য
   const rawIdemKey = String(payload.idempotencyKey || '').trim();
   const idempotencyKey = /^[A-Za-z0-9_-]{16,64}$/.test(rawIdemKey) ? rawIdemKey : '';
-  const couponCode = String(payload.couponCode || '').trim().toUpperCase();
+  const couponCode = String(payload.couponCode || '').trim().toUpperCase().slice(0, 40);
   const rawItems = Array.isArray(payload.items) ? payload.items : [];
 
   if (!validateName(name) || name.length > MAX_NAME_LEN) return fail(t('সঠিক নাম দিন'));
@@ -241,6 +241,7 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
       price: Number.isFinite(price) && price >= 0 && price <= 1_000_000 ? price : undefined,
     };
   });
+  const clientIp = await readClientIp();
   const rescueOrder: LifeboatOrder = {
     stage: '',
     maybeSaved: false,
@@ -251,7 +252,7 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
     txn: validateTxnId(txn) ? txn : undefined,
     last4: /^\d{4}$/.test(last4) ? last4 : undefined,
     idempotencyKey: idempotencyKey || undefined,
-    ip: await readClientIp(),
+    ip: clientIp,
   };
   if (clientItems.every((i) => i.price !== undefined)) {
     const cSub = clientItems.reduce((s, i) => s + (i.price ?? 0) * i.qty, 0);
@@ -342,7 +343,6 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
   // শুধু ফোন নম্বর মিললে আটকানো হয় না — যাতে অন্যের নম্বর দিয়ে অর্ডার করা ভুয়া ব্যক্তি আসল মালিককে আটকাতে না পারে।
   // অর্ডার কনফার্ম/রিজেক্ট/ক্যানসেল হলেই status বদলায়, ফলে লক সাথে সাথে খুলে যায়।
   // এটা নিরাপত্তা-সীমা নয় (সেগুলো নিচের রেট-লিমিট), তাই RPC ব্যর্থ হলে ফেইল-ওপেন।
-  const clientIp = await readClientIp();
   const clientGeo = await readClientGeo();
   if (!isPrivilegedUser) {
     try {
@@ -549,6 +549,10 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
       await revertLegendaryVoucherIfNeeded();
       return fail(t('একটি পণ্য আর পাওয়া যাচ্ছে না, পেজ রিফ্রেশ করে আবার চেষ্টা করুন'));
     }
+    if (prod.stock < item.qty) {
+      await revertLegendaryVoucherIfNeeded();
+      return fail(t('দুঃখিত, একটি পণ্য স্টকে নেই বা পরিমাণ যথেষ্ট নেই'));
+    }
     itemProfitSnapshot.push({
       id: prod.id,
       unit_profit: profitByProductId.get(String(prod.id)) ?? 200,
@@ -674,7 +678,8 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
     // fallback
   }
 
-  let safeTxn = txn || null;
+  let safeTxn = validateTxnId(txn) ? txn : null;
+  const safeLast4 = /^\d{4}$/.test(last4) ? last4 : '';
   if (safeTxn && isPrivilegedUser) {
     const { data: existingTxn } = await service
       .from('orders')
@@ -704,7 +709,7 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
     coupon_code: appliedCouponCode,
     advance_paid: advancePaidAmount,
     payment_txn: safeTxn,
-    payment_last4: last4,
+    payment_last4: safeLast4,
     fingerprint_id: fingerprintId || null,
     client_ip: clientIp || null,
     idempotency_key: idemKeyForInsert,
@@ -855,7 +860,7 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
     geo: clientGeo,
     advance: {
       amount: advancePaidAmount,
-      senderNumber: autoConfirm?.sender || last4 || null,
+      senderNumber: autoConfirm?.sender || safeLast4 || null,
       transactionId: safeTxn || null,
       verified: !!autoConfirm,
     },
@@ -878,7 +883,7 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
         advancePaid: advancePaidAmount,
         shippingCost: sc,
         paymentTxn: safeTxn || undefined,
-        paymentLast4: last4 || undefined,
+        paymentLast4: safeLast4 || undefined,
         risk: risk ? { level: risk.level, score: risk.score, reasons: topRiskReasons(risk) } : null,
       });
       // না গেলে telegram_sent_at ফাঁকা থাকে — /api/sla-alert ক্রন আবার পাঠায়

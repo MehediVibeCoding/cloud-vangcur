@@ -53,6 +53,7 @@ export default function ProductNavOverlay() {
       const fromPath = window.location.pathname;
       // নিজের পেজের লিংকে ক্লিক — নেভিগেশন হবে না, ওভারলে আটকে যাবে — তাই বাদ
       if (a.pathname === fromPath) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
       // কার্ডের ছবি যে URL-এ আসলে ডাউনলোড হয়েছে সেটা মনে রাখি — ডিটেইল পেজের স্কেলেটন/ভিত্তি-স্তর হুবহু সেটাই চাইবে
       // (lib/cloudinaryUrl.ts-এর rememberCardImageSrc দেখুন)। ছবি পুরো লোড না হয়ে থাকলে কিছু করি না।
@@ -90,6 +91,18 @@ export default function ProductNavOverlay() {
       window.clearTimeout(maxTimerRef.current);
     };
   }, [hide]);
+
+  useEffect(() => {
+    if (!overlayOn) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        clearProductNavHint();
+        hide();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [overlayOn, hide]);
 
   return (
     <>

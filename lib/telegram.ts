@@ -42,9 +42,9 @@ export async function sendTelegramOrderNotification(order: TelegramOrderNotifica
 
   const e = escapeTelegramHtml;
 
-  const itemsText = order.items
-    .map((i, idx) => `${idx + 1}. <b>${e(i.name.slice(0, 70))}</b> × ${i.qty} — ৳${(i.price * i.qty).toLocaleString('en-US')}`)
-    .join('\n');
+  const itemLines = order.items.map(
+    (i, idx) => `${idx + 1}. <b>${e(i.name.slice(0, 70))}</b> × ${i.qty} — ৳${(i.price * i.qty).toLocaleString('en-US')}`,
+  );
 
   const paymentInfo = order.paymentTxn
     ? `TxnID: <code>${e(order.paymentTxn)}</code>`
@@ -67,17 +67,18 @@ export async function sendTelegramOrderNotification(order: TelegramOrderNotifica
       (order.risk.level !== 'green' ? order.risk.reasons.map((r) => `• ${e(r)}\n`).join('') : '')
     : '';
 
-  const message = `<b>নতুন অর্ডার এসেছে</b>\n` +
-    `${order.delayedNote ? `<b>${e(order.delayedNote)}</b>\n` : ''}` +
+  const buildMsg = (itemsBlock: string): string =>
+    `<b>নতুন অর্ডার এসেছে</b>\n` +
+    `${order.delayedNote ? `<b>${e(order.delayedNote.slice(0, 200))}</b>\n` : ''}` +
     `${DIVIDER}\n` +
     `<b>অর্ডার নং:</b> ${e(order.orderNum)}\n` +
     `${riskText}` +
-    `<b>কাস্টমার:</b> ${e(order.name)}\n` +
+    `<b>কাস্টমার:</b> ${e(order.name.slice(0, 60))}\n` +
     `<b>ফোন:</b> <code>${e(order.phone)}</code>\n` +
-    `<b>ঠিকানা:</b> ${order.district ? `${e(order.district)}, ` : ''}${e(order.address)}\n` +
-    `${order.email ? `<b>ইমেইল:</b> ${e(order.email)}\n` : ''}` +
+    `<b>ঠিকানা:</b> ${order.district ? `${e(order.district)}, ` : ''}${e(order.address.slice(0, 250))}\n` +
+    `${order.email ? `<b>ইমেইল:</b> ${e(order.email.slice(0, 120))}\n` : ''}` +
     `${DIVIDER}\n` +
-    `<b>পণ্যসমূহ:</b>\n${itemsText}\n` +
+    `<b>পণ্যসমূহ:</b>\n${itemsBlock}\n` +
     `${DIVIDER}\n` +
     `<b>শিপিং চার্জ:</b> ৳${order.shippingCost.toLocaleString('en-US')}\n` +
     `<b>সর্বমোট বিল:</b> ৳${order.total.toLocaleString('en-US')}\n` +
@@ -85,6 +86,16 @@ export async function sendTelegramOrderNotification(order: TelegramOrderNotifica
     `<b>অগ্রিম প্রদেয়:</b> ৳${advance.toLocaleString('en-US')}\n` +
     `<b>বাকি বিল (COD):</b> ৳${dueCod.toLocaleString('en-US')}\n` +
     `${DIVIDER}`;
+
+  let shown = itemLines.length;
+  let message = buildMsg(itemLines.join('\n'));
+  while (message.length > 4000 && shown > 0) {
+    shown -= 1;
+    const dropped = itemLines.length - shown;
+    const head = itemLines.slice(0, shown);
+    head.push(`<i>...এবং আরও ${dropped}টি পণ্য</i>`);
+    message = buildMsg(head.join('\n'));
+  }
 
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {

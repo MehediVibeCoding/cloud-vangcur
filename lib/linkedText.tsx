@@ -35,6 +35,7 @@
 // ব্যবহার: plain text-এর জায়গায় {renderLinkedText(text)} বসালেই হবে —
 // উপরের কোনো সিনট্যাক্স না থাকলে আগের মতোই প্লেইন স্ট্রিং হিসেবে রেন্ডার হবে।
 
+import { isValidElement } from 'react';
 import Link from 'next/link';
 import { sanitizeHref } from './security';
 
@@ -59,7 +60,7 @@ function makeLinkNode(label: string, href: string, bold: boolean, keyRef: { n: n
   // যাচাই করা হচ্ছে (http/https/মেইলটু/tel + internal path ছাড়া বাকি সব `#`) —
   // বৈধ লিংকের জন্য আউটপুট অপরিবর্তিত থাকে।
   const safeHref = sanitizeHref(href);
-  const isInternal = safeHref.startsWith('/');
+  const isInternal = safeHref.startsWith('/') && !safeHref.startsWith('//');
   const className = linkClassName(bold);
   return isInternal ? (
     <Link key={keyRef.n++} prefetch={false} href={safeHref} className={className}>
@@ -148,8 +149,9 @@ function parseInline(text: string, keyRef: { n: number }, boldCtx: boolean): Rea
         // পুরো বোল্ড-অংশটাই যদি একটামাত্র লিংক হয় (যেমন `**[...](url)**`),
         // তাহলে <strong> র‍্যাপার ছাড়াই সরাসরি বোল্ড-স্টাইল লিংকটা বসে —
         // নাহলে ("**গুরুত্বপূর্ণ টেক্সট**" বা মিশ্র কনটেন্ট) স্বাভাবিক <strong>।
-        if (inner.length === 1 && typeof inner[0] !== 'string') {
-          out.push(inner[0]);
+        const only = inner[0];
+        if (inner.length === 1 && isValidElement(only) && (only.type === Link || only.type === 'a')) {
+          out.push(only);
         } else {
           out.push(
             <strong key={keyRef.n++} className="font-bold text-ink">

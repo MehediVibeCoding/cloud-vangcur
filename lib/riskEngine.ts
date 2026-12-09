@@ -24,7 +24,7 @@ import { DISTRICT_MAP_EN } from '@/lib/checkoutData';
 import { DISPOSABLE_DOMAIN_LIST } from './risk/data/disposable-domains';
 import {
   COURIER_BRANCH_PHRASES, DUMMY_PHONE_NUMBERS, FAKE_TXN_NUMBER_SERIES, FAKE_TXN_WORDS,
-  GENERIC_NAME_WORDS, LANDMARK_WORDS, PRANK_TEST_WORDS, PROFANITY_WORDS, REFUSAL_WORDS, containsAny,
+  GENERIC_NAME_WORDS, LANDMARK_WORDS, PRANK_TEST_WORDS, PROFANITY_WORDS, REFUSAL_WORDS, containsAny, containsWholePhrase,
 } from './risk/data/wordlists';
 import { analyzeGeo } from './risk/geo';
 import { digitsOnly, findGibberish, looksRandomLocal, normalizeText, tokenize } from './risk/text';
@@ -207,12 +207,12 @@ function gradeName(nameRaw: string): { value: number | null; note: string } {
   if (letters.length < 2) return { value: 0.1, note: 'নাম খুবই ছোট' };
 
   const lower = raw.toLowerCase();
-  if (containsAny(lower, PROFANITY_WORDS)) return { value: 0, note: 'নামে অশ্লীল/গালিগালাজ শব্দ' };
+  if (containsWholePhrase(lower, PROFANITY_WORDS)) return { value: 0, note: 'নামে অশ্লীল/গালিগালাজ শব্দ' };
 
-  const generic = containsAny(lower, GENERIC_NAME_WORDS);
+  const generic = containsWholePhrase(lower, GENERIC_NAME_WORDS);
   if (generic) return { value: 0.15, note: `জেনেরিক নাম ("${generic}") — আসল নাম না-ও হতে পারে` };
 
-  if (containsAny(lower, PRANK_TEST_WORDS)) return { value: 0.1, note: 'টেস্ট/ফাজলামি লেখা নামে' };
+  if (containsWholePhrase(lower, PRANK_TEST_WORDS)) return { value: 0.1, note: 'টেস্ট/ফাজলামি লেখা নামে' };
 
   const hits = findGibberish(tokenize(raw), GIBBERISH_OPTS);
   if (hits.length > 0) return { value: 0, note: `অর্থহীন লেখা ("${hits[0].token}")` };
@@ -232,7 +232,7 @@ function gradeAddress(
   if (letters.length < 8) return { value: 0.15, note: 'ঠিকানা খুবই ছোট', noLandmark: true, branchPickup: false };
 
   const lower = raw.toLowerCase();
-  if (containsAny(lower, REFUSAL_WORDS)) {
+  if (containsWholePhrase(lower, REFUSAL_WORDS)) {
     return { value: 0.05, note: 'অর্ডার-বাতিলের ইঙ্গিত টেক্সট', noLandmark: true, branchPickup: false };
   }
 
@@ -401,7 +401,6 @@ function gradeLimit(hits: RiskLimitHit[]): { value: number; note: string; hardSt
 // ───────────────────────── অগ্রিম/বিকাশ পেমেন্ট (weight ৫, নতুন) ─────────────────────────
 
 const TXN_ID_RE = /^[A-Z0-9]{6,12}$/;
-const FAKE_TXN_WORDS_LOWER = FAKE_TXN_WORDS.map((w) => w.toLowerCase());
 const FAKE_TXN_SERIES_SET = new Set(FAKE_TXN_NUMBER_SERIES);
 
 function gradeAdvance(advance: RiskAdvance, phone: string): { value: number | null; note: string } {
@@ -417,7 +416,7 @@ function gradeAdvance(advance: RiskAdvance, phone: string): { value: number | nu
     const upper = raw.toUpperCase().replace(/\s+/g, '');
     const digits = digitsOnly(raw);
 
-    if (FAKE_TXN_WORDS_LOWER.some((w) => lower.includes(w))) {
+    if (containsWholePhrase(lower, FAKE_TXN_WORDS)) {
       value = 0.05; note = 'ট্রানজেকশন আইডির ঘরে আসল আইডির বদলে কথা লেখা';
     } else if (digits.length >= 6 && FAKE_TXN_SERIES_SET.has(digits)) {
       value = 0.05; note = 'ডামি/সিরিয়াল সংখ্যার ট্রানজেকশন আইডি';

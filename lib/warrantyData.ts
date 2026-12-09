@@ -48,6 +48,9 @@ const WORD_NUMBERS: Record<string, number> = {
 // লম্বা রূপ আগে — যাতে "দিনের" আগে "দিন" মিলে না যায়
 const UNIT_RE =
   '(days?|দিনের|দিন|weeks?|wks?|সপ্তাহের|সপ্তাহে|সপ্তাহ|months?|mos?|মাসের|মাস|years?|yrs?|বছরের|বছর)';
+const WORD_KEYS = Object.keys(WORD_NUMBERS).join('|');
+const NUM_UNIT_RE = new RegExp('(^|[^\\d.])(\\d+(?:\\.\\d+)?)\\s*' + UNIT_RE);
+const WORD_UNIT_RE = new RegExp('(^|[^a-z])(' + WORD_KEYS + ')\\s*' + UNIT_RE);
 
 export function hasWarranty(text?: string | null): boolean {
   return typeof text === 'string' && text.trim().length > 0;
@@ -63,13 +66,12 @@ export function parseWarranty(text?: string | null): ParsedWarranty | null {
   // ⚠️ iOS 15 / Safari <16.4 রেজেক্স lookbehind (?<!...) সাপোর্ট করে না — লিটারেল থাকলে
   // পুরো প্রোডাক্ট পেজের JS chunk লোড-ই হয় না। তাই (^|[^...]) প্রিফিক্স গ্রুপ ব্যবহার
   // করা হয়েছে (একই অর্থ); ফলে সংখ্যা/ইউনিট গ্রুপ ২ ও ৩।
-  let m = s.match(new RegExp('(^|[^\\d.])(\\d+(?:\\.\\d+)?)\\s*' + UNIT_RE));
+  let m = s.match(NUM_UNIT_RE);
   if (m) {
     amount = parseFloat(m[2]);
     unitWord = m[3];
   } else {
-    const keys = Object.keys(WORD_NUMBERS).join('|');
-    m = s.match(new RegExp('(^|[^a-z])(' + keys + ')\\s*' + UNIT_RE));
+    m = s.match(WORD_UNIT_RE);
     if (m) {
       amount = WORD_NUMBERS[m[2]];
       unitWord = m[3];
@@ -98,7 +100,7 @@ export function parseWarranty(text?: string | null): ParsedWarranty | null {
   else if (unit === 'month' && amount >= 12 && amount % 12 === 0) { unit = 'year'; amount = amount / 12; }
 
   let kind: WarrantyKind = 'plain';
-  if (/official|অফিসিয়াল/.test(s)) kind = 'official';
+  if (/official|অফিসিয়াল|অফিশিয়াল/.test(s)) kind = 'official';
   else if (/service|সার্ভিস/.test(s)) kind = 'service';
   else if (/replace|রিপ্লেস/.test(s)) kind = 'replacement';
 

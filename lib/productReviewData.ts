@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ProductReview, ReviewRatingSummary } from '@/types';
-import { sanitizeInput, sanitizePlainName, MAX_NAME_LEN } from './security';
+import { sanitizeInput, sanitizePlainName, isReservedName, MAX_NAME_LEN } from './security';
+import { containsProfanity } from './profanityFilter';
+import { cutSafe } from './textCut';
 import { logWarn } from './logger';
 import { getDeviceId, fetchMyLikedIds } from './deviceId';
 import { withTimeout } from './withTimeout';
@@ -256,21 +258,23 @@ export async function submitProductReview(
     return { ok: false, error: 'অননুমোদিত অনুরোধ। অনুগ্রহ করে আবার লগইন করুন।' };
   }
 
-  const name = sanitizePlainName(payload.userName || '').trim();
+  const rawName = cutSafe(sanitizePlainName(payload.userName || '').trim(), MAX_NAME_LEN).trim();
+  const safeName = rawName.length >= 2 ? rawName : 'Customer';
   const text = sanitizeInput(payload.reviewText || '').trim();
   const rating = Math.max(1, Math.min(5, Math.round(Number(payload.rating) || 5)));
   const sanitizedImageUrl = validateAndCleanCloudinaryUrls(payload.imageUrl);
-
-  if (!name || name.length < 2 || name.length > MAX_NAME_LEN) {
-    return { ok: false, error: 'অনুগ্রহ করে সঠিক নাম দিন (২-৩০ অক্ষর)' };
-  }
 
   if (!text || text.length < MIN_REVIEW_LEN || text.length > MAX_REVIEW_LEN) {
     return { ok: false, error: `রিভিউটি কমপক্ষে ${MIN_REVIEW_LEN} এবং সর্বোচ্চ ${MAX_REVIEW_LEN} অক্ষরের হতে হবে` };
   }
 
+  if (containsProfanity(text)) {
+    return { ok: false, error: 'অনুগ্রহ করে অশ্লীল বা অনুপযুক্ত শব্দ ব্যবহার করবেন না।' };
+  }
+
   // এডমিন বা অথরাইজড মডারেটর কি না যাচাই
   const isPrivileged = await checkIsReviewAdminOrMod(supabase, payload.userId);
+  const finalName = !isPrivileged && isReservedName(safeName) ? 'Customer' : safeName;
   let isVerified = false;
 
   if (!isPrivileged) {
@@ -293,7 +297,7 @@ export async function submitProductReview(
       .insert({
         product_id: payload.productId,
         user_id: payload.userId,
-        user_name: name,
+        user_name: finalName,
         rating,
         review_text: text,
         image_url: sanitizedImageUrl,
@@ -330,6 +334,7 @@ export async function deleteProductReview(
 ): Promise<{ ok: boolean; error?: string }> {
   try {
     const isPrivileged = await checkIsReviewAdminOrMod(supabase, userId);
+    if (!isPrivileged && !userId) return { ok: false, error: 'অননুমোদিত অনুরোধ।' };
 
     // মোছার আগে ছবির লিংক মনে রাখা (সারি মুছে গেলে আর পড়া যাবে না) — মোছা সফল হলে R2 থেকেও ছবি মোছা হবে
     let imageUrlsToClean: string | null = null;

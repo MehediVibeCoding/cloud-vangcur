@@ -1,8 +1,20 @@
 export type DictLanguage = 'bn' | 'en';
 
+let normalizedDict: Record<string, string> | null = null;
+
+function getNormalizedDict(): Record<string, string> {
+  if (!normalizedDict) {
+    normalizedDict = {};
+    for (const [k, v] of Object.entries(staticDictionary)) {
+      normalizedDict[k.normalize('NFC')] = v;
+    }
+  }
+  return normalizedDict;
+}
+
 export function translate(text: string, lang: DictLanguage): string {
   if (lang !== 'en') return text;
-  return staticDictionary[text] ?? text;
+  return staticDictionary[text] ?? getNormalizedDict()[text.normalize('NFC')] ?? text;
 }
 
 export const staticDictionary: Record<string, string> = {
@@ -368,6 +380,12 @@ export const staticDictionary: Record<string, string> = {
   'রিটার্ন পলিসি': 'Return Policy',
   '৭ দিনের মধ্যে': 'Within 7 Days',
   'সহজ রিপ্লেসমেন্ট': 'Easy Replacement',
+
+  // ConfirmDialog aria-label ও স্কেলেটন নেভবারের লগইন টোস্ট (P5 অডিট)
+  'তথ্য দিন': 'Enter details',
+  'নিশ্চিতকরণ': 'Confirmation',
+  'মন্তব্য': 'Comment',
+  'পেজ লোড সম্পন্ন হলে লগইন করুন': 'Please log in once the page has finished loading',
   'ত্রুটি পেলে ৭ দিনে': 'Within 7 days if defective',
 
   // Search & Navigation

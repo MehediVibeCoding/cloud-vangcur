@@ -51,7 +51,6 @@ export function bnKey(s: string): string {
     .replace(/[\u09A3]/g, '\u09A8')
     .replace(/[\u09B6\u09B7]/g, '\u09B8')
     .replace(/\u09CE/g, '\u09A4')
-    .replace(/[\u09A1\u09A2\u09AF](?=)/g, (c) => c) // placeholder (no-op) — রাখা হয়েছে কারণ ড়/য়-এর মূল অক্ষর আলাদা থাকে
     .replace(/\s+/g, '');
 }
 
@@ -154,7 +153,7 @@ export function analyzeToken(raw: string, opts: GibberishOptions): GibberishCode
   if (letters.length === 0) return null;
   if (new RegExp(`([a-z])\\1{${run - 1},}`).test(token)) return 'repeat_run';
   if (letters.length >= 6 && /^(.{2,3})\1{2,}/.test(letters)) return 'repeat_pattern';
-  if (letters.length >= 4 && /^(.{2})\1{1,}.?$/.test(letters) && /^(.)(.)\1\2/.test(letters) && letters.length >= 6) return 'repeat_pattern';
+  if (letters.length >= 6 && /^(.{2})\1{1,}.?$/.test(letters) && /^(.)(.)\1\2/.test(letters)) return 'repeat_pattern';
   if (letters.length >= 4 && keyboardWalk(token)) return 'keyboard';
   if (letters.length >= 4 && !LATIN_ALLOW.has(letters)) {
     if (!/[aeiouy]/.test(letters)) return 'no_vowel';

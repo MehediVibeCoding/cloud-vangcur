@@ -69,17 +69,28 @@ type GuestRef = { id?: string; orderNum?: string; phone?: string };
 
 // এই ডিভাইসে সেভ থাকা গেস্ট-অর্ডারের তালিকা (সিঙ্ক্রোনাস, শুধু localStorage/sessionStorage পড়ে)।
 function readGuestList(): GuestRef[] {
+  const out: GuestRef[] = [];
+  const seen = new Set<string>();
+  const add = (item: GuestRef | null | undefined) => {
+    if (!item?.id || !item?.phone) return;
+    const k = `${item.id}:${item.phone}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(item);
+  };
   try {
     const list = JSON.parse(localStorage.getItem('vc_guest_orders') || '[]');
-    if (Array.isArray(list) && list.length > 0) return list;
+    if (Array.isArray(list)) {
+      for (let i = list.length - 1; i >= 0 && out.length < 10; i--) {
+        add(list[i]);
+      }
+    }
   } catch {
     // ignore
   }
-  const pending = readPendingOrder();
-  if (pending && pending.phone) return [pending];
-  const latest = readLatestGuestOrder();
-  if (latest && latest.phone) return [latest];
-  return [];
+  add(readPendingOrder());
+  add(readLatestGuestOrder());
+  return out;
 }
 
 function hasGuestOrdersSync(): boolean {
@@ -116,8 +127,8 @@ export default function TrackOrderModal({ isOpen, onClose }: TrackOrderModalProp
   useHistoryModal(isOpen && !currentUser, onClose, 'track-order-modal');
 
   useEffect(() => {
-    if (isOpen) lockBody();
-    else unlockBody();
+    if (!isOpen) return undefined;
+    lockBody();
     return () => unlockBody();
   }, [isOpen]);
 
@@ -224,6 +235,9 @@ export default function TrackOrderModal({ isOpen, onClose }: TrackOrderModalProp
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 8 }}
               transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={lang === 'en' ? 'Track Order' : 'অর্ডার ট্র্যাক করুন'}
               className="relative z-10 flex max-h-[88vh] w-full max-w-[460px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
             >
               <div className="relative shrink-0 overflow-hidden border-b border-ink/10 px-6 pb-3.5 pt-5 text-left">
@@ -241,15 +255,15 @@ export default function TrackOrderModal({ isOpen, onClose }: TrackOrderModalProp
                     whileTap={{ scale: 0.92 }}
                     transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                     onClick={onClose}
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none"
-                    aria-label="Close"
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
+                    aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
                   >
                     ✕
                   </motion.button>
                 </div>
               </div>
 
-              <div className="sleek-scrollbar flex-1 overflow-y-auto px-6 py-4">
+              <div className="sleek-scrollbar flex-1 overflow-y-auto overscroll-contain px-6 py-4">
                 <SkeletonTransition isReady={!loading} skeleton={<OrderListSkeleton count={2} />}>
                   {notFound ? (
                     <div className="py-2 text-center">
@@ -288,6 +302,7 @@ export default function TrackOrderModal({ isOpen, onClose }: TrackOrderModalProp
                         <input
                           type="text"
                           value={query}
+                          aria-label={lang === 'en' ? 'Search by Order Number' : 'অর্ডার নম্বর দিয়ে খুঁজুন'}
                           maxLength={MAX_QUERY_LEN}
                           onChange={(e) => {
                             // 🛡️ শুধুমাত্র অর্ডার নম্বর উপযোগী ক্যারেক্টার গ্রহণ ও লেন্থ লক
@@ -301,7 +316,10 @@ export default function TrackOrderModal({ isOpen, onClose }: TrackOrderModalProp
 
                       {filteredOrders.length === 0 ? (
                         <div className="py-6 text-center">
-                          <div className="mb-2 text-2xl">🔍</div>
+                          <svg className="mx-auto mb-2 text-border-base" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m21 21-4.3-4.3" />
+                          </svg>
                           <div className="font-body text-[13px] font-bold text-ink">
                             {lang === 'en' ? 'No order found with this number' : 'এই নম্বরে কোনো অর্ডার পাওয়া যায়নি'}
                           </div>

@@ -15,6 +15,7 @@ import { DEFAULT_FOOTER } from '@/lib/footerData';
 import { useAuthStore } from '@/lib/store/authStore';
 import { useCartStore } from '@/lib/store/cartStore';
 import { SHOW_BG_CONFIRM_EVENT } from '@/lib/uiEvents';
+import { showToast } from '@/lib/toast';
 import { useT } from '@/lib/i18n/useT';
 import type { Order, OrderStatus, Product } from '@/types';
 import { DesktopBackdrop } from '@/app/components/ui/DesktopBackdrop';
@@ -252,7 +253,7 @@ export default function StatusClient() {
   const [orderId, setOrderId] = useState<string | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
   const [status, setStatus] = useState<OrderStatus>('pending');
-  const [copyLabel, setCopyLabel] = useState<string>(() => (lang === 'en' ? 'Copy' : 'কপি'));
+  const [copied, setCopied] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const timedOutRef = useRef(false);
   const submittedAtRef = useRef<number>(0);
@@ -415,36 +416,79 @@ export default function StatusClient() {
 
   const copyOrderNum = useCallback(async () => {
     if (!order) return;
+    const text = String(order.orderNum);
+    let ok = false;
     try {
-      await navigator.clipboard.writeText(String(order.orderNum));
+      await navigator.clipboard.writeText(text);
+      ok = true;
     } catch {
-      // ignore
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        ok = false;
+      }
     }
-    setCopyLabel(t('কপি হয়েছে!'));
-    setTimeout(() => setCopyLabel(lang === 'en' ? 'Copy' : 'কপি'), 2000);
-  }, [order, t, lang]);
+    if (!ok) {
+      showToast(t('কপি করা যায়নি — নম্বরটি চেপে ধরে কপি করুন'));
+      return;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }, [order, t]);
 
-  const retryOrder = () => {
+  const retryOrder = async () => {
     if (order && Array.isArray(order.items) && order.items.length > 0) {
-      const prods: Product[] = order.items.map((i) => ({
-        id: (i as unknown as { id?: string | number }).id || order.id,
-        name: i.name,
-        price: i.price,
-        old: i.price,
-        imgs: i.imgs || ['📦'],
-        cat: 'general',
-        cats: ['general'],
-        specs: {},
-        warranty: '',
-        badge: '',
-        stock: 99,
-        rating: 5,
-        discountColor: '',
-        desc: '',
-        _detailLoaded: false,
-      }));
-      const cartState = useCartStore.getState();
-      order.items.forEach((it, idx) => cartState.addToCart([prods[idx]], prods[idx].id, it.qty));
+      const itemsWithId = order.items.filter((i) => !!(i as unknown as { id?: string | number }).id);
+      if (itemsWithId.length > 0) {
+        const ids = itemsWithId.map((i) => String((i as unknown as { id?: string | number }).id));
+        let liveMap: Record<string, { stock: number; price: number }> = {};
+        try {
+          const res = await fetch(`/api/live-products?ids=${encodeURIComponent(ids.join(','))}`);
+          if (res.ok) {
+            const json = (await res.json()) as { items?: Array<{ id: string | number; stock: number; price: number }> };
+            if (Array.isArray(json?.items)) {
+              for (const it of json.items) liveMap[String(it.id)] = { stock: Number(it.stock) || 0, price: Number(it.price) };
+            }
+          }
+        } catch {
+          // নেট না পেলে নিচের নিরাপদ ডিফল্টে ফলব্যাক
+        }
+        const cartState = useCartStore.getState();
+        for (const i of itemsWithId) {
+          const pid = (i as unknown as { id?: string | number }).id!;
+          const live = liveMap[String(pid)];
+          const stock = live ? live.stock : 10;
+          if (stock <= 0) continue;
+          const price = live && Number.isFinite(live.price) ? live.price : i.price;
+          const prod: Product = {
+            id: pid,
+            name: i.name,
+            price,
+            old: price,
+            imgs: i.imgs || ['📦'],
+            cat: 'general',
+            cats: ['general'],
+            specs: {},
+            warranty: '',
+            badge: '',
+            stock,
+            rating: 5,
+            discountColor: '',
+            desc: '',
+            _detailLoaded: false,
+          };
+          cartState.addToCart([prod], prod.id, i.qty);
+        }
+      }
     }
     clearPendingOrder();
     router.push('/checkout');
@@ -463,7 +507,7 @@ export default function StatusClient() {
   const isPending = status === 'pending';
   const isRejected = status === 'cancelled' || status === 'rejected';
   const isGuest = !currentUser;
-  const advanceAmount = order.advancePaid || 200;
+  const advanceAmount = typeof order.advancePaid === 'number' ? order.advancePaid : null;
 
   return (
     <>
@@ -486,10 +530,24 @@ export default function StatusClient() {
               </h1>
 
               <p className="relative z-10 mb-4 font-body text-[12.5px] leading-relaxed text-ink/80">
-                {lang === 'en' ? (
-                  <>Your order is pending. We are verifying your ৳{advanceAmount.toLocaleString('en-US')} payment. You will usually get confirmation <strong className="text-ink font-bold">within 5–10 minutes</strong> (maximum 30 minutes).</>
+                {advanceAmount === 0 ? (
+                  lang === 'en' ? (
+                    <>Your order is pending (Cash on Delivery). We are verifying your order details. You will usually get confirmation <strong className="text-ink font-bold">within 5–10 minutes</strong> (maximum 30 minutes).</>
+                  ) : (
+                    <>আপনার অর্ডারটি পেন্ডিং অবস্থায় আছে (ক্যাশ অন ডেলিভারি)। আমরা আপনার অর্ডার তথ্য যাচাই করছি। সাধারণত <strong className="text-ink font-bold">৫–১০ মিনিটের মধ্যে</strong> কনফার্মেশন পাবেন (সর্বোচ্চ ৩০ মিনিট)।</>
+                  )
+                ) : advanceAmount !== null ? (
+                  lang === 'en' ? (
+                    <>Your order is pending. We are verifying your ৳{advanceAmount.toLocaleString('en-US')} payment. You will usually get confirmation <strong className="text-ink font-bold">within 5–10 minutes</strong> (maximum 30 minutes).</>
+                  ) : (
+                    <>আপনার অর্ডারটি পেন্ডিং অবস্থায় আছে। আপনার ৳{advanceAmount.toLocaleString('en-US')} টাকার পেমেন্ট আমরা যাচাই করছি। সাধারণত <strong className="text-ink font-bold">৫–১০ মিনিটের মধ্যে</strong> কনফার্মেশন পাবেন (সর্বোচ্চ ৩০ মিনিট)।</>
+                  )
                 ) : (
-                  <>আপনার অর্ডারটি পেন্ডিং অবস্থায় আছে। আপনার ৳{advanceAmount.toLocaleString('en-US')} টাকার পেমেন্ট আমরা যাচাই করছি। সাধারণত <strong className="text-ink font-bold">৫–১০ মিনিটের মধ্যে</strong> কনফার্মেশন পাবেন (সর্বোচ্চ ৩০ মিনিট)।</>
+                  lang === 'en' ? (
+                    <>Your order is pending. We are verifying your payment. You will usually get confirmation <strong className="text-ink font-bold">within 5–10 minutes</strong> (maximum 30 minutes).</>
+                  ) : (
+                    <>আপনার অর্ডারটি পেন্ডিং অবস্থায় আছে। আপনার পেমেন্ট আমরা যাচাই করছি। সাধারণত <strong className="text-ink font-bold">৫–১০ মিনিটের মধ্যে</strong> কনফার্মেশন পাবেন (সর্বোচ্চ ৩০ মিনিট)।</>
+                  )
                 )}
               </p>
 
@@ -500,8 +558,8 @@ export default function StatusClient() {
                   onClick={copyOrderNum}
                   className="ml-1 inline-flex items-center gap-1 rounded-full border border-brand-light/40 bg-white px-2.5 py-1 font-body text-[11px] font-bold text-brand-light shadow-xs transition-colors hover:bg-brand-light hover:text-white active:scale-95"
                 >
-                  {copyLabel === 'Copy' || copyLabel === 'কপি' ? <IconCopy /> : <IconCheck />}
-                  <span>{copyLabel}</span>
+                  {!copied ? <IconCopy /> : <IconCheck />}
+                  <span>{copied ? (lang === 'en' ? 'Copied!' : 'কপি হয়েছে!') : (lang === 'en' ? 'Copy' : 'কপি')}</span>
                 </button>
               </div>
 

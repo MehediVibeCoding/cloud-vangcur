@@ -20,7 +20,7 @@ assert.equal(orderStructureChanged(rows, [{ ...rows[0], cats: ['a', 'z'] }, rows
 assert.equal(orderStructureChanged(null, rows), true);
 // মার্জ
 let e = mergeEffects([{ productId: '1', changeType: 'stockorder' }]);
-assert.deepEqual(e.tags.sort(), ['list', 'live']);
+assert.deepEqual(e.tags.sort(), ['list', 'live', 'search']);
 assert.equal(e.listing, true); assert.equal(e.selfIds.length, 0); assert.equal(e.needsNeighbours, false);
 e = mergeEffects([{ productId: '1', changeType: 'stock' }]);
 assert.deepEqual(e.tags, ['live']); assert.equal(e.listing, false);

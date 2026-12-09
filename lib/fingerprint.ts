@@ -27,6 +27,11 @@ async function loadVisitorId(): Promise<string> {
 }
 
 export function getFingerprintId(): Promise<string> {
-  if (!cached) cached = loadVisitorId();
+  if (!cached) {
+    cached = loadVisitorId().then((id) => {
+      if (!id) cached = null;
+      return id;
+    });
+  }
   return cached;
 }

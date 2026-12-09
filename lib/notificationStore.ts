@@ -69,7 +69,7 @@ function loadStore(userId: string): StoreShape {
     if (!raw) return emptyStore();
     const parsed = JSON.parse(raw);
     return {
-      items: parsed?.items || {},
+      items: (parsed?.items && typeof parsed.items === 'object' && !Array.isArray(parsed.items)) ? parsed.items : {},
       everCreatedOnceIds: Array.isArray(parsed?.everCreatedOnceIds) ? parsed.everCreatedOnceIds : [],
       dismissedForeverIds: Array.isArray(parsed?.dismissedForeverIds) ? parsed.dismissedForeverIds : [],
     };
@@ -152,7 +152,12 @@ export function reconcileNotifications(userId: string, candidates: NotificationI
   if (list.length > MAX_ITEMS) {
     const overflow = list.slice(MAX_ITEMS);
     list = list.slice(0, MAX_ITEMS);
-    for (const item of overflow) delete store.items[item.id];
+    for (const item of overflow) {
+      delete store.items[item.id];
+      if (!store.dismissedForeverIds.includes(item.id)) {
+        store.dismissedForeverIds.push(item.id);
+      }
+    }
   }
 
   saveStore(userId, store);

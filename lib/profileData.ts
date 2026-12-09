@@ -7,6 +7,7 @@ import {
 import { DISTRICTS } from './checkoutData';
 import { logWarn } from './logger';
 import { withTimeout } from './withTimeout';
+import { containsProfanity, PROFANITY_ERROR_MESSAGE } from './profanityFilter';
 
 export interface MyProfileData {
   name: string;
@@ -71,25 +72,37 @@ const EDIT_COUNT_KEY = 'vc_profile_edit_count';
 // যথেষ্ট। এটা পাসওয়ার্ড/OTP-এর মতো হার্ড সিকিউরিটি বাউন্ডারি না (তার দরকারও নেই,
 // যেহেতু প্রোফাইল তথ্য স্পর্শকাতর কোনো অ্যাক্সেস দেয় না), তাই সাধারণ localStorage
 // কাউন্টার দিয়েই যথেষ্ট।
-function getTodayEditCount(): number {
+function getDhakaToday(): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
+  } catch {
+    return new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+}
+
+function editCountKey(userId: string): string {
+  return `${EDIT_COUNT_KEY}:${userId}`;
+}
+
+function getTodayEditCount(userId: string): number {
   if (typeof window === 'undefined') return 0;
   try {
-    const raw = localStorage.getItem(EDIT_COUNT_KEY);
+    const raw = localStorage.getItem(editCountKey(userId));
     if (!raw) return 0;
     const parsed = JSON.parse(raw) as { date: string; count: number };
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getDhakaToday();
     return parsed.date === today ? parsed.count : 0;
   } catch {
     return 0;
   }
 }
 
-function incrementTodayEditCount(): void {
+function incrementTodayEditCount(userId: string): void {
   if (typeof window === 'undefined') return;
   try {
-    const today = new Date().toISOString().slice(0, 10);
-    const current = getTodayEditCount();
-    localStorage.setItem(EDIT_COUNT_KEY, JSON.stringify({ date: today, count: current + 1 }));
+    const today = getDhakaToday();
+    const current = getTodayEditCount(userId);
+    localStorage.setItem(editCountKey(userId), JSON.stringify({ date: today, count: current + 1 }));
   } catch {
     // ignore
   }
@@ -104,12 +117,16 @@ export async function updateMyProfile(
     return { ok: false, error: 'লগইন করা আবশ্যক।' };
   }
 
-  if (getTodayEditCount() >= MAX_PROFILE_EDITS_PER_DAY) {
+  if (getTodayEditCount(userId) >= MAX_PROFILE_EDITS_PER_DAY) {
     return { ok: false, error: `আজকের জন্য প্রোফাইল আপডেটের সর্বোচ্চ সীমা (${MAX_PROFILE_EDITS_PER_DAY} বার) শেষ হয়ে গেছে। আগামীকাল আবার চেষ্টা করুন।` };
   }
 
   // 🛡️ ধাপ ১: প্রতিটা ফিল্ড আলাদাভাবে sanitize (whitelist-ভিত্তিক — শুধু বৈধ
   // ক্যারেক্টারই টিকে থাকে, বাকি সব ইনজেকশন-প্রবণ ক্যারেক্টার বাদ পড়ে যায়)
+  if (containsProfanity(payload.name || '') || containsProfanity(payload.address || '')) {
+    return { ok: false, error: PROFANITY_ERROR_MESSAGE };
+  }
+
   const cleanName = sanitizePlainName(payload.name || '');
   const cleanPhone = sanitizePhoneInput(payload.phone || '');
   const cleanAddress = sanitizeAddressInput(payload.address || '').trim();
@@ -144,12 +161,12 @@ export async function updateMyProfile(
 
     // auth মেটাডেটাতেও নাম সিঙ্ক রাখা (বাকি সাইটের সাথে সামঞ্জস্যপূর্ণ)
     try {
-      await supabase.auth.updateUser({ data: { name: cleanName } });
+      await supabase.auth.updateUser({ data: { name: cleanName, phone: cleanPhone } });
     } catch {
       // non-fatal
     }
 
-    incrementTodayEditCount();
+    incrementTodayEditCount(userId);
     return { ok: true, data: { name: cleanName, phone: cleanPhone, address: cleanAddress, district: cleanDistrict } };
   } catch (e) {
     logWarn('[Profile] updateMyProfile error:', e);

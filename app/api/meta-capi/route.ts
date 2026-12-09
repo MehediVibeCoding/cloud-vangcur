@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/serviceClient';
 import { buildUserData, sendCapiEvent, type CapiEvent } from '@/lib/metaCapi';
+import { logError } from '@/lib/logger';
 import { getClientIp } from '@/lib/limiter';
 
 export const runtime = 'nodejs';
@@ -64,11 +65,19 @@ export async function POST(req: NextRequest) {
   const ua = req.headers.get('user-agent') || '';
   if (BOT_UA.test(ua)) return NextResponse.json({ ok: true, skipped: 'bot' });
 
+  const declaredLen = Number(req.headers.get('content-length'));
+  if (Number.isFinite(declaredLen) && declaredLen > MAX_BODY) {
+    return NextResponse.json({ ok: false }, { status: 413 });
+  }
   let b: Record<string, unknown>;
   try {
     const text = await req.text();
     if (text.length > MAX_BODY) return NextResponse.json({ ok: false }, { status: 413 });
-    b = JSON.parse(text);
+    const parsed: unknown = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return NextResponse.json({ ok: false }, { status: 400 });
+    }
+    b = parsed as Record<string, unknown>;
   } catch {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
@@ -110,7 +119,11 @@ export async function POST(req: NextRequest) {
       const ageMs = Date.now() - new Date(order.created_at as string).getTime();
       if (!Number.isFinite(ageMs) || ageMs > 24 * 60 * 60 * 1000) return NextResponse.json({ ok: true });
 
-      const items = (Array.isArray(order.items) ? order.items : []) as Array<Record<string, unknown>>;
+      let rawOrderItems = order.items;
+      if (typeof rawOrderItems === 'string') {
+        try { rawOrderItems = JSON.parse(rawOrderItems); } catch { rawOrderItems = []; }
+      }
+      const items = (Array.isArray(rawOrderItems) ? rawOrderItems : []) as Array<Record<string, unknown>>;
       customData = {
         currency: 'BDT',
         value: Number(order.total) || 0,
@@ -125,7 +138,7 @@ export async function POST(req: NextRequest) {
       externalId = (order.user_id as string) || null;
       eventTime = Math.floor(new Date(order.created_at as string).getTime() / 1000);
     } catch (e) {
-      console.error('meta-capi purchase lookup failed', e);
+      logError('meta-capi purchase lookup failed', e);
       return NextResponse.json({ ok: false }, { status: 500 });
     }
   }

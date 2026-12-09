@@ -104,6 +104,14 @@ function GiftBoxIcon() {
   );
 }
 
+function FlameIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="text-brand-light">
+      <path d="M12 2c-.5 2.5-2 4.5-4 6-2.5 2-4 4.5-4 7.5A8 8 0 0 0 12 23a8 8 0 0 0 8-7.5c0-3.5-2.5-6-5-8.5-1-1-1.5-2.5-1.5-4.5 0-.3-.3-.5-.5-.5z" />
+    </svg>
+  );
+}
+
 // initialOffer: সার্ভার (ISR) থেকে আনা অফার — থাকলে প্রথম HTML-এই আসল কনটেন্ট থাকে (স্কেলেটন/CLS/ব্রাউজারের
 // Supabase কল নেই)। সার্ভারে আনা না গেলে (ok:false বা prop নেই) আগের মতোই ক্লায়েন্টে আনা হয়।
 export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOffer | null } = {}) {
@@ -138,6 +146,32 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
       cancelled = true;
     };
   }, [serverReady]);
+
+  useEffect(() => {
+    if (!model3Product?.id) return;
+    let cancelled = false;
+    const fetchLiveStock = async () => {
+      try {
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), 5000);
+        const res = await fetch('/api/live-products', { signal: ctl.signal });
+        clearTimeout(t);
+        if (res.ok) {
+          const json = (await res.json()) as { items?: { id: number | string; price: number; old: number; stock: number }[] };
+          if (!cancelled && Array.isArray(json.items)) {
+            const found = json.items.find((i) => String(i.id) === String(model3Product.id));
+            if (found) {
+              setModel3Product((prev) => (prev ? { ...prev, price: found.price, old: found.old, stock: found.stock } : prev));
+            }
+          }
+        }
+      } catch {
+        // ignore
+      }
+    };
+    fetchLiveStock();
+    return () => { cancelled = true; };
+  }, [model3Product?.id]);
 
   const handleNavigate = (url: string) => {
     if (!url) return;
@@ -249,15 +283,14 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
 
                   {config.model1.btn_text && (
                     <div className="relative z-10 pt-1">
-                      <motion.button
-                        whileTap={{ scale: 0.96 }}
-                        transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-                        onClick={() => handleNavigate(config.model1.btn_url)}
-                        className="shimmer-sheen inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light px-7 py-3.5 font-body text-[14.5px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] cursor-pointer"
+                      <Link
+                        prefetch={false}
+                        href={sanitizeHref(config.model1.btn_url) || '#'}
+                        className="shimmer-sheen inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light px-7 py-3.5 font-body text-[14.5px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] no-underline cursor-pointer active:scale-95"
                       >
                         <span>{config.model1.btn_text}</span>
                         <ArrowRightIcon />
-                      </motion.button>
+                      </Link>
                     </div>
                   )}
                 </div>
@@ -266,17 +299,20 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
               {/* মডেল ২: প্রমোশনাল ব্যানার ইমেজ */}
               {config.active_model === 'model2' && (
                 <div className="overflow-hidden rounded-[24px] border border-white/80 bg-white shadow-sh2">
-                  <motion.div
-                    whileTap={{ scale: 0.99 }}
-                    onClick={() => handleNavigate(config.model2.url)}
-                    className="cursor-pointer overflow-hidden"
+                  <Link
+                    prefetch={false}
+                    href={sanitizeHref(config.model2.url) || '#'}
+                    className="block overflow-hidden no-underline outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
                   >
                     <img
                       src={optimizeCloudinaryUrl(config.model2.img, 1000)}
-                      alt="Promotional Campaign Banner"
-                      className="w-full object-cover transition-transform duration-500 hover:scale-[1.01]"
+                      alt={lang === 'en' ? 'Promotional Campaign Banner' : 'প্রমোশনাল ক্যাম্পেইন ব্যানার'}
+                      width={1000}
+                      height={500}
+                      decoding="async"
+                      className="h-auto w-full object-cover transition-transform duration-500 hover:scale-[1.01]"
                     />
-                  </motion.div>
+                  </Link>
                 </div>
               )}
 
@@ -296,13 +332,16 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
                       <img
                         src={optimizeCloudinaryUrl((model3Product.imgs || [])[0], 600)}
                         alt={model3Product.name}
+                        width={600}
+                        height={600}
+                        decoding="async"
                         className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                       />
                     </Link>
 
                     <div className="flex flex-col justify-center">
                       <div className="mb-1.5 inline-flex items-center gap-1.5 text-brand-light font-body text-[11.5px] font-bold uppercase tracking-wider">
-                        <span>🔥</span>
+                        <FlameIcon />
                         <span>{lang === 'en' ? 'Hot Deal of the Week' : 'সপ্তাহের সেরা ডিল'}</span>
                       </div>
 

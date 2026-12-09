@@ -119,7 +119,7 @@ const INTERNAL_SECRET_PROTECTED_API_PATHS = [
 // 🆕 পাবলিক, সেশন-নিরপেক্ষ, ক্যাশ-করা ডেটার API — এগুলো লগইন/কুকি ব্যবহার করে না, তাই লগইন-করা
 // ইউজারের প্রতিটি কলে Supabase Auth-এ `getUser()` রাউন্ড-ট্রিপ (updateSession) অযথা। রেট-লিমিট
 // (Redis + এজ-মেমরি) আগের মতোই প্রযোজ্য — শুধু সেশন-রিফ্রেশ স্কিপ।
-const SESSIONLESS_PUBLIC_API_PATHS = ['/api/live-products', '/api/search-index', '/api/device-id'];
+const SESSIONLESS_PUBLIC_API_PATHS = ['/api/live-products', '/api/search-index', '/api/device-id', '/api/build-id'];
 
 // 🛡️ রিকোয়েস্ট-সেভিং (২০২৬-১১): /api/lead লগইন/কুকি ব্যবহার করে না (নিজের Redis রেট-লিমিট আছে) — তবু আগে প্রতি কলে
 // Supabase Auth-এ `getUser()` রাউন্ড-ট্রিপ হতো (wall-time ১–২ সেকেন্ড)। শুধু সেশন-রিফ্রেশ স্কিপ; রেট-লিমিট আগের মতোই
@@ -131,6 +131,9 @@ function needsAuthRefresh(pathname: string): boolean {
     return false;
   }
   if (SESSIONLESS_WRITE_API_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return false;
+  }
+  if (INTERNAL_SECRET_PROTECTED_API_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     return false;
   }
   return AUTH_REFRESH_PATH_PREFIXES.some(
@@ -217,7 +220,8 @@ export async function middleware(request: NextRequest) {
 
   const userAgent = request.headers.get('user-agent') || '';
   const isKnownSearchBot = KNOWN_SEARCH_BOT_UA_REGEX.test(userAgent);
-  const shouldSkipRateLimit = isKnownSearchBot && !isApiRoute;
+  const isReadMethod = request.method === 'GET' || request.method === 'HEAD';
+  const shouldSkipRateLimit = isKnownSearchBot && !isApiRoute && isReadMethod && pathname !== '/search';
 
   // 🆕 পাবলিক, ক্যাশ-করা, শুধু-পড়ার API (/api/live-products, /api/search-index): Redis লাগবে না —
   // ইন-মেমরি লিমিটই যথেষ্ট (নিচে দেখুন)।

@@ -15,11 +15,16 @@
 // যেগুলো Cloudflare দিয়ে প্রক্সি হয় না) — অরিজিনাল URL অপরিবর্তিত ফেরত যায়,
 // কোনো ভাঙা /cdn-cgi/image/ লিংক তৈরি হয় না।
 
+function isR2ImageUrl(url: string, r2Base: string): boolean {
+  const r2 = r2Base.replace(/\/+$/, '');
+  return url === r2 || url.startsWith(`${r2}/`);
+}
+
 function optimizeR2Url(url: string, width: number): string | null {
   const siteBase = process.env.NEXT_PUBLIC_SITE_URL;
   const r2Base = process.env.NEXT_PUBLIC_R2_IMAGE_BASE;
   if (!siteBase || !r2Base) return null;
-  if (!url.startsWith(r2Base)) return null;
+  if (!isR2ImageUrl(url, r2Base)) return null;
 
   const site = siteBase.endsWith('/') ? siteBase.slice(0, -1) : siteBase;
   // 🛠️ ব্লার-ফিক্স: আগে এখানে `dpr` parameter ছিলই না (উপরের লিগ্যাসি Cloudinary
@@ -108,7 +113,7 @@ export function buildImageSrcSet(url: string | undefined, pixelWidths: readonly 
   if (!url || !url.startsWith('http')) return undefined;
   const siteBase = process.env.NEXT_PUBLIC_SITE_URL;
   const r2Base = process.env.NEXT_PUBLIC_R2_IMAGE_BASE;
-  if (!siteBase || !r2Base || !url.startsWith(r2Base)) return undefined;
+  if (!siteBase || !r2Base || !isR2ImageUrl(url, r2Base)) return undefined;
   const site = siteBase.endsWith('/') ? siteBase.slice(0, -1) : siteBase;
   return pixelWidths
     .map((w) => `${site}/cdn-cgi/image/width=${w},quality=82,format=auto,dpr=1/${url} ${w}w`)

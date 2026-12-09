@@ -18,7 +18,9 @@ import { useT } from '@/lib/i18n/useT';
 import { RippleLayer, rippleThen } from '@/lib/ripple';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
 import { formatSafeDate } from '@/lib/safeLocaleDate';
-import { logout } from '@/lib/authData';
+import { logout, getLiveUser } from '@/lib/authData';
+import { lockBody, unlockBody } from '@/lib/bodyScrollLock';
+import useHistoryModal from '@/lib/useHistoryModal';
 import { getAccountBackTarget } from '@/lib/navBack';
 import {
   OPEN_CART_EVENT, OPEN_WISHLIST_EVENT, OPEN_TRACK_ORDER_EVENT,
@@ -237,7 +239,7 @@ export default function AccountClient() {
 
   useEffect(() => {
     setNow(new Date());
-    const timer = setInterval(() => setNow(new Date()), 1000);
+    const timer = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(timer);
   }, []);
 
@@ -250,28 +252,27 @@ export default function AccountClient() {
   }, [currentUser]);
 
   useEffect(() => {
-    if (!currentUser) return;
-    fetchIsRaining(supabase, currentUser).then(setIsRaining);
-  }, [currentUser, supabase]);
-
-  useEffect(() => {
     if (!currentUser?.id) {
       setProfileComplete(null);
-      return;
+      return undefined;
     }
     let cancelled = false;
     fetchMyProfile(supabase, currentUser.id).then((p) => {
       if (cancelled) return;
       setProfileComplete(p ? isProfileComplete(p) : false);
+      fetchIsRaining(supabase, currentUser, p?.district).then((r) => {
+        if (!cancelled) setIsRaining(r);
+      });
     });
     return () => { cancelled = true; };
   }, [currentUser?.id, supabase]);
 
   useEffect(() => {
-    if (!currentUser) {
+    if (!currentUser?.id) {
       setLoadingOrders(false);
-      return;
+      return undefined;
     }
+    let cancelled = false;
     setCompleteProfileOpen(false);
     const notifs = getStockNotifications();
     setStockNotifs(notifs);
@@ -283,6 +284,7 @@ export default function AccountClient() {
         .select('id, name, stock, price, imgs')
         .in('id', ids)
         .then(({ data }) => {
+          if (cancelled) return;
           if (data && data.length > 0) {
             const map: Record<string, { stock: number; price: number; name: string; img?: string }> = {};
             data.forEach((p) => {
@@ -303,18 +305,46 @@ export default function AccountClient() {
     }
 
     setLoadingOrders(true);
-    fetchMyOrders(supabase, currentUser).then((res) => {
-      setOrders(res);
-      setLoadingOrders(false);
+    getLiveUser(supabase).then((liveUser) => {
+      if (cancelled) return;
+      if (!liveUser) {
+        useAuthStore.getState().setCurrentUser(null);
+        setLoadingOrders(false);
+        setOrders([]);
+        return;
+      }
+      fetchMyOrders(supabase, liveUser).then((res) => {
+        if (!cancelled) {
+          setOrders(res);
+          setLoadingOrders(false);
+        }
+      });
+      fetchDrafts(supabase, liveUser).then((d) => {
+        if (!cancelled) setDrafts(d);
+      });
     });
-    fetchDrafts(supabase, currentUser).then(setDrafts);
-  }, [currentUser, supabase]);
+    return () => { cancelled = true; };
+  }, [currentUser?.id, supabase]);
 
   const celestial = useMemo(
     () => computeCelestialState(now.getHours() + now.getMinutes() / 60, isRaining, cardWidth),
     [now, isRaining, cardWidth]
   );
   const stats = useMemo(() => orderStats(orders), [orders]);
+  const currentTier = getTier(stats.completed);
+
+  const sanitizedScenery = useMemo(
+    () => sanitizeSvgHtml(celestial.sceneryHtml),
+    [celestial.sceneryHtml]
+  );
+  const sanitizedCrown = useMemo(
+    () => (currentTier.crown ? sanitizeSvgHtml(crownSVG(currentTier.crown)) : ''),
+    [currentTier.crown]
+  );
+  const sanitizedTierIcon = useMemo(
+    () => sanitizeSvgHtml(tierIconSVG(currentTier.key)),
+    [currentTier.key]
+  );
 
   const initials = currentUser?.name
     ? currentUser.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2)
@@ -330,6 +360,14 @@ export default function AccountClient() {
     useWishlistStore.getState().clearWishlist();
     showToast(t('লগআউট হয়েছে'));
   };
+
+  useHistoryModal(showLogoutConfirm, () => setShowLogoutConfirm(false), 'logout-confirm');
+
+  useEffect(() => {
+    if (!showLogoutConfirm) return undefined;
+    lockBody();
+    return () => unlockBody();
+  }, [showLogoutConfirm]);
 
   const handleRemoveStockNotif = (key: string) => {
     removeStockNotification(key);
@@ -413,8 +451,6 @@ export default function AccountClient() {
     }
     router.push('/checkout');
   };
-
-  const currentTier = getTier(stats.completed);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-brand-bg/25 via-white to-white">
@@ -513,6 +549,7 @@ export default function AccountClient() {
                     {navTabs.map((tab) => (
                       <button
                         key={tab.id}
+                        aria-label={tab.label}
                         className="relative flex items-center justify-center rounded-[9px] p-2 text-ink transition-brand duration-brand hover:bg-surface-muted hover:text-brand-light"
                         onClick={tab.onSelect}
                         title={tab.label}
@@ -736,7 +773,7 @@ export default function AccountClient() {
                   {/* সিনারি ল্যান্ডস্কেপ */}
                   <div
                     className="pointer-events-none absolute bottom-0 left-0 right-0 h-32 w-full opacity-95 z-10"
-                    dangerouslySetInnerHTML={{ __html: sanitizeSvgHtml(celestial.sceneryHtml) }}
+                    dangerouslySetInnerHTML={{ __html: sanitizedScenery }}
                   />
 
                   {/* জোনাকি পোকা */}
@@ -768,7 +805,7 @@ export default function AccountClient() {
                       {currentTier.crown && (
                         <span
                           className="pointer-events-none absolute -top-4 left-1/2 z-30 h-9 w-9 -translate-x-1/2 drop-shadow-md"
-                          dangerouslySetInnerHTML={{ __html: sanitizeSvgHtml(crownSVG(currentTier.crown)) }}
+                          dangerouslySetInnerHTML={{ __html: sanitizedCrown }}
                         />
                       )}
                       <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/40 bg-white/20 text-sm font-bold text-white shadow-sm backdrop-blur-md">
@@ -851,16 +888,18 @@ export default function AccountClient() {
                     </div>
                   </button>
 
-                  <div
+                  <button
+                    type="button"
                     onClick={() => setMembershipOpen(true)}
-                    className="flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[20px] border border-white/80 bg-white/85 py-3 px-2 text-center shadow-xs backdrop-blur-md transition-all hover:border-brand-light/40 active:scale-95"
+                    aria-label={t('মেম্বারশিপ')}
+                    className="flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[20px] border border-white/80 bg-white/85 py-3 px-2 text-center shadow-xs backdrop-blur-md transition-all hover:border-brand-light/40 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
                   >
-                    <div className="h-6 w-6" dangerouslySetInnerHTML={{ __html: sanitizeSvgHtml(tierIconSVG(currentTier.key)) }} />
+                    <div className="h-6 w-6" dangerouslySetInnerHTML={{ __html: sanitizedTierIcon }} />
                     <div className="font-body text-[11px] font-extrabold text-brand-light truncate max-w-full">
                       {lang === 'en' ? currentTier.en : currentTier.bn}
                     </div>
                     <div className="font-body text-[9px] font-semibold text-muted">{t('মেম্বারশিপ')}</div>
-                  </div>
+                  </button>
                 </div>
 
                 {/* ৩. ভাষা পরিবর্তন উইজেট */}
@@ -1033,6 +1072,7 @@ export default function AccountClient() {
                               )}
                               <button
                                 onClick={() => handleRemoveStockNotif(item.key)}
+                                aria-label={t('সরান')}
                                 title={t('সরান')}
                                 className="flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-white hover:text-red-500 active:scale-95"
                               >
@@ -1109,7 +1149,12 @@ export default function AccountClient() {
           className="fixed inset-0 z-[1200] flex items-center justify-center bg-ink/55 p-4 backdrop-blur-[3px] animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setShowLogoutConfirm(false); }}
         >
-          <div className="relative w-full max-w-[360px] overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg/40 via-white to-white p-6 text-center shadow-sh3 ring-1 ring-white/80">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={lang === 'en' ? 'Confirm Logout' : 'লগআউট নিশ্চিতকরণ'}
+            className="relative w-full max-w-[360px] overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg/40 via-white to-white p-6 text-center shadow-sh3 ring-1 ring-white/80"
+          >
             <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-red-200/80 bg-red-50 shadow-xs">
               <IconLogoutWarning />
             </div>

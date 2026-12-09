@@ -22,8 +22,8 @@ function getInitials(name?: string): string {
   const clean = (name || '?').trim();
   const parts = clean.split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[1][0]).toUpperCase();
+  if (parts.length === 1) return Array.from(parts[0]).slice(0, 2).join('').toUpperCase();
+  return ((Array.from(parts[0])[0] || '') + (Array.from(parts[1])[0] || '')).toUpperCase();
 }
 
 function getColorClass(name?: string, isAdmin?: boolean): string {
@@ -59,12 +59,15 @@ export default function UserAvatar({
     return (
       <div
         title={name}
-        aria-label={name}
         className={`flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full shadow-sm ${sizeClasses} ${colorClass} ${className}`}
       >
         <img
           src={staticUrl('/vangcur-team-avatar.png')}
           alt="Vangcur Team"
+          width={44}
+          height={44}
+          loading="lazy"
+          decoding="async"
           className="h-full w-full object-cover"
         />
       </div>

@@ -17,21 +17,10 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { timingSafeEqual } from 'crypto';
 import { logWarn } from '@/lib/logger';
-import { purgeEdgeCache } from '@/lib/edgeCache';
+import { purgeEdgeCache, purgeEdgeCachePaths } from '@/lib/edgeCache';
 import { RESERVED_URL_PREFIXES } from '@/types/guides';
-
-// 🛡️ ফিক্স (audit P2-B11): === দিয়ে secret তুলনা করলে তাত্ত্বিকভাবে টাইমিং দিয়ে
-// অনুমান করার সুযোগ থাকে (early-exit string compare)। constant-time compare
-// ব্যবহার করা হচ্ছে; দৈর্ঘ্য না মিললেও নিরাপদে false রিটার্ন করে (crypto নিজে
-// দৈর্ঘ্য-ভিন্ন হলে exception ছোঁড়ে, তাই আগে length চেক)।
-function secretsMatch(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
-}
+import { secretsMatch } from '@/lib/webhookAuth';
 
 export async function POST(req: NextRequest) {
   const secret = req.headers.get('x-revalidate-secret');
@@ -49,17 +38,25 @@ export async function POST(req: NextRequest) {
 
   let path: string | undefined;
   try {
-    const body = (await req.json()) as { path?: string };
-    path = body.path;
+    const body = (await req.json()) as { path?: unknown } | null;
+    path = typeof body?.path === 'string' ? body.path : undefined;
   } catch {
     path = undefined;
   }
 
-  const firstSegment = path?.replace(/^\//, '').split('/')[0];
-  const looksSafe = Boolean(path) && path!.startsWith('/') && !(firstSegment && RESERVED_URL_PREFIXES.includes(firstSegment));
+  const cleanPath = typeof path === 'string' ? path.trim() : '';
+  const firstSegment = cleanPath.replace(/^\//, '').split('/')[0];
+  const looksSafe =
+    cleanPath.length > 1 &&
+    cleanPath.startsWith('/') &&
+    !cleanPath.startsWith('//') &&
+    !/[?#\s\\]/.test(cleanPath) &&
+    !cleanPath.includes('..') &&
+    Boolean(firstSegment) &&
+    !RESERVED_URL_PREFIXES.includes(firstSegment);
 
   if (looksSafe) {
-    revalidatePath(path!);
+    revalidatePath(cleanPath);
   } else {
     // নির্দিষ্ট/নিরাপদ path না থাকলে (delete, বা url_prefix বদলে অনেক পেজ প্রভাবিত
     // হলে) — পুরো root-level catch-all route-pattern রিভ্যালিডেট করা, যা সব
@@ -69,7 +66,9 @@ export async function POST(req: NextRequest) {
   }
 
   // ISR মোছার পরে এজ ক্যাশও মুছি, নইলে লাইভ সাইটে পুরনো গাইড HTML থেকে যেতে পারে।
-  const edgePurged = await purgeEdgeCache('revalidate-guide');
+  const edgePurged = looksSafe
+    ? (await purgeEdgeCachePaths('revalidate-guide', [cleanPath])) || (await purgeEdgeCache('revalidate-guide'))
+    : await purgeEdgeCache('revalidate-guide');
 
-  return NextResponse.json({ ok: true, revalidated: looksSafe ? path : 'all', edgePurged });
+  return NextResponse.json({ ok: true, revalidated: looksSafe ? cleanPath : 'all', edgePurged });
 }

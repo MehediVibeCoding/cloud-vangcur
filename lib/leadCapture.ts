@@ -47,16 +47,23 @@ export function sendLead({ leadId, name, phone, dist, addr, email, items }: Send
 
   try {
     const body = JSON.stringify(payload);
+    const sent = typeof navigator.sendBeacon === 'function'
+      ? navigator.sendBeacon('/api/lead', new Blob([body], { type: 'application/json' }))
+      : false;
     lastSentKey = key;
-    if (navigator.sendBeacon) {
-      navigator.sendBeacon('/api/lead', new Blob([body], { type: 'application/json' }));
-    } else {
+    if (!sent) {
       fetch('/api/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body,
         keepalive: true,
-      }).catch(() => {});
+      })
+        .then((res) => {
+          if (!res.ok && lastSentKey === key) lastSentKey = '';
+        })
+        .catch(() => {
+          if (lastSentKey === key) lastSentKey = '';
+        });
     }
   } catch {
     // best-effort only

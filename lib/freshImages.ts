@@ -12,7 +12,9 @@ import { useWishlistStore } from '@/lib/store/wishlistStore';
 import { logWarn } from '@/lib/logger';
 
 const TTL_MS = 5 * 60 * 1000;
-const cache = new Map<string, { url: string; ts: number }>();
+const ERROR_BACKOFF_MS = 30 * 1000;
+const QUERY_TIMEOUT_MS = 8000;
+const cache = new Map<string, { url: string; ts: number; deleted?: boolean }>();
 let inflight: Promise<void> | null = null;
 
 function firstHttpImage(raw: unknown): string {
@@ -31,7 +33,7 @@ function firstHttpImage(raw: unknown): string {
 
 async function fetchMissing(ids: string[]): Promise<void> {
   const now = Date.now();
-  const stale = ids.filter((id) => {
+  const stale = [...new Set(ids)].filter((id) => {
     const c = cache.get(id);
     return !c || now - c.ts > TTL_MS;
   });
@@ -39,26 +41,50 @@ async function fetchMissing(ids: string[]): Promise<void> {
 
   if (inflight) {
     await inflight;
-    return fetchMissing(ids.filter((id) => stale.includes(id)));
+    return fetchMissing(stale);
   }
 
+  const queriedIds = stale.slice(0, 50);
   inflight = (async () => {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
+    const timer = controller ? setTimeout(() => controller.abort(), QUERY_TIMEOUT_MS) : undefined;
+    const markBackoff = () => {
+      const retryTs = Date.now() - TTL_MS + ERROR_BACKOFF_MS;
+      for (const qId of queriedIds) {
+        const prev = cache.get(qId);
+        cache.set(qId, { url: prev?.url || '', ts: retryTs, deleted: false });
+      }
+    };
     try {
       const supabase = createClient();
-      const { data, error } = await supabase
+      const query = supabase
         .from('custom_products')
         .select('id,imgs')
-        .in('id', stale.slice(0, 50));
-      if (error || !data) return;
+        .in('id', queriedIds);
+      const { data, error } = await (controller ? query.abortSignal(controller.signal) : query);
+      if (error || !Array.isArray(data)) {
+        markBackoff();
+        return;
+      }
       const ts = Date.now();
+      const returnedIds = new Set<string>();
       (data as { id: number | string; imgs: unknown }[]).forEach((row) => {
+        const idStr = String(row.id);
+        returnedIds.add(idStr);
         const url = firstHttpImage(row.imgs);
         // ছবি না পেলে ক্যাশে '' রাখা হয় — যাতে বারবার একই প্রশ্ন না যায়
-        cache.set(String(row.id), { url, ts });
+        cache.set(idStr, { url, ts, deleted: false });
       });
+      for (const qId of queriedIds) {
+        if (!returnedIds.has(qId)) {
+          cache.set(qId, { url: '', ts, deleted: true });
+        }
+      }
     } catch (e) {
+      markBackoff();
       logWarn('[freshImages] fetch failed:', e);
     } finally {
+      if (timer !== undefined) clearTimeout(timer);
       inflight = null;
     }
   })();
@@ -69,6 +95,10 @@ function urlFor(id: number | string): string {
   return cache.get(String(id))?.url || '';
 }
 
+function isDeleted(id: number | string): boolean {
+  return cache.get(String(id))?.deleted === true;
+}
+
 /** কার্ট ড্রয়ার খোলার সময় কল করুন */
 export async function refreshCartImages(): Promise<void> {
   const ids = useCartStore.getState().cart.map((i) => String(i.id));
@@ -77,14 +107,20 @@ export async function refreshCartImages(): Promise<void> {
   // সর্বশেষ অবস্থা থেকে বানানো হয় — ফেচ চলার সময় পরিমাণ বদলালে সেটা হারায় না
   const current = useCartStore.getState().cart;
   let changed = false;
-  const next = current.map((i) => {
+  const next: typeof current = [];
+  for (const i of current) {
+    if (isDeleted(i.id)) {
+      changed = true;
+      continue;
+    }
     const url = urlFor(i.id);
     if (url && url !== i.emoji) {
       changed = true;
-      return { ...i, emoji: url };
+      next.push({ ...i, emoji: url });
+    } else {
+      next.push(i);
     }
-    return i;
-  });
+  }
   if (changed) useCartStore.getState().setCart(next);
 }
 
@@ -95,13 +131,19 @@ export async function refreshWishlistImages(): Promise<void> {
   await fetchMissing(ids);
   const current = useWishlistStore.getState().wishlist;
   let changed = false;
-  const next = current.map((i) => {
+  const next: typeof current = [];
+  for (const i of current) {
+    if (isDeleted(i.id)) {
+      changed = true;
+      continue;
+    }
     const url = urlFor(i.id);
     if (url && url !== i.emoji) {
       changed = true;
-      return { ...i, emoji: url };
+      next.push({ ...i, emoji: url });
+    } else {
+      next.push(i);
     }
-    return i;
-  });
+  }
   if (changed) useWishlistStore.getState().setWishlist(next);
 }

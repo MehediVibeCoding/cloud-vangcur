@@ -137,8 +137,8 @@ export default function PolicyModal({ open, onClose, onAgreeAndConfirm }: Policy
   useHistoryModal(open, onClose, 'policy-modal');
 
   useEffect(() => {
-    if (open) lockBody();
-    else unlockBody();
+    if (!open) return undefined;
+    lockBody();
     return () => unlockBody();
   }, [open]);
 

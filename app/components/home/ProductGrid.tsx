@@ -49,6 +49,7 @@ function ViewAllLabel({ children }: { children: React.ReactNode }) {
 
 interface ProductGridProps {
   initialProducts: Product[];
+  initialCategories?: Category[];
   initialCategory?: string;
   initialHasMore?: boolean;
   initialTotal?: number;
@@ -60,7 +61,7 @@ interface ProductGridProps {
 // filter/slice করত। এখন শুধু বর্তমান পেজের প্রোডাক্টগুলোই state-এ থাকে —
 // ক্যাটাগরি বদলালে বা স্ক্রল করলে সার্ভার থেকে নতুন পেজ আনা হয়
 // (fetchProductsPageAction)। প্রোডাক্ট কয়েকশো হয়ে গেলেও হোমপেজ হালকা থাকবে।
-export default function ProductGrid({ initialProducts, initialCategory, initialHasMore, initialTotal, categoryName }: ProductGridProps) {
+export default function ProductGrid({ initialProducts, initialCategories, initialCategory, initialHasMore, initialTotal, categoryName }: ProductGridProps) {
   const { t, lang } = useT();
   const startCat = initialCategory || 'all';
 
@@ -70,7 +71,9 @@ export default function ProductGrid({ initialProducts, initialCategory, initialH
   const [switching, setSwitching] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [activeCat, setActiveCat] = useState(startCat);
-  const [cats] = useState<Category[]>(DEFAULT_CATEGORIES);
+  const [cats] = useState<Category[]>(() =>
+    initialCategories && initialCategories.length ? initialCategories : DEFAULT_CATEGORIES
+  );
 
   const prevCatRef = useRef(startCat);
   const reqIdRef = useRef(0);
@@ -82,6 +85,20 @@ export default function ProductGrid({ initialProducts, initialCategory, initialH
   const catFetchInFlightRef = useRef(false);
   const pendingFocusRef = useRef<string | null>(null);
   const [focusTick, setFocusTick] = useState(0);
+  const focusTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => {
+    focusTimersRef.current.forEach(clearTimeout);
+    focusTimersRef.current = [];
+  }, []);
+
+  const pageCacheRef = useRef<Map<string, { products: Product[]; total: number; hasMore: boolean }>>(new Map());
+  useEffect(() => {
+    pageCacheRef.current.set(startCat, {
+      products: initialProducts,
+      total: initialTotal ?? initialProducts.length,
+      hasMore: !!initialHasMore,
+    });
+  }, [startCat, initialProducts, initialTotal, initialHasMore]);
 
   useEffect(() => { activeCatRef.current = activeCat; }, [activeCat]);
   useEffect(() => { hasMoreRef.current = hasMore; }, [hasMore]);
@@ -91,6 +108,18 @@ export default function ProductGrid({ initialProducts, initialCategory, initialH
   useEffect(() => {
     if (prevCatRef.current === activeCat) return;
     prevCatRef.current = activeCat;
+
+    const cached = pageCacheRef.current.get(activeCat);
+    if (cached) {
+      setItems(cached.products);
+      setTotal(cached.total);
+      setHasMore(cached.hasMore);
+      offsetRef.current = cached.products.length;
+      hasMoreRef.current = cached.hasMore;
+      batchIdxRef.current = 0;
+      setSwitching(false);
+      return;
+    }
 
     const myReqId = ++reqIdRef.current;
     batchIdxRef.current = 0;
@@ -102,6 +131,11 @@ export default function ProductGrid({ initialProducts, initialCategory, initialH
       .then((res) => {
         if (reqIdRef.current !== myReqId) return; // ইতিমধ্যে আরেকবার ক্যাটাগরি বদলেছে — পুরনো রেসপন্স উপেক্ষা
         catFetchInFlightRef.current = false;
+        pageCacheRef.current.set(activeCat, {
+          products: res.products,
+          total: res.total,
+          hasMore: res.hasMore,
+        });
         setItems(res.products);
         setTotal(res.total);
         setHasMore(res.hasMore);
@@ -190,8 +224,10 @@ export default function ProductGrid({ initialProducts, initialCategory, initialH
         window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
         const cls = ['ring-4', 'ring-brand-light/60'];
         el.classList.add(...cls);
-        setTimeout(() => el.classList.remove(...cls), 2200);
+        const tRemove = setTimeout(() => el.classList.remove(...cls), 2200);
+        focusTimersRef.current.push(tRemove);
       }, 120);
+      focusTimersRef.current.push(t);
       void t;
       return undefined;
     }
@@ -210,7 +246,7 @@ export default function ProductGrid({ initialProducts, initialCategory, initialH
     setActiveCat(catFromUrl);
     try {
       const cosmeticUrl = catFromUrl === 'all' ? '/' : `/category/${makeCatSlug(catFromUrl)}`;
-      window.history.replaceState({ vcStack: [], homeCurrent: true, vcCat: catFromUrl }, '', cosmeticUrl);
+      window.history.replaceState({ ...(window.history.state || {}), homeCurrent: true, vcCat: catFromUrl }, '', cosmeticUrl);
     } catch {
       // ignore
     }
@@ -220,7 +256,7 @@ export default function ProductGrid({ initialProducts, initialCategory, initialH
   const handleShowAll = () => {
     setActiveCat('all');
     window.dispatchEvent(new CustomEvent(CATEGORY_FILTER_EVENT, { detail: { catId: 'all' } }));
-    try { window.history.replaceState({ vcStack: [], homeCurrent: true }, '', '/'); } catch {
+    try { window.history.replaceState({ ...(window.history.state || {}), homeCurrent: true, vcCat: 'all' }, '', '/'); } catch {
       // ignore
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -262,7 +298,7 @@ export default function ProductGrid({ initialProducts, initialCategory, initialH
             <EmptyBoxIcon />
           </div>
           <p className="text-sm text-muted">{t('এই ক্যাটাগরিতে এখন কোনো পণ্য নেই')}</p>
-          <button onClick={handleShowAll} className={viewAllBtnClass}>
+          <button type="button" onClick={handleShowAll} className={viewAllBtnClass}>
             <ViewAllLabel>{t('সব পণ্য দেখুন')}</ViewAllLabel>
           </button>
         </div>
@@ -276,7 +312,7 @@ export default function ProductGrid({ initialProducts, initialCategory, initialH
               <p className="font-body text-[13.5px] font-medium text-muted">
                 {t('এই ক্যাটাগরিতে আর কোনো প্রোডাক্ট নেই')}
               </p>
-              <button onClick={handleShowAll} className={viewAllBtnClass}>
+              <button type="button" onClick={handleShowAll} className={viewAllBtnClass}>
                 <ViewAllLabel>{t('ওয়েবসাইটের সকল প্রোডাক্ট দেখুন')}</ViewAllLabel>
               </button>
             </div>

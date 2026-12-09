@@ -129,7 +129,7 @@ export default function Categories({ initialCategories }: CategoriesProps) {
   const handleSelect = (catId: string) => {
     try {
       const url = catId === 'all' ? '/' : `/?cat=${encodeURIComponent(catId)}`;
-      window.history.replaceState({ homeCurrent: true, vcCat: catId }, '', url);
+      window.history.replaceState({ ...(window.history.state || {}), homeCurrent: true, vcCat: catId }, '', url);
     } catch {
       // ignore
     }
@@ -165,6 +165,7 @@ export default function Categories({ initialCategories }: CategoriesProps) {
 
       <div className="relative px-8 sm:px-[38px] md:px-[44px]">
         <button
+          type="button"
           ref={prevBtnRef}
           className="absolute left-0 top-1/2 z-[5] flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border-2 border-border-base bg-white text-base font-bold leading-none text-brand-light shadow-sh1 transition-brand hover:border-brand-light hover:bg-brand-light hover:text-white md:h-9 md:w-9 md:text-xl"
           onClick={() => slide(-1, 'prev')}
@@ -202,6 +203,7 @@ export default function Categories({ initialCategories }: CategoriesProps) {
         </div>
 
         <button
+          type="button"
           ref={nextBtnRef}
           className="absolute right-0 top-1/2 z-[5] flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border-2 border-border-base bg-white text-base font-bold leading-none text-brand-light shadow-sh1 transition-brand hover:border-brand-light hover:bg-brand-light hover:text-white md:h-9 md:w-9 md:text-xl"
           onClick={() => slide(1, 'next')}
@@ -217,7 +219,7 @@ export default function Categories({ initialCategories }: CategoriesProps) {
             type="button"
             key={p}
             aria-label={`Go to category page ${p + 1}`}
-            className={`h-1.5 cursor-pointer rounded-full transition-all duration-300 ${
+            className={`relative h-1.5 cursor-pointer rounded-full transition-all duration-300 before:absolute before:-inset-2.5 before:content-[''] ${
               p === catPage ? 'w-5 bg-brand-light' : 'w-1.5 bg-border-base'
             }`}
             onClick={() => setCatPage(p)}

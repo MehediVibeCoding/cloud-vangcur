@@ -75,7 +75,7 @@ export default function ClientHome({
       <HeroSlider initialCards={initialHeroCards} />
       <TrustStrip />
       <Categories initialCategories={initialCategories} />
-      <ProductGrid initialProducts={initialProducts} initialCategory={initialCategory} initialHasMore={initialHasMore} initialTotal={initialTotal} />
+      <ProductGrid initialProducts={initialProducts} initialCategories={initialCategories} initialCategory={initialCategory} initialHasMore={initialHasMore} initialTotal={initialTotal} />
       <ProductNotice />
       {initialShowcase?.enabled && (
         <>

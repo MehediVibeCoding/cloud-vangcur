@@ -309,7 +309,7 @@ function SearchDropdown({
             onGoToCat={onGoToCat}
           />
         </div>
-      ) : searchResults.length === 0 ? (
+      ) : searchResults.length === 0 && catResults.length === 0 ? (
         <div className="flex flex-col items-center gap-2 px-3.5 py-5 text-center text-[13px] text-muted">
           <SearchIcon className="text-muted/60" />
           <span>
@@ -321,31 +321,35 @@ function SearchDropdown({
       ) : (
         <>
           <div className="sleek-scrollbar flex-1 overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-border-base px-3.5 pb-1.5 pt-2 text-[10.5px] font-bold uppercase tracking-[.5px] text-muted">
-              <span aria-live="polite">{lang === 'en' ? `${searchResults.length} products found` : `${searchResults.length}টি পণ্য পাওয়া গেছে`}</span>
-              <button type="button" className="cursor-pointer text-[11px] font-semibold uppercase text-brand-light hover:underline" onClick={onGoToSearch}>{t('সব দেখুন →')}</button>
-            </div>
-            <div className="px-3.5 pb-1 pt-1.5 text-[10.5px] font-bold uppercase tracking-[.7px] text-muted">{t('পণ্য')}</div>
-            {searchResults.map((p) => (
-              <Link prefetch={false}
-                key={p.id}
-                href={productHref(p)}
-                className="flex items-center gap-3 px-3.5 py-2.5 text-inherit no-underline transition-colors hover:bg-surface-muted"
-                onClick={onPick}
-              >
-                <SearchThumb imgVal={(p.imgs || [])[0]} />
-                <div className="min-w-0 flex-1">
-                  <div className="line-clamp-2 break-words text-[13px] font-semibold leading-[1.35]">{highlightMatch(p.name, searchQuery)}</div>
-                  <div className="mt-0.5 text-[11px] text-muted">
-                    {catName(p.cat)}{p.stock <= 0 && <> · <span className="text-brand-light">{t('স্টক শেষ')}</span></>}
-                  </div>
+            {searchResults.length > 0 && (
+              <>
+                <div className="flex items-center justify-between border-b border-border-base px-3.5 pb-1.5 pt-2 text-[10.5px] font-bold uppercase tracking-[.5px] text-muted">
+                  <span aria-live="polite">{lang === 'en' ? `${searchResults.length} products found` : `${searchResults.length}টি পণ্য পাওয়া গেছে`}</span>
+                  <button type="button" className="cursor-pointer text-[11px] font-semibold uppercase text-brand-light hover:underline" onClick={onGoToSearch}>{t('সব দেখুন →')}</button>
                 </div>
-                <div className="shrink-0 text-[13px] font-bold">৳{Number(p.price).toLocaleString('en-US')}</div>
-              </Link>
-            ))}
+                <div className="px-3.5 pb-1 pt-1.5 text-[10.5px] font-bold uppercase tracking-[.7px] text-muted">{t('পণ্য')}</div>
+                {searchResults.map((p) => (
+                  <Link prefetch={false}
+                    key={p.id}
+                    href={productHref(p)}
+                    className="flex items-center gap-3 px-3.5 py-2.5 text-inherit no-underline transition-colors hover:bg-surface-muted"
+                    onClick={onPick}
+                  >
+                    <SearchThumb imgVal={(p.imgs || [])[0]} />
+                    <div className="min-w-0 flex-1">
+                      <div className="line-clamp-2 break-words text-[13px] font-semibold leading-[1.35]">{highlightMatch(p.name, searchQuery)}</div>
+                      <div className="mt-0.5 text-[11px] text-muted">
+                        {catName(p.cat)}{p.stock <= 0 && <> · <span className="text-brand-light">{t('স্টক শেষ')}</span></>}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-[13px] font-bold">৳{Number(p.price).toLocaleString('en-US')}</div>
+                  </Link>
+                ))}
+              </>
+            )}
             {catResults.length > 0 && (
               <>
-                <div className="mx-3.5 my-1 h-px bg-border-base" />
+                {searchResults.length > 0 && <div className="mx-3.5 my-1 h-px bg-border-base" />}
                 <div className="px-3.5 pb-1 pt-2 text-[10.5px] font-bold uppercase tracking-[.7px] text-muted">{t('ক্যাটাগরি')}</div>
                 {catResults.map((c) => (
                   <button type="button" key={c.id} className="flex w-full cursor-pointer items-center gap-3 px-3.5 py-[9px] text-left transition-colors hover:bg-surface-muted" onClick={() => onGoToCat(c.id)}>
@@ -359,25 +363,27 @@ function SearchDropdown({
               </>
             )}
           </div>
-          <div className="shrink-0 border-t border-border-base px-3.5 py-2.5 text-center">
-            <button
-              className="flex w-full min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-lg bg-brand-light px-3 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-brand-light-hover"
-              onClick={onGoToSearch}
-            >
-              <span className="shrink-0"><SearchIcon /></span>
-              {lang === 'en' ? (
-                <span className="flex min-w-0 items-baseline whitespace-nowrap">
-                  <span className="shrink-0">See all results for&nbsp;</span>
-                  <span className="min-w-0 truncate">&quot;{searchQuery}&quot;</span>
-                </span>
-              ) : (
-                <span className="flex min-w-0 items-baseline whitespace-nowrap">
-                  <span className="min-w-0 truncate">&quot;{searchQuery}&quot;</span>
-                  <span className="shrink-0">&nbsp;এর সব ফলাফল দেখুন</span>
-                </span>
-              )}
-            </button>
-          </div>
+          {searchResults.length > 0 && (
+            <div className="shrink-0 border-t border-border-base px-3.5 py-2.5 text-center">
+              <button
+                className="flex w-full min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-lg bg-brand-light px-3 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-brand-light-hover"
+                onClick={onGoToSearch}
+              >
+                <span className="shrink-0"><SearchIcon /></span>
+                {lang === 'en' ? (
+                  <span className="flex min-w-0 items-baseline whitespace-nowrap">
+                    <span className="shrink-0">See all results for&nbsp;</span>
+                    <span className="min-w-0 truncate">&quot;{searchQuery}&quot;</span>
+                  </span>
+                ) : (
+                  <span className="flex min-w-0 items-baseline whitespace-nowrap">
+                    <span className="min-w-0 truncate">&quot;{searchQuery}&quot;</span>
+                    <span className="shrink-0">&nbsp;এর সব ফলাফল দেখুন</span>
+                  </span>
+                )}
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>
@@ -800,6 +806,15 @@ export default function Navbar({
     document.addEventListener('click', handleClickOutside, true);
     return () => document.removeEventListener('click', handleClickOutside, true);
   }, []);
+
+  useEffect(() => {
+    if (!showDropdown) return undefined;
+    const handleKeydown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowDropdown(false);
+    };
+    document.addEventListener('keydown', handleKeydown);
+    return () => document.removeEventListener('keydown', handleKeydown);
+  }, [showDropdown]);
 
   useEffect(() => {
     if (!showDropdown) return;

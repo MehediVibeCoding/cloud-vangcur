@@ -84,8 +84,8 @@ export default function CategoryLoading() {
                   <div className="h-2 w-1/3 rounded bg-white/40" />
                   <div className="mt-0.5 h-4 w-2/5 rounded bg-white/70 sm:h-5" />
                   <div className="mt-1 flex items-center gap-1 sm:mt-1.5">
-                    <div className="h-8 w-8 shrink-0 rounded-full bg-white/40 sm:h-9 sm:w-9 lg:h-10 lg:w-10" />
-                    <div className="h-8 flex-1 rounded-full bg-white/50 sm:h-9 lg:h-10" />
+                    <div className="h-8 w-8 shrink-0 rounded-full bg-white/40 sm:h-9 sm:w-9 lg:h-9" />
+                    <div className="h-8 flex-1 rounded-full bg-white/50 sm:h-9 lg:h-9" />
                   </div>
                 </div>
               </div>

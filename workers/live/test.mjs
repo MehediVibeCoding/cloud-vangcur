@@ -1,7 +1,7 @@
 // স্থানীয় যাচাই: `node workers/live/test.mjs` — Supabase নকল করে Worker-এর আচরণ মেলায়।
 // (cloudflare:workers মডিউল নকল করা হয়েছে; আসল রানটাইম নয়, শুধু যুক্তি যাচাই।)
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 const src = readFileSync(new URL('./src/index.js', import.meta.url), 'utf8').replace(
   "import { WorkerEntrypoint } from 'cloudflare:workers';",
@@ -9,7 +9,12 @@ const src = readFileSync(new URL('./src/index.js', import.meta.url), 'utf8').rep
 );
 const tmp = new URL('./.test-tmp.mjs', import.meta.url);
 writeFileSync(tmp, src);
-const mod = await import(tmp.href);
+let mod;
+try {
+  mod = await import(tmp.href);
+} finally {
+  rmSync(tmp, { force: true });
+}
 const Live = mod.default;
 
 let calls = 0;

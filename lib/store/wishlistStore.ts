@@ -10,10 +10,23 @@ export const WISHLIST_MAX = 40;
 const WISH_KEY = 'vc_wish';
 const WISH_CHANNEL = 'vc-wish-sync';
 
+function clampWishlist(raw: unknown): WishlistItem[] {
+  if (!Array.isArray(raw)) return [];
+  const out: WishlistItem[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as WishlistItem;
+    if (item.id === undefined || item.id === null || item.id === '') continue;
+    out.push(item);
+    if (out.length >= WISHLIST_MAX) break;
+  }
+  return out;
+}
+
 function loadWishlist(): WishlistItem[] {
   if (typeof window === 'undefined') return [];
   try {
-    return JSON.parse(localStorage.getItem(WISH_KEY) || '[]');
+    return clampWishlist(JSON.parse(localStorage.getItem(WISH_KEY) || '[]'));
   } catch {
     return [];
   }
@@ -56,8 +69,9 @@ export const useWishlistStore = create<WishlistState>((set, get) => ({
   },
 
   setWishlist: (wishlist) => {
-    persist(wishlist);
-    set({ wishlist });
+    const safe = clampWishlist(wishlist);
+    persist(safe);
+    set({ wishlist: safe });
   },
 
   isWishlisted: (id) => get().wishlist.some((x) => String(x.id) === String(id)),

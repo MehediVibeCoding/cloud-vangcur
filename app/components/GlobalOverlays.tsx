@@ -23,6 +23,7 @@ import ScrollMemory from './layout/ScrollMemory';
 import AuthEffects from './auth/AuthEffects';
 import { ConnectionPanel } from './checkout/OrderFallback';
 import { DEFAULT_WA_LINK } from '@/lib/floatButtonsData';
+import { lockBody, unlockBody } from '@/lib/bodyScrollLock';
 
 const CartSidebar = dynamic(() => import('./cart/CartSidebar'), { ssr: false });
 const WishlistDrawer = dynamic(() => import('./cart/WishlistDrawer'), { ssr: false });
@@ -219,6 +220,20 @@ export default function GlobalOverlays() {
     return () => { clearTimeout(spin); clearTimeout(giveUp); };
   }, [rareWaiting, rareFailReason]);
 
+  const rareErrorOpen = Boolean(rareWaiting && rareFailReason);
+  useEffect(() => {
+    if (!rareErrorOpen) return undefined;
+    lockBody();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setRareWaiting(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      unlockBody();
+    };
+  }, [rareErrorOpen]);
+
   useEffect(() => {
     useLanguageStore.getState().hydrateLanguage();
     useAuthStore.getState().hydrate();
@@ -317,7 +332,7 @@ export default function GlobalOverlays() {
       {/* 🌟 ইউনিভার্সাল ডায়নামিক টোস্ট রেন্ডারার */}
       <div
         aria-live="polite"
-        className={`pointer-events-none fixed bottom-7 left-1/2 z-[1300] flex -translate-x-1/2 items-center gap-2.5 rounded-full border px-4 py-2.5 shadow-sh2 backdrop-blur-md transition-all duration-300 ease-out max-w-[95vw] sm:max-w-xl ${
+        className={`pointer-events-none fixed bottom-7 left-1/2 z-[1300] flex -translate-x-1/2 items-center gap-2.5 rounded-full border px-4 py-2.5 shadow-sh2 backdrop-blur-md transition-[opacity,transform] duration-300 ease-out max-w-[95vw] sm:max-w-xl ${
           toast && toast.visible
             ? 'translate-y-0 opacity-100'
             : 'translate-y-4 opacity-0 pointer-events-none'
@@ -348,7 +363,12 @@ export default function GlobalOverlays() {
 
       {rareWaiting && rareFailReason && (
         <div className="fixed inset-0 z-[1250] flex items-center justify-center bg-ink/55 p-5 backdrop-blur-[3px]">
-          <div role="alertdialog" aria-modal="true" className="w-full max-w-[400px]">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-label={lang === 'en' ? 'The page could not load fully' : 'পেজটি পুরোপুরি লোড হয়নি'}
+            className="w-full max-w-[400px]"
+          >
             <ConnectionPanel
               lang={lang === 'en' ? 'en' : 'bn'}
               title={lang === 'en' ? 'The page could not load fully' : 'পেজটি পুরোপুরি লোড হয়নি'}

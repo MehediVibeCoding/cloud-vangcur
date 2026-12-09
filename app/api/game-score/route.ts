@@ -94,13 +94,28 @@ export async function GET(req: NextRequest) {
  * রুট শুধু মালিকানা যাচাই করে (অর্ডারের ক্ষেত্রে ফোন, অ্যাকাউন্টের ক্ষেত্রে লগইন সেশন)।
  */
 export async function POST(req: NextRequest) {
-  let body: {
+  const declaredLen = Number(req.headers.get('content-length'));
+  if (Number.isFinite(declaredLen) && declaredLen > 16384) {
+    return NextResponse.json({ ok: false, error: 'Payload too large' }, { status: 413 });
+  }
+  type ScoreBody = {
     action?: unknown; source?: unknown; game?: unknown; orderId?: unknown;
     phone?: unknown; score?: unknown; run?: unknown;
-  } = {};
+  };
+  let body: ScoreBody | null = null;
   try {
-    body = await req.json();
+    const raw = await req.text();
+    if (raw.length > 16384) {
+      return NextResponse.json({ ok: false, error: 'Payload too large' }, { status: 413 });
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      body = parsed as ScoreBody;
+    }
   } catch {
+    return NextResponse.json({ ok: false, error: 'Bad request' }, { status: 400 });
+  }
+  if (!body) {
     return NextResponse.json({ ok: false, error: 'Bad request' }, { status: 400 });
   }
 

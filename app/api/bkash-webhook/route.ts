@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { timingSafeEqual } from 'node:crypto';
 import { createServiceClient } from '@/lib/supabase/serviceClient';
 import { sendTelegramPaymentAutoConfirm } from '@/lib/telegram';
 import { logWarn, logError } from '@/lib/logger';
+import { secretsMatch } from '@/lib/webhookAuth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,26 +14,21 @@ const MAX_AMOUNT = Number(process.env.BKASH_MAX_AMOUNT) || 6000;
 const TRXID_WINDOW_MS = 10 * 60 * 60 * 1000;
 const LAST4_WINDOW_MS = 6 * 60 * 60 * 1000;
 
-// সিক্রেট শুধু এনভায়রনমেন্ট ভেরিয়েবল থেকে — কোডে কোনো ডিফল্ট রাখা হয়নি (রিপো পাবলিক)।
-function secretOk(provided: string | null): boolean {
-  const expected = process.env.BKASH_WEBHOOK_SECRET;
-  if (!expected || !provided) return false;
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 // INTENTIONAL: পেমেন্ট ম্যাচিংয়ের আসল সুরক্ষা DB-তে — `match_bkash_payment` ফাংশন (TrxID ইউনিক, শেষ-৪-ডিজিট
 // পথে একই last4-এর অন্য পেন্ডিং অর্ডার বা TrxID-সংঘর্ষ থাকলে স্বয়ংক্রিয় ম্যাচ হয় না, অ্যাডমিন দেখে)।
 // এই রুট শুধু সিক্রেট যাচাই করে inbox-এ লেখে ও ফাংশন ডাকে।
 export async function POST(req: NextRequest) {
-  if (!secretOk(req.headers.get('x-bkash-secret'))) {
+  if (!secretsMatch(req.headers.get('x-bkash-secret'), process.env.BKASH_WEBHOOK_SECRET)) {
     return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
   }
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    const parsed: unknown = await req.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return NextResponse.json({ ok: false, error: 'Bad request' }, { status: 400 });
+    }
+    body = parsed as Record<string, unknown>;
   } catch {
     return NextResponse.json({ ok: false, error: 'Bad request' }, { status: 400 });
   }
@@ -88,16 +83,18 @@ export async function POST(req: NextRequest) {
     const candidates: Record<string, unknown>[] = [];
 
     if (trxId) {
-      const { data } = await supabase
+      const { data, error: txnErr } = await supabase
         .from('orders').select(cols)
         .eq('status', 'pending').eq('payment_verified', false)
         .ilike('payment_txn', trxId).gte('created_at', sinceTrx);
+      if (txnErr) logWarn('[bkash-webhook] txn lookup error:', txnErr.message);
       if (data) candidates.push(...data);
     }
-    const { data: byLast4 } = await supabase
+    const { data: byLast4, error: last4Err } = await supabase
       .from('orders').select(cols)
       .eq('status', 'pending').eq('payment_verified', false)
       .eq('payment_last4', senderLast4).gte('created_at', sinceLast4);
+    if (last4Err) logWarn('[bkash-webhook] last4 lookup error:', last4Err.message);
     if (byLast4) candidates.push(...byLast4);
 
     const seen = new Set<string>();

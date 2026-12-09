@@ -7,6 +7,7 @@ import { logWarn } from '@/lib/logger';
 import { getDeviceId, fetchMyLikedIds } from '@/lib/deviceId';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
 import { lockBody, unlockBody, isModalOpen } from '@/lib/bodyScrollLock';
+import { withTimeout } from '@/lib/withTimeout';
 import { useT } from '@/lib/i18n/useT';
 import { prefersReducedMotion, makeHeartBurst, BurstHeart, type HeartParticle } from '@/lib/wishHeartBurst';
 
@@ -92,6 +93,18 @@ function markGalleryLiked(id: string) {
   }
 }
 
+// লাইক ব্যর্থ হলে রোলব্যাকের সাথে লোকাল চিহ্নও সরানো হয় — নইলে রিলোডে হার্ট ভুলে "লাইক করা" দেখাত ও আবার চেষ্টা আটকে যেত
+function unmarkGalleryLiked(id: string) {
+  if (typeof window === 'undefined') return;
+  try {
+    const liked = getLikedGalleryIds();
+    liked.delete(id);
+    localStorage.setItem(LIKED_GALLERY_KEY, JSON.stringify(Array.from(liked)));
+  } catch {
+    // ignore
+  }
+}
+
 function CameraPhotoIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -159,6 +172,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
   const lastTapRef = useRef(0);
 
   const reviewsRef = useRef<Review[]>([]);
+  const closeLightboxRef = useRef<() => void>(() => {});
   const timerRef = useRef<ReturnType<typeof setInterval> | ReturnType<typeof setTimeout> | null>(null);
   const pausedRef = useRef(false);
 
@@ -169,6 +183,14 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
   useEffect(() => {
     if (zoomImageUrl) {
       lockBody();
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') closeLightboxRef.current();
+      };
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('keydown', onKey);
+        unlockBody();
+      };
     } else {
       unlockBody();
     }
@@ -228,11 +250,13 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
 
     (async () => {
       try {
-        const { data, error } = await supabase
-          .from('customer_reviews')
-          .select('id,image_url,alt_text,like_count,created_at')
-          .order('created_at', { ascending: false })
-          .limit(30);
+        const { data, error } = await withTimeout(
+          supabase
+            .from('customer_reviews')
+            .select('id,image_url,alt_text,like_count,created_at')
+            .order('created_at', { ascending: false })
+            .limit(30),
+        );
 
         if (!cancelled && !error && data && data.length > 0) {
           // সার্ভারে এই ডিভাইসের আগের লাইকও মিলিয়ে নেওয়া (লোকাল স্টোরেজ মুছে গেলেও লাভ ফিরে আসবে)
@@ -351,6 +375,8 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
     resetAutoplay();
   };
 
+  useEffect(() => { closeLightboxRef.current = closeLightbox; });
+
   const handleCardClick = (idx: number, review: Review) => {
     if (dragRef.current.dragged) return;
     if (idx !== activeIdx) {
@@ -367,8 +393,10 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
 
   const handleHeart = (e: React.MouseEvent, review: Review) => {
     e.stopPropagation();
-    if (review.liked) return;
-    const newCount = (parseInt(String(review.like_count), 10) || 0) + 1;
+    if (review.liked || getLikedGalleryIds().has(String(review.id))) return;
+    const oldLiked = review.liked;
+    const oldCount = parseInt(String(review.like_count), 10) || 0;
+    const newCount = oldCount + 1;
 
     markGalleryLiked(String(review.id));
 
@@ -405,9 +433,27 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
             p_review_id: review.id,
             p_device_id: getDeviceId(),
           });
-          if (error) logWarn('Like update failed:', error);
+          if (error) {
+            logWarn('Like update failed:', error);
+            unmarkGalleryLiked(String(review.id));
+            setReviews((prev) => {
+              const rolled = prev.map((r) => (
+                r.id === review.id ? { ...r, liked: oldLiked, like_count: oldCount } : r
+              ));
+              setCachedReviews(rolled);
+              return rolled;
+            });
+          }
         } catch (err) {
           logWarn('Like update failed:', err);
+          unmarkGalleryLiked(String(review.id));
+          setReviews((prev) => {
+            const rolled = prev.map((r) => (
+              r.id === review.id ? { ...r, liked: oldLiked, like_count: oldCount } : r
+            ));
+            setCachedReviews(rolled);
+            return rolled;
+          });
         }
       })();
     }
@@ -623,6 +669,15 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
                 return (
                   <div
                     key={r.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${t('রিভিউ')} ${i + 1}`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleCardClick(i, r);
+                      }
+                    }}
                     className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[360px] w-[220px] min-[400px]:w-[235px] sm:h-[420px] sm:w-[270px] md:h-[460px] md:w-[295px] shrink-0 overflow-hidden rounded-[24px] transition-all duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] [-webkit-tap-highlight-color:transparent] ${
                       isActive
                         ? 'border border-white/90 shadow-sh1 ring-1 ring-white/80 cursor-zoom-in'
@@ -719,7 +774,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
             {reviews.map((r, i) => (
               <button
                 key={r.id}
-                className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                className={`relative h-1.5 rounded-full transition-all duration-300 cursor-pointer before:absolute before:-inset-2.5 before:content-[''] ${
                   i === activeIdx ? 'w-6 bg-brand-light' : 'w-1.5 bg-border-base'
                 }`}
                 onClick={() => goTo(i)}
@@ -733,6 +788,9 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
       {/* 🔍 Interactive Pinch-to-Zoom & Pan Fullscreen Lightbox */}
       {zoomImageUrl && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={zoomImageAlt || FALLBACK_REVIEW_ALT}
           className="fixed inset-0 z-[1300] flex flex-col items-center justify-center bg-black/95 p-2 sm:p-4 backdrop-blur-md animate-section-reveal select-none touch-none"
           onClick={(e) => {
             if (e.target === e.currentTarget && !isPanning) {

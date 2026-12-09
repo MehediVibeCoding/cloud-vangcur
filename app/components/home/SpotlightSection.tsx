@@ -71,6 +71,7 @@ function SpotlightRow({ s, reverse, first }: { s: ShowcaseSpotlight; reverse: bo
   useEffect(() => {
     if (slides.length < 2 || paused) return;
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (typeof window !== 'undefined' && !window.matchMedia('(min-width: 768px)').matches) return;
     const t = setInterval(() => setIdx((i) => (i + 1) % slides.length), SLIDE_MS);
     return () => clearInterval(t);
   }, [slides.length, paused]);

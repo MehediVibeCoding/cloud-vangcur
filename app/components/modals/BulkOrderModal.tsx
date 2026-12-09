@@ -105,7 +105,7 @@ export default function BulkOrderModal() {
       ? `Hello Vangcur Support! I would like to place a large/bulk order over 20,000 BDT:\n\n📦 Products:\n${itemsSummary}\n\n💰 Total Bill: ৳${totalBill.toLocaleString('en-US')}\n\nPlease assist me in processing this bulk order.`
       : `হ্যালো Vangcur সাপোর্ট! আমি ২০,০০০ টাকার বেশি মূল্যের একটি বাল্ক/লার্জ অর্ডার করতে চাই:\n\n📦 পণ্যসমূহ:\n${itemsSummary}\n\n💰 সর্বমোট বিল: ৳${totalBill.toLocaleString('en-US')}\n\nঅনুগ্রহ করে আমার অর্ডারটি সরাসরি কনফার্ম করতে সহযোগিতা করুন।`;
 
-    window.open(`${waLink}?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(`${waLink}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
   if (!open) return null;
@@ -118,14 +118,19 @@ export default function BulkOrderModal() {
       />
 
       <div className="fixed inset-0 z-[1305] flex items-center justify-center p-4">
-        <div className="relative flex max-h-[90vh] w-full max-w-[430px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 text-center shadow-sh3 transition-all duration-300 ease-brand animate-section-reveal">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-order-modal-title"
+          className="relative flex max-h-[90vh] w-full max-w-[430px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 text-center shadow-sh3 transition-all duration-300 ease-brand animate-section-reveal"
+        >
           
           <HeaderDecor />
           <motion.button
             onClick={close}
             whileTap={{ scale: 0.92 }}
             transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-            className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-brand hover:bg-white hover:text-ink focus-visible:outline-none"
+            className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-brand hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60"
             aria-label="Close"
           >
             ✕
@@ -135,7 +140,7 @@ export default function BulkOrderModal() {
             <BulkShieldIcon />
           </div>
 
-          <h3 className="relative z-10 font-body text-[17.5px] font-extrabold text-ink">
+          <h3 id="bulk-order-modal-title" className="relative z-10 font-body text-[17.5px] font-extrabold text-ink">
             {lang === 'en' ? 'Bulk & Large Order Notice' : 'বাল্ক ও লার্জ অর্ডার নোটিশ'}
           </h3>
 

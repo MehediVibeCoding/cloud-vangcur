@@ -102,7 +102,21 @@ const fieldErrClass = 'mt-1.5 flex items-center gap-1 font-body text-[11.5px] fo
 // 🗺️ কাস্টম জেলা ড্রপডাউন — নেটিভ <select>-এ Android/Chrome এ প্রথমবার ওপেন করলে
 // রেডিও-বাবলগুলো বাম পাশে ভুল জায়গায় ফ্ল্যাশ করে দেখানোর ব্রাউজার-নেটিভ বাগ এড়াতে
 // পুরোপুরি কাস্টম লিস্টবক্স ব্যবহার করা হচ্ছে, যাতে রেন্ডারিং সবসময় আমাদের কন্ট্রোলে থাকে।
+// Google OAuth থেকে অর্ডার কনফার্ম করতে ফিরে এলে সেভ করা pending আইটেম (না থাকলে null)।
+// আলাদা ফাংশনে রাখা হয়েছে যাতে CheckoutPage-এর ইফেক্ট ছোট থাকে (ESLint React-Compiler বিশ্লেষণ ক্র্যাশ এড়াতে)।
+function readOAuthPendingItems(): CartItem[] | null {
+  try {
+    if (localStorage.getItem('vc_post_login_action') !== 'confirmOrder') return null;
+    const pending = JSON.parse(localStorage.getItem('vc_pending_order_data') || 'null');
+    if (pending && Array.isArray(pending.items) && pending.items.length > 0) return pending.items as CartItem[];
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 function DistrictSelect({
+  id,
   value,
   onChange,
   options,
@@ -110,6 +124,7 @@ function DistrictSelect({
   placeholder,
   hasError,
 }: {
+  id?: string;
   value: string;
   onChange: (v: string) => void;
   options: readonly string[];
@@ -139,7 +154,10 @@ function DistrictSelect({
   return (
     <div ref={rootRef} className="relative">
       <button
+        id={id}
         type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={`${fieldInputClass(hasError)} flex items-center justify-between pr-9 text-left`}
       >
@@ -318,19 +336,24 @@ export default function CheckoutPage() {
   const { t, lang } = useT();
   const router = useRouter();
   const supabase = useRef(createClient()).current;
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const authHydrated = useAuthStore((s) => s.hydrated);
 
   const [step, setStep] = useState(1);
   const [stepDirection, setStepDirection] = useState(1);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isDirectQuickOrder, setIsDirectQuickOrder] = useState(false);
+  const [isResumedDraft, setIsResumedDraft] = useState(false);
   const [hasZeroAdvanceVoucher, setHasZeroAdvanceVoucher] = useState(false);
+  const draftLoadedRef = useRef(false);
 
   useEffect(() => {
-    // 🎖️ Legendary সদস্যের অব্যবহৃত "Zero Advance" ভাউচার আছে কিনা — একবারই
-    // চেক করা হয় (RLS নিজের সারি ছাড়া কিছু ফেরত দেয় না)। কোনো ভারী
-    // অর্ডার-গণনা এখানে হয় না, শুধু একটা সস্তা boolean ফ্ল্যাগ পড়া হয়।
-    const user = useAuthStore.getState().currentUser;
-    if (!user) return;
+    // 🎖️ Legendary সদস্যের অব্যবহৃত "Zero Advance" ভাউচার আছে কিনা —
+    // (RLS নিজের সারি ছাড়া কিছু ফেরত দেয় না)। হাইড্রেশন বা লগইনের পরও আপডেট থাকে।
+    if (!authHydrated || !currentUser?.id) {
+      setHasZeroAdvanceVoucher(false);
+      return;
+    }
     let cancelled = false;
     getLegendaryVoucherStatus(supabase).then((res) => {
       if (!cancelled && res.ok) setHasZeroAdvanceVoucher(!!res.isAvailable);
@@ -338,7 +361,7 @@ export default function CheckoutPage() {
     return () => {
       cancelled = true;
     };
-  }, [supabase]);
+  }, [authHydrated, currentUser?.id, supabase]);
 
   useEffect(() => {
     if (step === 3) {
@@ -551,6 +574,7 @@ export default function CheckoutPage() {
     }
 
     // ৫. পূর্বে পূরণ করা ড্রাফট অর্ডার চেক
+    let itemDraftLoaded = false;
     if (!hasItems) {
       try {
         const draft = getDraft();
@@ -559,15 +583,28 @@ export default function CheckoutPage() {
           loadedItems = draft.items;
           hasItems = true;
           setIsDirectQuickOrder(draft.items.length === 1);
+          setIsResumedDraft(true);
           if (draft.name) setName((prev) => prev || draft.name || '');
           if (draft.phone) setPhone((prev) => prev || draft.phone || '');
           if (draft.dist) setDist((prev) => prev || draft.dist || '');
           if (draft.addr) setAddr((prev) => prev || draft.addr || '');
           if (draft.email) setEmail((prev) => prev || draft.email || '');
           if (draft.ship) setSelectedShip((prev) => prev || draft.ship || '');
+          if (draft.name || draft.phone || draft.addr) itemDraftLoaded = true;
         }
       } catch {
         // ignore
+      }
+    }
+
+    // ৬. Google OAuth থেকে অর্ডার কনফার্ম করতে ফিরে এলে pending ডেটার আইটেম রাখা
+    if (!hasItems) {
+      const pendingItems = readOAuthPendingItems();
+      if (pendingItems) {
+        setCartItems(pendingItems);
+        loadedItems = pendingItems;
+        hasItems = true;
+        itemDraftLoaded = true;
       }
     }
 
@@ -593,7 +630,7 @@ export default function CheckoutPage() {
       );
     }
 
-    let draftLoaded = false;
+    let draftLoaded = itemDraftLoaded;
     try {
       const sessionDraft = JSON.parse(sessionStorage.getItem('vc_form_draft') || 'null');
       // 🛠️ ফিক্স: persistentDraft (localStorage, ২৪ ঘণ্টা পর্যন্ত পুরনো হতে পারে)
@@ -605,6 +642,7 @@ export default function CheckoutPage() {
       // সবসময় কাজ করবে — রিফ্রেশে টাইপ করা ডেটা হারাবে না।
       const isResumeFlow = new URLSearchParams(window.location.search).get('resume') === '1';
       const persistentDraft = isResumeFlow ? getDraft() : null;
+      if (isResumeFlow && persistentDraft) setIsResumedDraft(true);
       const activeDraft = sessionDraft || persistentDraft;
 
       if (activeDraft && (activeDraft.name || activeDraft.phone || activeDraft.addr)) {
@@ -621,53 +659,7 @@ export default function CheckoutPage() {
     } catch {
       draftLoaded = false;
     }
-
-    if (!draftLoaded) {
-      const user = useAuthStore.getState().currentUser;
-      if (user?.id) {
-        const userId = user.id; // TS closure-narrowing fix: capture as plain string before the nested async fn
-        if (user.name) setName(user.name);
-        if (user.email) setEmail(user.email);
-        if (user.phone) setPhone(user.phone);
-
-        (async () => {
-          try {
-            // 🆕 প্রথমে "Complete Your Profile"-এ সেভ করা তথ্য (এটাই ইউজারের
-            // সবচেয়ে সাম্প্রতিক/ইচ্ছাকৃতভাবে সেট করা ডিফল্ট ঠিকানা)
-            const profile = await fetchMyProfile(supabase, userId);
-            if (profile) {
-              if (profile.name) setName((prev) => prev || profile.name);
-              if (profile.phone) setPhone((prev) => prev || profile.phone);
-              if (profile.district) setDist((prev) => prev || profile.district);
-              if (profile.address) setAddr((prev) => prev || profile.address);
-              if (profile.email) setEmail((prev) => prev || profile.email);
-            }
-
-            // প্রোফাইলে ঠিকানা/জেলা সেট করা না থাকলে সর্বশেষ অর্ডার থেকে fallback
-            if (!profile?.address || !profile?.district) {
-              const { data: pastOrders } = await supabase
-                .from('orders')
-                .select('customer_name, customer_phone, customer_district, customer_address, customer_email, shipping')
-                .eq('user_id', userId)
-                .order('created_at', { ascending: false })
-                .limit(1);
-
-              if (pastOrders && pastOrders.length > 0) {
-                const last = pastOrders[0];
-                setName((prev) => prev || last.customer_name || user.name || '');
-                setPhone((prev) => prev || last.customer_phone || user.phone || '');
-                setDist((prev) => prev || last.customer_district || '');
-                setAddr((prev) => prev || last.customer_address || '');
-                setEmail((prev) => prev || last.customer_email || user.email || '');
-                if (last.shipping) setSelectedShip((prev) => prev || last.shipping);
-              }
-            }
-          } catch {
-            // ignore
-          }
-        })();
-      }
-    }
+    draftLoadedRef.current = draftLoaded;
 
     try {
       const savedStep = parseInt(sessionStorage.getItem('vc_checkout_step') || '1', 10);
@@ -701,6 +693,54 @@ export default function CheckoutPage() {
   }, [router, supabase, t]);
 
   useEffect(() => {
+    if (!authHydrated || !currentUser?.id || draftLoadedRef.current) return;
+    let cancelled = false;
+    const userId = currentUser.id;
+    if (currentUser.name) setName((prev) => prev || currentUser.name || '');
+    if (currentUser.email) setEmail((prev) => prev || currentUser.email || '');
+    if (currentUser.phone) setPhone((prev) => prev || currentUser.phone || '');
+
+    (async () => {
+      try {
+        const profile = await fetchMyProfile(supabase, userId);
+        if (cancelled) return;
+        if (profile) {
+          if (profile.name) setName((prev) => prev || profile.name);
+          if (profile.phone) setPhone((prev) => prev || profile.phone);
+          if (profile.district) setDist((prev) => prev || profile.district);
+          if (profile.address) setAddr((prev) => prev || profile.address);
+          if (profile.email) setEmail((prev) => prev || profile.email);
+        }
+
+        if (!profile?.address || !profile?.district) {
+          const { data: pastOrders } = await supabase
+            .from('orders')
+            .select('customer_name, customer_phone, customer_district, customer_address, customer_email, shipping')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+            .limit(1);
+
+          if (!cancelled && pastOrders && pastOrders.length > 0) {
+            const last = pastOrders[0];
+            setName((prev) => prev || last.customer_name || currentUser.name || '');
+            setPhone((prev) => prev || last.customer_phone || currentUser.phone || '');
+            setDist((prev) => prev || last.customer_district || '');
+            setAddr((prev) => prev || last.customer_address || '');
+            setEmail((prev) => prev || last.customer_email || currentUser.email || '');
+            if (last.shipping) setSelectedShip((prev) => prev || last.shipping);
+          }
+        }
+      } catch {
+        // ignore
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authHydrated, currentUser?.id, currentUser?.name, currentUser?.email, currentUser?.phone, supabase]);
+
+  useEffect(() => {
     (async () => {
       let action: string | null = null;
       try { action = localStorage.getItem('vc_post_login_action'); } catch { /* ignore */ }
@@ -727,6 +767,10 @@ export default function CheckoutPage() {
         // 🛡️ আগে গেস্ট-অর্ডার জোড়া লাগানোর কাজ সম্পূর্ণ শেষ করা হচ্ছে, তারপর লগইন-স্টেট সেট করা হচ্ছে
         await mergeGuestOrdersToUser(supabase, safeUser.phone || '', safeUser.id || '');
         useAuthStore.getState().setCurrentUser(safeUser);
+        try {
+          sessionStorage.setItem('vc_checkout_oauth_done', '1');
+          sessionStorage.removeItem('vc_auth_redirect');
+        } catch { /* ignore */ }
       }
       try { localStorage.removeItem('vc_post_login_action'); } catch { /* ignore */ }
 
@@ -737,6 +781,9 @@ export default function CheckoutPage() {
         pending = raw ? JSON.parse(raw) : null;
       } catch { /* ignore */ }
       if (pending) {
+        if (Array.isArray(pending.items) && pending.items.length > 0) {
+          setCartItems(pending.items as CartItem[]);
+        }
         if (pending.name) setName(pending.name as string);
         if (pending.phone) setPhone(pending.phone as string);
         if (pending.dist) setDist(pending.dist as string);
@@ -752,21 +799,30 @@ export default function CheckoutPage() {
     })();
   }, [supabase, t]);
 
-  useEffect(() => {
+  const leadIdRef = useRef<string | null>(null);
+  const orderDoneRef = useRef(false);
+  const lastLeadFiredTime = useRef<number>(0);
+  const latestDraftRef = useRef({ name, phone, dist, addr, email, txn, last4, cartItems, selectedShip });
+
+  const flushDraft = useCallback(() => {
+    if (orderDoneRef.current) return;
+    const d = latestDraftRef.current;
     try {
       sessionStorage.setItem(
         'vc_form_draft',
-        JSON.stringify({ name, phone, dist, addr, email, txn, l4: last4 }),
+        JSON.stringify({ name: d.name, phone: d.phone, dist: d.dist, addr: d.addr, email: d.email, txn: d.txn, l4: d.last4 }),
       );
     } catch {
       // ignore
     }
-    saveDraft({ name, phone, dist, addr, email, items: cartItems, ship: selectedShip });
-  }, [name, phone, dist, addr, email, txn, last4, cartItems, selectedShip]);
+    saveDraft({ name: d.name, phone: d.phone, dist: d.dist, addr: d.addr, email: d.email, items: d.cartItems, ship: d.selectedShip });
+  }, []);
 
-  const leadIdRef = useRef<string | null>(null);
-  const orderDoneRef = useRef(false);
-  const lastLeadFiredTime = useRef<number>(0);
+  useEffect(() => {
+    latestDraftRef.current = { name, phone, dist, addr, email, txn, last4, cartItems, selectedShip };
+    const timer = setTimeout(flushDraft, 350);
+    return () => clearTimeout(timer);
+  }, [name, phone, dist, addr, email, txn, last4, cartItems, selectedShip, flushDraft]);
   // 🛡️ ফিক্স: ধাপ ১ সম্পূর্ণ/যাচাই হয়ে ধাপ ২-এ পৌঁছানোর আগে এই ফ্ল্যাগ false-ই থাকে।
   // তাই ট্যাব মিনিমাইজ/বন্ধ করার সময়কার ব্যাকআপ-ট্রিগার (নিচের pagehide/visibilitychange)
   // শুধু ফোন নম্বরের দৈর্ঘ্য দেখে অসম্পূর্ণ (ধাপ ১-এই আটকে থাকা) তথ্য গুগল শিটে পাঠাবে না —
@@ -802,15 +858,22 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') fireLeadSafe();
+      if (document.visibilityState === 'hidden') {
+        flushDraft();
+        fireLeadSafe();
+      }
+    };
+    const onPageHide = () => {
+      flushDraft();
+      fireLeadSafe();
     };
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('pagehide', fireLeadSafe);
+    window.addEventListener('pagehide', onPageHide);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('pagehide', fireLeadSafe);
+      window.removeEventListener('pagehide', onPageHide);
     };
-  }, [fireLeadSafe]);
+  }, [fireLeadSafe, flushDraft]);
 
   // 📮 ড্রাফট রিকভারি: আগে শুধু (ক) ধাপ ২-এ পৌঁছানোর মুহূর্তে এবং (খ) ট্যাব লুকালে/বন্ধ হলে পাঠানো হতো।
   // তাই ধাপ ২/৩-এ এসে অ্যাপের ভেতরেই "ব্যাক" করে বেরিয়ে গেলে (ট্যাব লুকায় না) শেষ তথ্য যেত না।
@@ -823,9 +886,10 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     return () => {
+      flushDraft();
       fireLeadLatestRef.current();
     };
-  }, []);
+  }, [flushDraft]);
 
   useEffect(() => {
     if (!reachedStep2Ref.current) return;
@@ -991,18 +1055,26 @@ export default function CheckoutPage() {
     const isMod = await withTimeout(checkIsPrivilegedClient(supabase, user?.id), 4000, false);
 
     // সার্ভিস বন্ধ থাকলে কুপন যাচাই আটকে রাখবে না — ধাপ ২-এ WhatsApp-অর্ডার দেখানো হবে
-    let verifyCoupon = isDirectQuickOrder && !!couponInput.trim() && !appliedCoupon;
+    let verifyCoupon = (isDirectQuickOrder || isResumedDraft) && !!couponInput.trim() && !appliedCoupon;
     if (verifyCoupon) {
       setStep1BtnStatus('verifying');
       verifyCoupon = await checkOrderServiceUp(supabase);
       if (!verifyCoupon) setStep1BtnStatus('idle');
     }
 
+    let effectiveTotal = total;
     if (verifyCoupon) {
       const success = await handleApplyCoupon(undefined, couponInput);
       if (!success) {
         setStep1BtnStatus('idle');
         return;
+      }
+
+      const freshCoupon = getAppliedCoupon();
+      if (freshCoupon) {
+        const { discountAmount: freshDisc } = recalculateDiscount(freshCoupon, sub);
+        const freshShip = freshCoupon.freeShipping ? 0 : rawSc;
+        effectiveTotal = Math.max(0, Math.max(0, sub - freshDisc) + freshShip);
       }
 
       await new Promise((r) => setTimeout(r, 900));
@@ -1011,9 +1083,9 @@ export default function CheckoutPage() {
       setStep1BtnStatus('idle');
     }
 
-    if (!isMod && total > MAX_ONLINE_ORDER_TOTAL) {
+    if (!isMod && effectiveTotal > MAX_ONLINE_ORDER_TOTAL) {
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent(OPEN_BULK_ORDER_EVENT, { detail: { total } }));
+        window.dispatchEvent(new CustomEvent(OPEN_BULK_ORDER_EVENT, { detail: { total: effectiveTotal } }));
       }
       return;
     }
@@ -1070,8 +1142,9 @@ export default function CheckoutPage() {
       }
       setTxn(txnUpper);
     }
-    if (l4 && l4.length !== 4) {
+    if (!txnUpper && l4 && l4.length !== 4) {
       setErrors((e) => ({ ...e, eL4: t('Transaction ID অথবা শেষ ৪ ডিজিট দিন') }));
+      scrollToFirstError({ eL4: 'x' }, ['eL4']);
       return;
     }
     setErrors((e) => ({ ...e, eTxn: undefined, eL4: undefined }));
@@ -1426,7 +1499,7 @@ export default function CheckoutPage() {
         {/* 💻 শুধু ল্যাপটপ: ফিক্সড প্রিমিয়াম ব্যাকগ্রাউন্ড — স্ক্রলে নড়ে না */}
         <DesktopBackdrop />
 
-        <div className="relative z-10 mx-auto min-h-dvh w-full max-w-[580px] overflow-hidden bg-gradient-to-b from-white/95 via-[#F3F8FE]/95 to-white shadow-sh3 sm:min-h-0 sm:rounded-[28px] sm:ring-1 sm:ring-white/80 lg:min-h-0 lg:rounded-[28px] lg:shadow-[0_30px_70px_-24px_rgba(0,88,199,0.32)] dark:lg:shadow-[0_30px_70px_-24px_rgba(0,0,0,0.6)] lg:ring-1 lg:ring-white/80">
+        <main className="relative z-10 mx-auto min-h-dvh w-full max-w-[580px] overflow-hidden bg-gradient-to-b from-white/95 via-[#F3F8FE]/95 to-white shadow-sh3 sm:min-h-0 sm:rounded-[28px] sm:ring-1 sm:ring-white/80 lg:min-h-0 lg:rounded-[28px] lg:shadow-[0_30px_70px_-24px_rgba(0,88,199,0.32)] dark:lg:shadow-[0_30px_70px_-24px_rgba(0,0,0,0.6)] lg:ring-1 lg:ring-white/80">
 
           <div className="rounded-b-[22px] rounded-t-none bg-gradient-to-br from-[#85C2FA] to-brand-light px-5 pb-3.5 pt-3.5 shadow-xs">
             <div className="flex items-center justify-between gap-3">
@@ -1434,9 +1507,9 @@ export default function CheckoutPage() {
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-brand-light shadow-xs">
                   <IconLock />
                 </span>
-                <h2 className="font-body text-[15.5px] font-extrabold text-white">
+                <h1 className="font-body text-[15.5px] font-extrabold text-white">
                   {step === 1 ? t('নিরাপদ চেকআউট') : step === 2 ? t('নিরাপদ পেমেন্ট') : t('নিরাপদ নিশ্চিতকরণ')}
-                </h2>
+                </h1>
               </div>
               {step === 1 ? (
                 <motion.button
@@ -1479,7 +1552,7 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {step === 1 && isDirectQuickOrder && cartItems.length === 1 && (
+          {step === 1 && ((isDirectQuickOrder && cartItems.length === 1) || isResumedDraft) && (
             <div className="mx-6 mb-2 mt-3 rounded-[18px] border border-brand-light/35 bg-white/90 p-4 shadow-xs backdrop-blur-md">
               <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-1.5 font-body text-[11.5px] font-bold uppercase tracking-wide text-brand-light">
@@ -1648,10 +1721,11 @@ export default function CheckoutPage() {
                 }}
               />
               <div className="mb-3.5" id="vc-f-eN">
-                <label className={fieldLabelClass}>{t('পূর্ণ নাম')}</label>
+                <label htmlFor="vc-in-name" className={fieldLabelClass}>{t('পূর্ণ নাম')}</label>
                 <div className="relative">
                   <span className={fieldIconClass}><IconUser /></span>
                   <input
+                    id="vc-in-name"
                     className={fieldInputClass(!!errors.eN)}
                     name="name"
                     autoComplete="name"
@@ -1665,10 +1739,11 @@ export default function CheckoutPage() {
               </div>
 
               <div className="mb-3.5" id="vc-f-eP">
-                <label className={fieldLabelClass}>{t('ফোন নম্বর')} <span className={optionalTagClass}>{t('(বাংলাদেশি নম্বর)')}</span></label>
+                <label htmlFor="vc-in-phone" className={fieldLabelClass}>{t('ফোন নম্বর')} <span className={optionalTagClass}>{t('(বাংলাদেশি নম্বর)')}</span></label>
                 <div className="relative">
                   <span className={fieldIconClass}><IconPhone /></span>
                   <input
+                    id="vc-in-phone"
                     className={fieldInputClass(!!errors.eP)}
                     name="phone"
                     autoComplete="tel-national"
@@ -1683,10 +1758,11 @@ export default function CheckoutPage() {
               </div>
 
               <div className="mb-3.5" id="vc-f-eD">
-                <label className={fieldLabelClass}>{t('জেলা')}</label>
+                <label htmlFor="vc-in-dist" className={fieldLabelClass}>{t('জেলা')}</label>
                 <div className="relative">
                   <span className={fieldIconClass}><IconPin /></span>
                   <DistrictSelect
+                    id="vc-in-dist"
                     value={dist}
                     onChange={setDist}
                     options={DISTRICTS}
@@ -1699,10 +1775,11 @@ export default function CheckoutPage() {
               </div>
 
               <div className="mb-3.5" id="vc-f-eA">
-                <label className={fieldLabelClass}>{t('সম্পূর্ণ ডেলিভারি ঠিকানা')}</label>
+                <label htmlFor="vc-in-addr" className={fieldLabelClass}>{t('সম্পূর্ণ ডেলিভারি ঠিকানা')}</label>
                 <div className="relative">
                   <span className={`${fieldIconClass} top-4 translate-y-0`}><IconHome /></span>
                   <textarea
+                    id="vc-in-addr"
                     className={fieldInputClass(!!errors.eA)}
                     name="address"
                     autoComplete="street-address"
@@ -1717,10 +1794,11 @@ export default function CheckoutPage() {
               </div>
 
               <div className="mb-3.5" id="vc-f-eEmail">
-                <label className={fieldLabelClass}>{t('ইমেইল')} <span className={optionalTagClass}>{t('(ঐচ্ছিক — ইনভয়েস পাঠানো হবে)')}</span></label>
+                <label htmlFor="vc-in-email" className={fieldLabelClass}>{t('ইমেইল')} <span className={optionalTagClass}>{t('(ঐচ্ছিক — ইনভয়েস পাঠানো হবে)')}</span></label>
                 <div className="relative">
                   <span className={fieldIconClass}><IconMail /></span>
                   <input
+                    id="vc-in-email"
                     className={fieldInputClass(!!errors.eEmail)}
                     type="email"
                     name="email"
@@ -1737,13 +1815,19 @@ export default function CheckoutPage() {
 
               {shipOptions.length > 0 && (
                 <div className="mb-4" id="vc-f-eShip">
-                  <label className={fieldLabelClass}>{t('শিপিং')}</label>
-                  <div className="flex flex-col gap-2.5">
+                  <span className={fieldLabelClass}>{t('শিপিং')}</span>
+                  <div className="flex flex-col gap-2.5" role="radiogroup" aria-label={t('শিপিং')}>
                     {shipOptions.map((opt) => (
-                      <label
+                      <div
+                        role="radio"
+                        aria-checked={selectedShip === opt.key}
+                        tabIndex={0}
                         key={opt.key}
                         className={`flex cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] px-3.5 py-3 transition-brand duration-brand ${selectedShip === opt.key ? 'border-brand-light bg-brand-bg/25 ring-1 ring-brand-light/30' : 'border-border-base bg-white/70 hover:bg-white'}`}
                         onClick={() => selectShip(opt.key)}
+                        onKeyDown={(e) => {
+                          if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); selectShip(opt.key); }
+                        }}
                       >
                         <div className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition-all ${selectedShip === opt.key ? 'border-brand-light bg-brand-light' : 'border-border-base bg-white'}`}>
                           {selectedShip === opt.key && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
@@ -1772,7 +1856,7 @@ export default function CheckoutPage() {
                             ৳{shipPrice(opt.key, shipCfg)}
                           </div>
                         )}
-                      </label>
+                      </div>
                     ))}
                   </div>
                   {errors.eShip && <div className={fieldErrClass}><IconWarning />{errors.eShip}</div>}
@@ -1947,7 +2031,7 @@ export default function CheckoutPage() {
                   <div className="flex items-center justify-between gap-2 min-[400px]:gap-3">
                     <div className="flex items-center gap-2.5 min-[400px]:gap-3 min-w-0">
                       <div className="flex h-11 w-11 min-[400px]:h-[52px] min-[400px]:w-[52px] shrink-0 items-center justify-center rounded-full border border-white/80 bg-white/80 p-1 shadow-xs">
-                        <img src="https://img.vangcur.com/hero-cards/bkash-logo.webp" alt="bKash" className="h-7 w-7 min-[400px]:h-9 min-[400px]:w-9 shrink-0 object-contain" />
+                        <img src="https://img.vangcur.com/hero-cards/bkash-logo.webp" alt="bKash" width={36} height={36} className="h-7 w-7 min-[400px]:h-9 min-[400px]:w-9 shrink-0 object-contain" />
                       </div>
                       <div className="min-w-0">
                         <div className="mb-0.5 font-body text-[9.5px] min-[400px]:text-[10px] font-bold uppercase tracking-wide text-muted truncate">bKash Send Money</div>
@@ -1977,7 +2061,7 @@ export default function CheckoutPage() {
 
                   <div className={`overflow-hidden transition-[max-height,opacity] duration-[400ms] ${qrOpen ? 'mt-2 max-h-[400px] opacity-100' : 'max-h-0 opacity-0'}`}>
                     <div className="flex items-start gap-3.5 rounded-[14px] border border-white/80 bg-white/90 p-3.5">
-                      <img src="https://img.vangcur.com/hero-cards/BanglaQr.jpg.jpeg" alt="bKash QR" loading="lazy" decoding="async" className="h-[130px] w-[130px] shrink-0 rounded-xl border border-border-base object-cover shadow-xs" />
+                      <img src="https://img.vangcur.com/hero-cards/BanglaQr.jpg.jpeg" alt="bKash QR" width={130} height={130} loading="lazy" decoding="async" className="h-[130px] w-[130px] shrink-0 rounded-xl border border-border-base object-cover shadow-xs" />
                       <div className="pt-0.5">
                         <div className="mb-1.5 font-body text-[12.5px] font-bold text-brand-light">{t('বিকাশ অ্যাপ দিয়ে স্ক্যান করুন')}</div>
                         <div className="font-body text-[11.5px] leading-[1.85] text-ink/80">
@@ -2003,10 +2087,11 @@ export default function CheckoutPage() {
               </div>
 
               <div className="mb-3.5" id="vc-f-eTxn">
-                <label className={fieldLabelClass}>{t('ট্রানজেকশন আইডি')} <span className={optionalTagClass}>(10 ক্যারেক্টার, যেমন: 8N5O2A3BDE)</span></label>
+                <label htmlFor="vc-in-txn" className={fieldLabelClass}>{t('ট্রানজেকশন আইডি')} <span className={optionalTagClass}>(10 ক্যারেক্টার, যেমন: 8N5O2A3BDE)</span></label>
                 <div className="relative">
                   <span className={fieldIconClass}><IconDoc /></span>
                   <input
+                    id="vc-in-txn"
                     className={fieldInputClass(!!errors.eTxn)}
                     value={txn}
                     maxLength={10}
@@ -2014,7 +2099,7 @@ export default function CheckoutPage() {
                     autoCapitalize="characters"
                     autoCorrect="off"
                     spellCheck={false}
-                    onChange={(e) => { setTxn(e.target.value.toUpperCase()); if (errors.eTxn) setErrors((err) => ({ ...err, eTxn: undefined })); }}
+                    onChange={(e) => { setTxn(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)); if (errors.eTxn) setErrors((err) => ({ ...err, eTxn: undefined })); }}
                     placeholder="bKash Transaction ID"
                   />
                 </div>
@@ -2023,11 +2108,12 @@ export default function CheckoutPage() {
 
               <div className="my-3.5 flex items-center gap-3 font-body text-[11px] font-bold tracking-wide text-muted before:h-[1.5px] before:flex-1 before:bg-border-base after:h-[1.5px] after:flex-1 after:bg-border-base">{t('অথবা')}</div>
 
-              <div className="mb-4">
-                <label className={fieldLabelClass}>{t('Send Money করা bKash নম্বরের শেষ ৪ ডিজিট')}</label>
+              <div className="mb-4" id="vc-f-eL4">
+                <label htmlFor="vc-in-l4" className={fieldLabelClass}>{t('Send Money করা bKash নম্বরের শেষ ৪ ডিজিট')}</label>
                 <div className="relative">
                   <span className={fieldIconClass}><IconPhone /></span>
                   <input
+                    id="vc-in-l4"
                     className={fieldInputClass(!!errors.eL4)}
                     value={last4}
                     maxLength={4}
@@ -2155,8 +2241,14 @@ export default function CheckoutPage() {
               </div>
 
               <div
-                className={`flex cursor-pointer items-start gap-2.5 rounded-[14px] border bg-surface-muted/70 px-3.5 py-3 transition-brand duration-brand ${shake ? 'animate-[shake_.4s]' : ''} ${termsError ? 'border-red-500 bg-red-50/50' : 'border-border-base hover:bg-surface-muted'}`}
+                role="checkbox"
+                aria-checked={termsChecked}
+                tabIndex={0}
+                className={`flex cursor-pointer items-start gap-2.5 rounded-[14px] border bg-surface-muted/70 px-3.5 py-3 transition-brand duration-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50 ${shake ? 'animate-[shake_.4s]' : ''} ${termsError ? 'border-red-500 bg-red-50/50' : 'border-border-base hover:bg-surface-muted'}`}
                 onClick={toggleTerms}
+                onKeyDown={(e) => {
+                  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTerms(); }
+                }}
               >
                 <div className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border-2 transition-brand duration-brand ${termsChecked ? 'border-brand-light bg-brand-light text-white' : 'border-border-base bg-white'}`}>
                   {termsChecked && <IconCheck />}
@@ -2166,7 +2258,10 @@ export default function CheckoutPage() {
                     <>
                       I have read and agree to Vangcur&apos;s{' '}
                       <span
+                        role="button"
+                        tabIndex={0}
                         onClick={(e) => { e.stopPropagation(); setPolicyModalOpen(true); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setPolicyModalOpen(true); } }}
                         className="cursor-pointer font-bold text-brand-light underline hover:text-brand-light-hover"
                       >
                         Terms &amp; Conditions
@@ -2176,7 +2271,10 @@ export default function CheckoutPage() {
                     <>
                       আমি ভাঙচুরের সকল{' '}
                       <span
+                        role="button"
+                        tabIndex={0}
                         onClick={(e) => { e.stopPropagation(); setPolicyModalOpen(true); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setPolicyModalOpen(true); } }}
                         className="cursor-pointer font-bold text-brand-light underline hover:text-brand-light-hover"
                       >
                         নীতিমালা ও শর্তাবলী
@@ -2234,7 +2332,7 @@ export default function CheckoutPage() {
             </motion.div>
           )}
           </AnimatePresence>
-        </div>
+        </main>
       </div>
 
       {orderRescued && (

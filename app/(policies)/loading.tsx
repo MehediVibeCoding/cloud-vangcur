@@ -4,7 +4,7 @@ export default function PolicyLoading() {
       {/* ================= Policy Header Skeleton ================= */}
       <div className="relative mb-6 overflow-hidden rounded-[24px] border border-white/80 bg-gradient-to-b from-brand-bg/40 via-[#DCEBFD]/50 to-white/90 p-5 sm:p-7 shadow-sh2 backdrop-blur-md">
         <div className="mb-4 flex items-center justify-between border-b border-ink/10 pb-3.5">
-          <div className="h-7 w-20 animate-pulse rounded-full bg-white/80" />
+          <div className="h-[36px] w-[104px] animate-pulse rounded-full bg-white/80" />
           <div className="h-3 w-28 animate-pulse rounded bg-surface-muted" />
         </div>
         <div className="flex items-center gap-3.5">

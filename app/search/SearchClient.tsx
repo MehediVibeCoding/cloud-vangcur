@@ -127,7 +127,7 @@ function SearchHeader({ query, onApply, filterSlot }: { query: string; onApply: 
               enterKeyHint="search"
               maxLength={MAX_SEARCH_LEN}
               value={value}
-              placeholder={t('পুনরায় সার্চ করুন...')}
+              placeholder={query ? t('পুনরায় সার্চ করুন...') : (lang === 'en' ? 'Search products...' : 'পণ্য খুঁজুন...')}
               onChange={(e) => handleChange(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
@@ -322,27 +322,65 @@ function ResultsList({ results, total, initialPage }: { results: Product[]; tota
 
   useEffect(() => {
     let cancelled = false;
-    // ৩০ সেকেন্ড থেকে ৩ মিনিট: প্রোডাক্ট পেজের (ProductDetailClient) সাথে মিলিয়ে। ভিজিটর
-    // বাড়লে প্রতি ৩০ সেকেন্ডে ৬০ আইডির কোয়েরি সরাসরি Supabase-এ গিয়ে Free কোটা শেষ করত।
-    // ট্যাবে ফিরলে সাথে সাথে একবার রিফ্রেশ হয় (নিচের visibilitychange), তাই দেরিতে ভুল দেখায় না।
-    const POLL_MS = 180000;
-    const MAX_POLL_IDS = 60;
+    const POLL_MS = 600000;
+    const VISIBILITY_COOLDOWN_MS = 120000;
+    let lastTickAt = Date.now();
 
     const tick = async () => {
       if (typeof document !== 'undefined' && document.hidden) return;
-      const ids = visibleIdsRef.current.slice(0, MAX_POLL_IDS);
+      lastTickAt = Date.now();
+      const ids = visibleIdsRef.current.slice(0, 60);
       if (!ids.length) return;
-      const rows = await fetchProductsByIds(supabase, ids);
-      if (cancelled || !rows.length) return;
-      setFresh((prev) => {
-        const next = new Map(prev);
-        for (const r of rows) next.set(String(r.id), r);
-        return next;
-      });
+
+      try {
+        const ctl = new AbortController();
+        const timeout = setTimeout(() => ctl.abort(), 6000);
+        const res = await fetch('/api/live-products', { signal: ctl.signal });
+        clearTimeout(timeout);
+        if (res.ok) {
+          const json = (await res.json()) as {
+            items?: { id: number | string; price: number; old: number; stock: number; badge: string }[];
+          };
+          if (cancelled) return;
+          if (Array.isArray(json.items) && json.items.length > 0) {
+            const liveMap = new Map(json.items.map((i) => [String(i.id), i]));
+            setFresh((prev) => {
+              const next = new Map(prev);
+              for (const id of ids) {
+                const live = liveMap.get(String(id));
+                if (live) {
+                  const existing = next.get(String(id));
+                  next.set(String(id), existing ? { ...existing, ...live } : ({ ...live } as Product));
+                }
+              }
+              return next;
+            });
+            return;
+          }
+        }
+      } catch {
+        // Fallback to fetchProductsByIds if live endpoint fails
+      }
+
+      try {
+        const rows = await fetchProductsByIds(supabase, ids);
+        if (cancelled || !rows.length) return;
+        setFresh((prev) => {
+          const next = new Map(prev);
+          for (const r of rows) next.set(String(r.id), r);
+          return next;
+        });
+      } catch {
+        // ignore
+      }
     };
 
     const timer = setInterval(tick, POLL_MS);
-    const onVisible = () => { if (!document.hidden) tick(); };
+    const onVisible = () => {
+      if (typeof document !== 'undefined' && !document.hidden && Date.now() - lastTickAt >= VISIBILITY_COOLDOWN_MS) {
+        void tick();
+      }
+    };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
@@ -422,20 +460,47 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
   const truncated = initialTotal > initialResults.length;
   const needIndex = query !== initialQuery || truncated;
   const [index, setIndex] = useState<Product[] | null>(null);
+  const [indexError, setIndexError] = useState(false);
   const fetchingRef = useRef(false);
+
+  const loadSearchIndex = useCallback(() => {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
+    setIndexError(false);
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 10000);
+    fetch('/api/search-index', { signal: ctl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { products?: Product[] } | null) => {
+        clearTimeout(timer);
+        if (d && Array.isArray(d.products) && d.products.length) {
+          setIndex(d.products);
+          setIndexError(false);
+        } else if (initialResults.length > 0) {
+          setIndex(initialResults);
+          setIndexError(false);
+        } else {
+          setIndex(null);
+          setIndexError(true);
+        }
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        if (initialResults.length > 0) {
+          setIndex(initialResults);
+          setIndexError(false);
+        } else {
+          setIndex(null);
+          setIndexError(true);
+        }
+      })
+      .finally(() => { fetchingRef.current = false; });
+  }, [initialResults]);
 
   useEffect(() => {
     if (!needIndex || index || fetchingRef.current) return;
-    fetchingRef.current = true;
-    fetch('/api/search-index')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { products?: Product[] } | null) => {
-        const list = d && Array.isArray(d.products) && d.products.length ? d.products : initialResults;
-        setIndex(list);
-      })
-      .catch(() => setIndex(initialResults))
-      .finally(() => { fetchingRef.current = false; });
-  }, [needIndex, index, initialResults]);
+    loadSearchIndex();
+  }, [needIndex, index, loadSearchIndex]);
 
   // ── ফিল্টার ও সর্ট ──────────────────────────────────────────────────────────
   // INTENTIONAL: query লোকাল স্টেটে থাকে; URL শুধু history.replaceState দিয়ে আপডেট হয় (নেভিগেশন ছাড়া)।
@@ -444,6 +509,15 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
   const [filters, setFilters] = useState<SearchFilters>(() => parseFilters(searchParams));
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
+
+  const searchParamsSig = searchParams.toString();
+  const lastParamsSigRef = useRef(searchParamsSig);
+  useEffect(() => {
+    if (lastParamsSigRef.current === searchParamsSig) return;
+    lastParamsSigRef.current = searchParamsSig;
+    const parsed = parseFilters(searchParams);
+    setFilters((prev) => (filtersSignature(prev) === filtersSignature(parsed) ? prev : parsed));
+  }, [searchParamsSig, searchParams]);
 
   // null = এখনো লোড হচ্ছে
   const baseResults = useMemo<Product[] | null>(() => {
@@ -589,7 +663,17 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
 
             <ActiveFilterChips filters={filters} onChange={setFilters} brandLabels={brandLabels} lang={lang} />
 
-            {results === null ? (
+            {indexError && results === null ? (
+              <div className="flex flex-col items-center gap-3 px-5 py-14 text-center">
+                <SearchGlyph />
+                <p className="text-[15px] font-bold text-ink">
+                  {lang === 'en' ? 'Network error loading search index' : 'সার্চ ইনডেক্স লোড করতে সমস্যা হয়েছে'}
+                </p>
+                <button type="button" onClick={loadSearchIndex} className={brandCtaBtnClass}>
+                  {lang === 'en' ? 'Try again' : 'আবার চেষ্টা করুন'}
+                </button>
+              </div>
+            ) : results === null ? (
               <ResultsSkeleton />
             ) : results.length === 0 && filtersActive && baseResults && baseResults.length > 0 ? (
               <div className="flex flex-col items-center gap-3 px-5 py-14 text-center">

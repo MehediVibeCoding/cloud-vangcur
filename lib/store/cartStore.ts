@@ -17,9 +17,11 @@ function clampCart(cart: CartItem[]): CartItem[] {
     if (item.id === undefined || item.id === null || item.id === '') continue;
     const qtyNum = typeof item.qty === 'number' ? item.qty : Number(item.qty);
     if (!Number.isFinite(qtyNum)) continue;
+    const priceNum = typeof item.price === 'number' ? item.price : Number(item.price);
+    if (!Number.isFinite(priceNum) || priceNum < 0) continue;
     const qty = Math.min(MAX_QTY_PER_PRODUCT, Math.floor(qtyNum));
     if (qty < 1) continue;
-    out.push(qty === item.qty ? item : { ...item, qty });
+    out.push(qty === item.qty && priceNum === item.price ? item : { ...item, qty, price: priceNum });
   }
   return out;
 }
@@ -124,6 +126,7 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   addToCart: (prods, id, qty) => {
+    if (!Number.isFinite(qty) || qty < 1) return { ok: false };
     const cart = [...get().cart];
     const p = prods.find((x) => String(x.id) === String(id));
     if (!p) return { ok: false };
@@ -132,11 +135,16 @@ export const useCartStore = create<CartState>((set, get) => ({
     if (availableStock <= 0) return { ok: false, reason: 'stock' };
     const limitRoom = MAX_QTY_PER_PRODUCT - currentQty;
     if (limitRoom <= 0) return { ok: false, reason: 'limit' };
-    const addQty = Math.min(qty, availableStock, limitRoom);
-    const capped = addQty < qty && limitRoom <= availableStock;
-    const ex = cart.find((x) => String(x.id) === String(id));
-    if (ex) ex.qty += addQty;
-    else cart.push({ id: p.id, name: p.name, emoji: p.imgs[0], price: p.price, qty: addQty, cat: p.cat });
+    const safeQty = Math.floor(qty);
+    const addQty = Math.min(safeQty, availableStock, limitRoom);
+    const capped = addQty < safeQty && limitRoom <= availableStock;
+    const existingIdx = cart.findIndex((x) => String(x.id) === String(id));
+    if (existingIdx !== -1) {
+      const ex = cart[existingIdx];
+      cart[existingIdx] = { ...ex, qty: ex.qty + addQty };
+    } else {
+      cart.push({ id: p.id, name: p.name, emoji: p.imgs[0], price: p.price, qty: addQty, cat: p.cat });
+    }
     persist(cart);
     set((s) => ({ cart, addedTick: s.addedTick + 1 }));
     return capped ? { ok: true, capped: true } : { ok: true };
@@ -144,16 +152,18 @@ export const useCartStore = create<CartState>((set, get) => ({
 
   updateQty: (prods, id, delta) => {
     let cart = [...get().cart];
-    const i = cart.find((x) => String(x.id) === String(id));
-    if (i) {
+    const idx = cart.findIndex((x) => String(x.id) === String(id));
+    if (idx !== -1) {
+      const i = cart[idx];
       if (delta > 0) {
         const prod = prods.find((p) => String(p.id) === String(id));
         const maxStock = prod ? prod.stock : 9999;
         if (i.qty >= maxStock) return { ok: false, reason: 'stock', maxStock };
         if (i.qty >= MAX_QTY_PER_PRODUCT) return { ok: false, reason: 'limit' };
       }
-      i.qty += delta;
-      if (i.qty <= 0) cart = cart.filter((x) => String(x.id) !== String(id));
+      const nextQty = i.qty + delta;
+      if (nextQty <= 0) cart = cart.filter((x) => String(x.id) !== String(id));
+      else cart[idx] = { ...i, qty: nextQty };
     }
     persistDebounced(cart);
     set({ cart });

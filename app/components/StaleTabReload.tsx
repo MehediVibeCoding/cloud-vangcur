@@ -31,6 +31,7 @@ export default function StaleTabReload() {
   useEffect(() => {
     const handlePageShow = async (event: PageTransitionEvent) => {
       if (!event.persisted) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       const mine = process.env.NEXT_PUBLIC_BUILD_ID || '';
       // build id জানা না থাকলে আগের নিরাপদ আচরণ: সবসময় রিলোড
       if (!mine) {
@@ -39,20 +40,21 @@ export default function StaleTabReload() {
       }
       // নতুন ডেপ্লয় হয়েছে কিনা দেখো — হয়ে থাকলেই কেবল রিলোড; একই ভার্সন হলে bfcache-এর দ্রুত Back রেখে দাও।
       // নেটওয়ার্ক না থাকলে/এরর হলে কিছু করা হয় না (ক্যাশ-করা পেজই থাকে)।
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4000);
       try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 4000);
         // স্ট্যাটিক হোস্ট থেকে (Worker জাগে না, ফ্রি) — হোস্ট না থাকলে (dev / STATIC_ORIGIN=off) আগের /api/build-id রুট
         const buildIdUrl = process.env.NEXT_PUBLIC_STATIC_ORIGIN
           ? `${process.env.NEXT_PUBLIC_STATIC_ORIGIN}/build-id.json`
           : '/api/build-id';
         const res = await fetch(buildIdUrl, { cache: 'no-store', signal: ctrl.signal });
-        clearTimeout(timer);
         if (!res.ok) return;
         const data = (await res.json()) as { id?: string };
         if (data.id && data.id !== mine) window.location.reload();
       } catch {
         // ignore
+      } finally {
+        clearTimeout(timer);
       }
     };
     window.addEventListener('pageshow', handlePageShow);

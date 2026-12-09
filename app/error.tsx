@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import VangcurLogoMark from '@/app/components/ui/VangcurLogoMark';
 import { useT } from '@/lib/i18n/useT';
@@ -68,8 +68,18 @@ export default function GlobalError({
   reset: () => void;
 }) {
   const { lang } = useT();
+  const loggedErrorRef = useRef<Error | null>(null);
+  const langRef = useRef(lang);
+
+  // ভাষা বদলালে ref আপডেট হয় (রেন্ডারের সময় ref লেখা React 19 নিয়মে নিষিদ্ধ, তাই effect-এ);
+  // এটি নিচের লগিং effect-এর আগে থাকায় লগ সবসময় সর্বশেষ ভাষা পায়।
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
 
   useEffect(() => {
+    if (loggedErrorRef.current === error) return;
+    loggedErrorRef.current = error;
     logError('[Vangcur Global Error Boundary]:', error);
 
     // 🛡️ ডায়াগনস্টিক লগিং: আগে এই error-টা শুধু ডিভাইসের নিজের কনসোলে
@@ -85,14 +95,14 @@ export default function GlobalError({
         message: error?.message || null,
         digest: error?.digest || null,
         stack: error?.stack ? String(error.stack).slice(0, 4000) : null,
-        url: typeof window !== 'undefined' ? window.location.href : null,
+        url: typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : null,
         user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : null,
-        lang,
+        lang: langRef.current,
       }).then(() => {}, () => {});
     } catch {
       // ignore — ডায়াগনস্টিক লগিং কখনো ইউজার-ফেসিং এরর স্ক্রিনকে প্রভাবিত করবে না
     }
-  }, [error, lang]);
+  }, [error]);
 
   return (
     <div className="relative min-h-screen bg-gradient-to-b from-brand-bg/35 via-[#DCEBFD]/45 to-white flex flex-col items-center justify-center p-4 lg:bg-none">

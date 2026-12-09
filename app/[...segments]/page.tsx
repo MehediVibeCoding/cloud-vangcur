@@ -36,7 +36,7 @@ import GuidePageClient from './GuidePageClient';
 
 const SITE_URL = 'https://vangcur.com';
 
-// ২ ঘণ্টা পর পর ব্যাকগ্রাউন্ডে ফ্রেশ ডাটা ক্যাশ আপডেট হবে (Edge ISR) — এছাড়া
+// ২৪ ঘণ্টা পর পর ব্যাকগ্রাউন্ডে ফ্রেশ ডাটা ক্যাশ আপডেট হবে (Edge ISR) — এছাড়া
 // Mehediadmin সেভ/পাবলিশ করলে on-demand revalidation-ও হয় (app/api/revalidate-guide দেখুন)
 export const revalidate = 86400;
 
@@ -47,18 +47,19 @@ export async function generateStaticParams() {
 }
 
 
-function getSupabase() {
-  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
-}
+const getSupabase = cache(() =>
+  createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
+);
 
-function splitSegments(segments: string[]): { slug: string; prefixSegments: string[] } {
+function splitSegments(segments: string[]): { slug: string; prefixKey: string } {
   const slug = segments[segments.length - 1];
-  const prefixSegments = segments.slice(0, -1);
-  return { slug, prefixSegments };
+  const prefixKey = segments.slice(0, -1).join('/');
+  return { slug, prefixKey };
 }
 
-const getPage = cache(async (slug: string, prefixSegments: string[]) => {
+const getPage = cache(async (slug: string, prefixKey: string) => {
   const supabase = getSupabase();
+  const prefixSegments = prefixKey ? prefixKey.split('/') : [];
   return fetchGuidePageBySlug(supabase, slug, prefixSegments);
 });
 
@@ -70,7 +71,7 @@ export async function generateMetadata({
   const { segments } = await params;
   const split = splitSegments(segments);
 
-  const [result, lang] = await Promise.all([getPage(split.slug, split.prefixSegments), getServerLang()]);
+  const [result, lang] = await Promise.all([getPage(split.slug, split.prefixKey), getServerLang()]);
   if (!result) return { title: 'Vangcur' };
 
   const { page, template } = result;
@@ -106,7 +107,7 @@ export default async function GuidePage({ params }: { params: Promise<{ segments
   const { segments } = await params;
   const split = splitSegments(segments);
 
-  const [result, lang] = await Promise.all([getPage(split.slug, split.prefixSegments), getServerLang()]);
+  const [result, lang] = await Promise.all([getPage(split.slug, split.prefixKey), getServerLang()]);
   if (!result) notFound();
   const { page, template } = result;
 
@@ -118,7 +119,6 @@ export default async function GuidePage({ params }: { params: Promise<{ segments
 
   const url = `${SITE_URL}${guidePageUrlPath(page.slug, template.url_prefix)}`;
   const h1 = lang === 'en' ? page.h1_en : page.h1_bn;
-  const templateName = { bn: template.name_bn, en: template.name_en };
 
   const faqEntries = collectFaqEntries(page, lang);
   const howToSteps = collectHowToSteps(page, lang);
@@ -164,13 +164,16 @@ export default async function GuidePage({ params }: { params: Promise<{ segments
     },
   ];
 
+  const stripMd = (s: string) =>
+    s.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').trim();
+
   if (faqEntries.length > 0) {
     graph.push({
       '@type': 'FAQPage',
       mainEntity: faqEntries.map((f) => ({
         '@type': 'Question',
-        name: f.question,
-        acceptedAnswer: { '@type': 'Answer', text: f.answer },
+        name: stripMd(f.question),
+        acceptedAnswer: { '@type': 'Answer', text: stripMd(f.answer) },
       })),
     });
   }
@@ -179,7 +182,7 @@ export default async function GuidePage({ params }: { params: Promise<{ segments
     graph.push({
       '@type': 'HowTo',
       name: h1,
-      step: howToSteps.map((s) => ({ '@type': 'HowToStep', name: s.name, text: s.text })),
+      step: howToSteps.map((s) => ({ '@type': 'HowToStep', name: stripMd(s.name), text: stripMd(s.text) })),
     });
   }
 
@@ -187,10 +190,9 @@ export default async function GuidePage({ params }: { params: Promise<{ segments
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <GuidePageClient
         page={page}
-        templateName={templateName}
         productSnapshots={productSnapshots}
         relatedLinkHrefs={relatedLinkHrefs}
       />

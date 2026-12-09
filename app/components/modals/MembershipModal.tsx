@@ -176,6 +176,8 @@ export default function MembershipModal({
   const [isClaimingLegendary, setIsClaimingLegendary] = useState(false);
   const [diamondCode, setDiamondCode] = useState<string | null>(null);
   const [reactivatingTier, setReactivatingTier] = useState<'silver' | 'gold' | null>(null);
+  const [rewardsLoadError, setRewardsLoadError] = useState(false);
+  const spinTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isControlled = typeof propsIsOpen === 'boolean';
   const isEventOpen = eventCompletedCount !== null;
@@ -189,18 +191,27 @@ export default function MembershipModal({
     if (!isModalOpen) {
       setLegendaryVoucher(null);
       setTierRewards(null);
+      setRewardsLoadError(false);
       return;
     }
     let cancelled = false;
-    getLegendaryVoucherStatus(supabase).then((res) => {
-      if (!cancelled) setLegendaryVoucher(res);
-    });
+    getLegendaryVoucherStatus(supabase)
+      .then((res) => {
+        if (!cancelled) setLegendaryVoucher(res);
+      })
+      .catch(() => {
+        if (!cancelled) setRewardsLoadError(true);
+      });
     // 🛡️ সিলভার/গোল্ড স্পিনের আসল অবস্থা (জিতেছে/সক্রিয়/মেয়াদ শেষ/ব্যবহৃত/
     // সুযোগ শেষ) মডাল খোলার সাথে সাথেই ডাটাবেজ থেকে আনা হচ্ছে — localStorage
     // আর নয়, তাই ডিভাইস বদলালে বা ক্যাশ মুছলেও সঠিক অবস্থাই দেখাবে।
-    getMyTierRewards(supabase).then((res) => {
-      if (!cancelled) setTierRewards(res);
-    });
+    getMyTierRewards(supabase)
+      .then((res) => {
+        if (!cancelled) setTierRewards(res);
+      })
+      .catch(() => {
+        if (!cancelled) setRewardsLoadError(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -315,6 +326,10 @@ export default function MembershipModal({
   }, [currentTierUIState?.status, currentTierUIState?.reward?.expiresAt, selectedTier.key]);
 
   const close = useCallback(() => {
+    if (spinTimerRef.current) {
+      clearTimeout(spinTimerRef.current);
+      spinTimerRef.current = null;
+    }
     if (propsOnClose) propsOnClose();
     setEventCompletedCount(null);
     setIsSpinning(false);
@@ -323,24 +338,39 @@ export default function MembershipModal({
 
   useHistoryModal(Boolean(isModalOpen), close, 'membership-modal');
 
+  useEffect(() => () => {
+    if (spinTimerRef.current) clearTimeout(spinTimerRef.current);
+  }, []);
+
   const handleSelectTier = (key: string) => {
     if (isSpinning) return;
     setSelectedTierKey(key);
   };
 
   const handleCopyCode = useCallback(async (codeToCopy: string, isDiamond = false) => {
+    let copied = false;
     try {
       await navigator.clipboard.writeText(codeToCopy);
+      copied = true;
     } catch {
-      // ignore
+      copied = false;
     }
-    showToast(lang === 'en' ? `Coupon ${codeToCopy} copied!` : `কুপন কোড "${codeToCopy}" কপি হয়েছে!`);
-    if (isDiamond) {
-      setDiamondCopyLabel(t('কপি হয়েছে!'));
-      setTimeout(() => setDiamondCopyLabel('Copy'), 2000);
+    if (copied) {
+      showToast(lang === 'en' ? `Coupon ${codeToCopy} copied!` : `কুপন কোড "${codeToCopy}" কপি হয়েছে!`);
+      if (isDiamond) {
+        setDiamondCopyLabel(t('কপি হয়েছে!'));
+        setTimeout(() => setDiamondCopyLabel('Copy'), 2000);
+      } else {
+        setCopyCodeLabel(t('কপি হয়েছে!'));
+        setTimeout(() => setCopyCodeLabel('Copy'), 2000);
+      }
     } else {
-      setCopyCodeLabel(t('কপি হয়েছে!'));
-      setTimeout(() => setCopyCodeLabel('Copy'), 2000);
+      showToast(
+        lang === 'en'
+          ? `Please select and copy the code: ${codeToCopy}`
+          : `কপি করা যায়নি, অনুগ্রহ করে কোডটি সিলেক্ট করে কপি করুন: ${codeToCopy}`,
+        'error'
+      );
     }
   }, [lang, t]);
 
@@ -374,7 +404,8 @@ export default function MembershipModal({
       });
     });
 
-    setTimeout(() => {
+    if (spinTimerRef.current) clearTimeout(spinTimerRef.current);
+    spinTimerRef.current = setTimeout(() => {
       setIsSpinning(false);
       setTierRewards((prev) => patchTierRewardState(prev, tierKey, result));
       showToast(lang === 'en' ? `Congratulations! You won ${slice.labelEn}!` : `অভিনন্দন! আপনি ${slice.label} জিতেছেন!`);
@@ -416,6 +447,9 @@ export default function MembershipModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 8 }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="membership-modal-title"
             className="relative z-10 flex max-h-[92vh] w-full max-w-[440px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
           >
             <div className="relative shrink-0 overflow-hidden border-b border-ink/10 px-6 pb-3.5 pt-5 text-left">
@@ -426,7 +460,7 @@ export default function MembershipModal({
                     <CrownBadgeIcon />
                   </span>
                   <div>
-                    <h3 className="font-body text-[17px] font-extrabold text-ink leading-none">
+                    <h3 id="membership-modal-title" className="font-body text-[17px] font-extrabold text-ink leading-none">
                       {lang === 'en' ? 'VIP Membership Club' : 'ভিআইপি মেম্বারশিপ ক্লাব'}
                     </h3>
                     <p className="mt-1 font-body text-[12.5px] font-bold text-brand-light">
@@ -438,7 +472,7 @@ export default function MembershipModal({
                   whileTap={{ scale: 0.92 }}
                   transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                   onClick={close}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60"
                   aria-label={t('বন্ধ করুন')}
                 >
                   ✕
@@ -536,7 +570,9 @@ export default function MembershipModal({
 
                   {!tierRewards ? (
                     <div className="py-8 text-center font-body text-[12px] text-muted">
-                      {lang === 'en' ? 'Loading…' : 'লোড হচ্ছে…'}
+                      {rewardsLoadError
+                        ? (lang === 'en' ? 'Could not load reward data' : 'পুরস্কারের তথ্য লোড করা যায়নি')
+                        : (lang === 'en' ? 'Loading…' : 'লোড হচ্ছে…')}
                     </div>
                   ) : silverUIState.status === 'locked' || silverUIState.status === 'available' ? (
                     <div className="flex flex-col items-center">
@@ -614,8 +650,8 @@ export default function MembershipModal({
                       </div>
                       <p className="mt-0.5 font-body text-[12px] text-emerald-800">
                         {lang === 'en'
-                          ? `Valid on orders above ৳${silverUIState.reward.slice.minOrder}`
-                          : `সর্বনিম্ন ৳${silverUIState.reward.slice.minOrder} টাকার অর্ডারে প্রযোজ্য`}
+                          ? `Valid on orders above ৳${silverUIState.reward.slice.minOrder.toLocaleString('en-US')}`
+                          : `সর্বনিম্ন ৳${silverUIState.reward.slice.minOrder.toLocaleString('en-US')} টাকার অর্ডারে প্রযোজ্য`}
                       </p>
 
                       <div className="my-3 flex items-center justify-between rounded-xl border border-dashed border-emerald-400 bg-white/95 px-3.5 py-2">
@@ -663,7 +699,9 @@ export default function MembershipModal({
 
                   {!tierRewards ? (
                     <div className="py-8 text-center font-body text-[12px] text-muted">
-                      {lang === 'en' ? 'Loading…' : 'লোড হচ্ছে…'}
+                      {rewardsLoadError
+                        ? (lang === 'en' ? 'Could not load reward data' : 'পুরস্কারের তথ্য লোড করা যায়নি')
+                        : (lang === 'en' ? 'Loading…' : 'লোড হচ্ছে…')}
                     </div>
                   ) : goldUIState.status === 'locked' || goldUIState.status === 'available' ? (
                     <div className="flex flex-col items-center">
@@ -742,7 +780,7 @@ export default function MembershipModal({
                       <p className="mt-0.5 font-body text-[12px] text-emerald-800">
                         {goldUIState.reward.slice.type === 'free_shipping'
                           ? (lang === 'en' ? 'Free delivery on your next order' : 'পরবর্তী অর্ডারে সম্পূর্ণ ফ্রি ডেলিভারি')
-                          : (lang === 'en' ? `Valid on orders above ৳${goldUIState.reward.slice.minOrder}` : `সর্বনিম্ন ৳${goldUIState.reward.slice.minOrder} টাকার অর্ডারে প্রযোজ্য`)}
+                          : (lang === 'en' ? `Valid on orders above ৳${goldUIState.reward.slice.minOrder.toLocaleString('en-US')}` : `সর্বনিম্ন ৳${goldUIState.reward.slice.minOrder.toLocaleString('en-US')} টাকার অর্ডারে প্রযোজ্য`)}
                       </p>
 
                       <div className="my-3 flex items-center justify-between rounded-xl border border-dashed border-emerald-400 bg-white/95 px-3.5 py-2">
@@ -868,7 +906,11 @@ export default function MembershipModal({
                       <span>{lang === 'en' ? 'Legendary Locked' : 'লিজেন্ডারি লকড'}</span>
                     </div>
                   ) : !legendaryVoucher ? (
-                    <div className="mt-3.5 font-body text-xs text-amber-700/70">{lang === 'en' ? 'Loading…' : 'লোড হচ্ছে…'}</div>
+                    <div className="mt-3.5 font-body text-xs text-amber-700/70">
+                      {rewardsLoadError
+                        ? (lang === 'en' ? 'Could not load reward data' : 'পুরস্কারের তথ্য লোড করা যায়নি')
+                        : (lang === 'en' ? 'Loading…' : 'লোড হচ্ছে…')}
+                    </div>
                   ) : legendaryVoucher.used ? (
                     <div className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100/80 px-4 py-1.5 font-body text-xs font-extrabold text-amber-900 shadow-2xs">
                       <span>✓</span>

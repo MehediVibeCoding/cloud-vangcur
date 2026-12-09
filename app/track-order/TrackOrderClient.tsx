@@ -69,17 +69,28 @@ export default function TrackOrderClient() {
     setOrders([]);
 
     const guestList: { id?: string; orderNum?: string; phone?: string }[] = (() => {
+      const out: { id?: string; orderNum?: string; phone?: string }[] = [];
+      const seen = new Set<string>();
+      const add = (item: { id?: string; orderNum?: string; phone?: string } | null | undefined) => {
+        if (!item?.id || !item?.phone) return;
+        const k = `${item.id}:${item.phone}`;
+        if (seen.has(k)) return;
+        seen.add(k);
+        out.push(item);
+      };
       try {
         const list = JSON.parse(localStorage.getItem('vc_guest_orders') || '[]');
-        if (Array.isArray(list) && list.length > 0) return list;
+        if (Array.isArray(list)) {
+          for (let i = list.length - 1; i >= 0 && out.length < 10; i--) {
+            add(list[i]);
+          }
+        }
       } catch {
         // ignore
       }
-      const pending = readPendingOrder();
-      if (pending && pending.phone) return [pending];
-      const latest = readLatestGuestOrder();
-      if (latest && latest.phone) return [latest];
-      return [];
+      add(readPendingOrder());
+      add(readLatestGuestOrder());
+      return out;
     })();
 
     if (guestList.length === 0) {
@@ -89,6 +100,7 @@ export default function TrackOrderClient() {
     }
 
     (async () => {
+      let cancelled = false;
       const validGuests = guestList.filter((g) => g.id && g.phone);
       const results = await Promise.allSettled(
         validGuests.map((g) => fetchFullOrder(supabase, String(g.id), g.phone!))
@@ -106,12 +118,14 @@ export default function TrackOrderClient() {
         }
       });
 
+      if (cancelled) return;
       if (fetched.length > 0) {
         setOrders(fetched);
       } else {
         setNotFound(true);
       }
       setLoading(false);
+      return () => { cancelled = true; };
     })();
   }, [currentUser, router, supabase]);
 
@@ -134,7 +148,7 @@ export default function TrackOrderClient() {
         onLoginClick={() => setLoginOpen(true)}
       />
 
-      <div className="mx-auto w-full max-w-[520px] px-5 pb-16 pt-6">
+      <main className="mx-auto w-full max-w-[520px] px-5 pb-16 pt-6">
         <div className="mb-6 text-center">
           <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-brand-light text-white shadow-xs">
             <ClearTrackSvgIcon />
@@ -204,7 +218,7 @@ export default function TrackOrderClient() {
             ) : null}
           </SkeletonTransition>
         </div>
-      </div>
+      </main>
 
       <Footer />
 

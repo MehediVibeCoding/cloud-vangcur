@@ -5,17 +5,25 @@ import { brandedTitle } from '@/lib/seoTitle';
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getServerLang();
-  return lang === 'en'
-    ? {
-      title: brandedTitle('Return & Refund Policy - Vangcur'),
-      description: "Vangcur's full policy on product returns, exchanges, replacements, and refunds.",
-      alternates: { canonical: '/refund-policy' },
-    }
-    : {
-      title: brandedTitle('রিটার্ন ও রিফান্ড পলিসি - Vangcur'),
-      description: 'Vangcur (ভাঙচুর)-এর প্রোডাক্ট রিটার্ন, এক্সচেঞ্জ, রিপ্লেসমেন্ট ও রিফান্ড সংক্রান্ত পূর্ণাঙ্গ নীতিমালা।',
-      alternates: { canonical: '/refund-policy' },
-    };
+  const title = lang === 'en' ? 'Return & Refund Policy - Vangcur' : 'রিটার্ন ও রিফান্ড পলিসি - Vangcur';
+  const description = lang === 'en'
+    ? "Vangcur's full policy on product returns, exchanges, replacements, and refunds."
+    : 'Vangcur (ভাঙচুর)-এর প্রোডাক্ট রিটার্ন, এক্সচেঞ্জ, রিপ্লেসমেন্ট ও রিফান্ড সংক্রান্ত পূর্ণাঙ্গ নীতিমালা।';
+  return {
+    title: brandedTitle(title),
+    description,
+    alternates: { canonical: '/refund-policy' },
+    openGraph: {
+      type: 'website',
+      url: '/refund-policy',
+      title,
+      description,
+      siteName: 'Vangcur',
+      locale: lang === 'en' ? 'en_US' : 'bn_BD',
+      images: [{ url: '/og-image-v2.jpg', width: 1200, height: 630, alt: 'Vangcur' }],
+    },
+    twitter: { card: 'summary_large_image', title, description, images: ['/og-image-v2.jpg'] },
+  };
 }
 
 export default function RefundPolicyPage() {

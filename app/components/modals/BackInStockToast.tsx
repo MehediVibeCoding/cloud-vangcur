@@ -11,7 +11,7 @@ import { OPEN_CART_EVENT } from '@/lib/uiEvents';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
 import { showToast } from '@/lib/toast';
 import { hasExceededLocalOrderLimit } from '@/lib/productData';
-import useHistoryModal from '@/lib/useHistoryModal';
+import useHistoryModal, { suppressHistoryCleanup } from '@/lib/useHistoryModal';
 import { useT } from '@/lib/i18n/useT';
 import type { Product } from '@/types';
 import { getTimeoutSignal, optionalSignal } from '@/lib/abortSignal';
@@ -223,11 +223,12 @@ export default function BackInStockToast() {
     removeStockNotification(item.key);
     showToast(t('কার্টে যোগ হয়েছে'));
 
+    const remaining = inStockItems.filter((i) => i.id !== item.id);
+    if (remaining.length === 0) suppressHistoryCleanup();
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent(OPEN_CART_EVENT));
     }
 
-    const remaining = inStockItems.filter((i) => i.id !== item.id);
     setInStockItems(remaining);
   };
 
@@ -247,7 +248,10 @@ export default function BackInStockToast() {
       );
     }
 
-    if (failed.length === 0) showToast(lang === 'en' ? 'All items added to cart!' : 'সকল পণ্য কার্টে যুক্ত করা হয়েছে!');
+    if (failed.length === 0) {
+      suppressHistoryCleanup();
+      showToast(lang === 'en' ? 'All items added to cart!' : 'সকল পণ্য কার্টে যুক্ত করা হয়েছে!');
+    }
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent(OPEN_CART_EVENT));
@@ -260,7 +264,12 @@ export default function BackInStockToast() {
 
   return (
     <div className="fixed inset-x-3 bottom-4 z-[950] sm:bottom-5 sm:left-auto sm:right-5 sm:w-[390px] animate-section-reveal">
-      <div className="relative overflow-hidden rounded-[24px] border border-white/80 bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-5 shadow-sh3 ring-1 ring-white/70 backdrop-blur-md">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="back-in-stock-title"
+        className="relative overflow-hidden rounded-[24px] border border-white/80 bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-5 shadow-sh3 ring-1 ring-white/70 backdrop-blur-md"
+      >
         
         <HeaderDecor />
 
@@ -269,7 +278,7 @@ export default function BackInStockToast() {
           onClick={handleDismissAll}
           whileTap={{ scale: 0.92 }}
           transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-          className="absolute right-3.5 top-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-xs backdrop-blur-[8px] transition-colors duration-brand hover:bg-white hover:text-ink focus-visible:outline-none"
+          className="absolute right-3.5 top-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-xs backdrop-blur-[8px] transition-colors duration-brand hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60"
           aria-label={t('বন্ধ করুন')}
           title={t('বন্ধ করুন')}
         >
@@ -279,7 +288,7 @@ export default function BackInStockToast() {
         </motion.button>
 
         <div className="relative z-10 pr-7">
-          <h3 className="font-body text-[15px] font-extrabold text-ink leading-tight">
+          <h3 id="back-in-stock-title" className="font-body text-[15px] font-extrabold text-ink leading-tight">
             {isMultiple
               ? (lang === 'en' ? 'Products Back in Stock!' : 'পণ্যগুলো আবার স্টকে এসেছে!')
               : (lang === 'en' ? 'Product Back in Stock!' : 'প্রোডাক্ট আবার স্টকে এসেছে!')}

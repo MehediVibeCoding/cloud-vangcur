@@ -28,7 +28,7 @@
  *   />
  */
 
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import type { ReactNode, ButtonHTMLAttributes } from 'react';
 
 type ButtonStatus = 'idle' | 'loading' | 'success' | 'error';
@@ -47,7 +47,7 @@ interface PremiumButtonProps
 
 function IconSpinner() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="animate-spin">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" className="animate-spin">
       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.75" opacity="0.22" />
       <path d="M21 12a9 9 0 00-9-9" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" />
     </svg>
@@ -56,7 +56,7 @@ function IconSpinner() {
 
 function IconCheck() {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4.5 12.5 9.5 17.5 19.5 6" />
     </svg>
   );
@@ -73,12 +73,13 @@ export default function PremiumButton({
   disabled,
   ...rest
 }: PremiumButtonProps) {
+  const shouldReduceMotion = useReducedMotion();
   const isBusy = status === 'loading' || status === 'success';
 
   return (
     <motion.button
       // ক্লিক করামাত্র হালকা দেবে যাওয়া (স্প্রিং), ছেড়ে দিলে হালকা বাউন্স করে ফেরত
-      whileTap={disabled || isBusy ? undefined : { scale: 0.96 }}
+      whileTap={disabled || isBusy || shouldReduceMotion ? undefined : { scale: 0.96 }}
       transition={{ type: 'spring', stiffness: 500, damping: 25 }}
       disabled={disabled || isBusy}
       aria-busy={status === 'loading'}

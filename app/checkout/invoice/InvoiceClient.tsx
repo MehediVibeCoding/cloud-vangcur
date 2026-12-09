@@ -238,9 +238,10 @@ export default function InvoiceClient() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      URL.revokeObjectURL(objectUrl);
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 
-      const headerRemaining = Number(res.headers.get('X-Invoice-Remaining'));
+      const rawHeader = res.headers.get('X-Invoice-Remaining');
+      const headerRemaining = rawHeader !== null && rawHeader.trim() !== '' ? Number(rawHeader) : NaN;
       setRemaining(Number.isFinite(headerRemaining) ? headerRemaining : (prev) => (prev === null ? null : Math.max(prev - 1, 0)));
       setDownloadCount((prev) => prev + 1);
     } catch {
@@ -370,7 +371,7 @@ export default function InvoiceClient() {
   return (
     <SkeletonTransition isReady skeleton={<InvoiceLoadingSkeleton />}>
       {/* 🔒 data-clarity-mask: Clarity চালু থাকলেও ইনভয়েসের লেখা (নাম/ফোন/ঠিকানা) রেকর্ডিংয়ে মাস্ক থাকে */}
-      <div data-clarity-mask="True" className="sleek-scrollbar relative min-h-dvh sm:min-h-screen overflow-x-hidden bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white flex flex-col justify-between lg:bg-none">
+      <main data-clarity-mask="True" className="sleek-scrollbar relative min-h-dvh sm:min-h-screen overflow-x-hidden bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white flex flex-col justify-between lg:bg-none">
         {/* 💻 শুধু ল্যাপটপ: ফিক্সড প্রিমিয়াম ব্যাকগ্রাউন্ড */}
         <DesktopBackdrop />
         <div className="sticky top-0 z-20 w-full border-b border-ink/10 bg-white/95 px-4 py-2.5 sm:py-3 shadow-xs backdrop-blur-md">
@@ -503,7 +504,7 @@ export default function InvoiceClient() {
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </SkeletonTransition>
   );
 }

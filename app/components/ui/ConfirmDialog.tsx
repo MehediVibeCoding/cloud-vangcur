@@ -62,6 +62,8 @@ export default function ConfirmDialog() {
   const queueRef = useRef<DialogRequest[]>([]);
   const currentRef = useRef<DialogRequest | null>(null);
   const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
+  const dialogBoxRef = useRef<HTMLDivElement | null>(null);
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const textRef = useRef<HTMLTextAreaElement | null>(null);
 
   const showNext = useCallback((req: DialogRequest | null) => {
@@ -93,14 +95,32 @@ export default function ConfirmDialog() {
 
   useEffect(() => {
     if (!isOpen) return undefined;
+    previouslyFocusedRef.current = (document.activeElement as HTMLElement) || null;
     lockBody();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
         cancel();
-      } else if (e.key === 'Enter' && currentRef.current?.kind === 'confirm') {
-        e.preventDefault();
-        accept();
+        return;
+      }
+      if (e.key === 'Tab' && dialogBoxRef.current) {
+        const focusable = dialogBoxRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       }
     };
     window.addEventListener('keydown', onKey, true);
@@ -116,6 +136,7 @@ export default function ConfirmDialog() {
       window.removeEventListener('keydown', onKey, true);
       window.clearTimeout(f);
       unlockBody();
+      previouslyFocusedRef.current?.focus?.();
     };
   }, [isOpen, accept, cancel]);
 
@@ -133,10 +154,12 @@ export default function ConfirmDialog() {
       onClick={cancel}
       role="alertdialog"
       aria-modal="true"
-      aria-labelledby="vc-confirm-title"
+      aria-labelledby={opts.title ? 'vc-confirm-title' : undefined}
+      aria-label={!opts.title ? (isPrompt ? t('তথ্য দিন') : t('নিশ্চিতকরণ')) : undefined}
       aria-describedby="vc-confirm-msg"
     >
       <div
+        ref={dialogBoxRef}
         className="relative w-full max-w-[360px] overflow-hidden rounded-[24px] bg-white p-5 text-center shadow-sh3 ring-1 ring-white/80 animate-section-reveal"
         onClick={(e) => e.stopPropagation()}
       >
@@ -166,6 +189,7 @@ export default function ConfirmDialog() {
               value={text}
               rows={3}
               maxLength={current.opts.maxLength ?? 200}
+              aria-label={current.opts.placeholder || opts.title || t('মন্তব্য')}
               onChange={(e) => setText(e.target.value)}
               placeholder={current.opts.placeholder || ''}
               className="mt-3.5 w-full resize-none rounded-[14px] border-[1.5px] border-border-base bg-white px-3.5 py-2.5 text-left font-body text-[14px] text-ink outline-none transition-brand duration-brand focus:border-brand-light"

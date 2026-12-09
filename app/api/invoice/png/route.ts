@@ -35,8 +35,8 @@ export async function GET(req: NextRequest) {
   const orderId = req.nextUrl.searchParams.get('id') || req.nextUrl.searchParams.get('orderId');
   const phone = req.nextUrl.searchParams.get('phone') || undefined;
 
-  if (!orderId) {
-    return NextResponse.json({ ok: false, error: 'Missing order id' }, { status: 400 });
+  if (!orderId || !UUID_RE.test(String(orderId))) {
+    return NextResponse.json({ ok: false, error: 'Missing or invalid order id' }, { status: 400 });
   }
 
   let claimed = false;
@@ -72,6 +72,14 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(
         { ok: true, remaining: data, limit: MAX_INVOICE_DOWNLOADS },
         { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    const orderStatus = String(row.status || '').toLowerCase();
+    if (!['confirmed', 'shipped', 'delivered'].includes(orderStatus)) {
+      return NextResponse.json(
+        { ok: false, error: 'Invoice is available only for confirmed orders' },
+        { status: 403, headers: { 'Cache-Control': 'no-store' } }
       );
     }
 
@@ -114,9 +122,17 @@ export async function GET(req: NextRequest) {
       const detail = await renderRes.text().catch(() => '');
       throw new Error(`invoice renderer HTTP ${renderRes.status}: ${detail.slice(0, 300)}`);
     }
+    const resContentType = renderRes.headers.get('content-type') || '';
+    if (!resContentType.includes('image/png') && !resContentType.includes('application/octet-stream')) {
+      throw new Error(`invoice renderer returned invalid content-type: ${resContentType}`);
+    }
     const pngBuffer = await renderRes.arrayBuffer();
+    if (pngBuffer.byteLength < 100) {
+      throw new Error('invoice renderer returned empty or corrupted image');
+    }
 
-    const fileName = `Vangcur_Invoice_${String(order.orderNum || orderId).replace('#', '')}.png`;
+    const safeOrderNum = String(order.orderNum || orderId).replace(/[^A-Za-z0-9_-]/g, '');
+    const fileName = `Vangcur_Invoice_${safeOrderNum || 'order'}.png`;
 
     return new NextResponse(pngBuffer, {
       status: 200,

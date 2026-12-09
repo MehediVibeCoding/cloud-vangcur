@@ -67,7 +67,7 @@ function PolicyFallback({ dest }: { dest: string }) {
 
 function HomeLoading() {
   return (
-    <div className="min-h-screen bg-transparent">
+    <div className="min-h-screen bg-transparent" aria-hidden="true">
       {/* ================= Navbar: আসল নেভবার (ব্যাচ ২) ================= */}
       <SkeletonNavbar />
 

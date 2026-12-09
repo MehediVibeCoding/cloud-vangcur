@@ -19,6 +19,7 @@ const COLUMN_BREAKPOINTS: Array<[minWidth: number, cols: number]> = [
   [640, 2],  // sm
   [0, 2],    // base
 ];
+const GRID_GAP = 14;
 
 function getColsForViewport(width: number): number {
   for (const [minWidth, cols] of COLUMN_BREAKPOINTS) {
@@ -88,12 +89,14 @@ export function useGridVirtualizer({
       if (!containerEl) return;
       const rect = containerEl.getBoundingClientRect();
       const viewportH = window.innerHeight || 0;
-      const overscanPx = rowHeight * overscanRows;
+      const gap = parseFloat(window.getComputedStyle(containerEl).rowGap) || GRID_GAP;
+      const rowStride = rowHeight + gap;
+      const overscanPx = rowStride * overscanRows;
 
       const pxAboveViewportTop = -rect.top;
-      const firstRow = Math.max(0, Math.floor((pxAboveViewportTop - overscanPx) / rowHeight));
+      const firstRow = Math.max(0, Math.floor((pxAboveViewportTop - overscanPx) / rowStride));
       const visiblePx = viewportH + overscanPx * 2;
-      const rowsInView = Math.max(1, Math.ceil(visiblePx / rowHeight));
+      const rowsInView = Math.max(1, Math.ceil(visiblePx / rowStride));
       const lastRow = Math.min(totalRows, firstRow + rowsInView);
 
       const nextStart = Math.min(itemCount, firstRow * cols);
@@ -122,8 +125,10 @@ export function useGridVirtualizer({
   const totalRows = Math.ceil(itemCount / cols);
   const startRow = Math.floor(range.start / cols);
   const endRow = Math.ceil(range.end / cols);
-  const topSpacerPx = rowHeight ? startRow * rowHeight : 0;
-  const bottomSpacerPx = rowHeight ? Math.max(0, (totalRows - endRow) * rowHeight) : 0;
+  const rowStride = (rowHeight || 0) + GRID_GAP;
+  const topSpacerPx = rowHeight && startRow > 0 ? Math.max(0, startRow * rowStride - GRID_GAP) : 0;
+  const remainingRows = totalRows - endRow;
+  const bottomSpacerPx = rowHeight && remainingRows > 0 ? Math.max(0, remainingRows * rowStride - GRID_GAP) : 0;
 
   return {
     cols,

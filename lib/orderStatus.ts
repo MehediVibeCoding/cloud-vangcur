@@ -1,6 +1,7 @@
 import type { SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
 import type { OrderStatus } from '@/types';
 import { getTimeoutSignal, optionalSignal } from './abortSignal';
+import { normalizeBdPhone } from './security';
 
 export const PENDING_ORDER_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 export const RESOLVED_ORDER_STATUSES: OrderStatus[] = ['confirmed', 'shipped', 'delivered', 'cancelled', 'rejected'];
@@ -137,11 +138,14 @@ export async function fetchFullOrder(
         : undefined);
 
     if (fallbackPhone) {
-      const cleanPhone = String(fallbackPhone).trim();
-      const { data, error } = await supabase
-        .rpc('get_guest_order', { p_id: String(orderId), p_phone: cleanPhone })
-        .abortSignal(optionalSignal(signal));
-      if (!error && data && data.length) return data[0] as Record<string, unknown>;
+      const trimmedPhone = String(fallbackPhone).trim();
+      const cleanPhone = normalizeBdPhone(trimmedPhone) || trimmedPhone;
+      if (cleanPhone) {
+        const { data, error } = await supabase
+          .rpc('get_guest_order', { p_id: String(orderId), p_phone: cleanPhone })
+          .abortSignal(optionalSignal(signal));
+        if (!error && data && data.length) return data[0] as Record<string, unknown>;
+      }
     }
     return null;
   } catch {

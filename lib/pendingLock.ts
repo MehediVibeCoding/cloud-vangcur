@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/client';
 import { checkIsPrivilegedClient } from '@/lib/checkoutData';
 import { fetchFullOrder, readPendingLockInfo } from '@/lib/orderStatus';
 import { OPEN_PENDING_LOCK_EVENT } from '@/lib/uiEvents';
+import { withTimeout } from '@/lib/withTimeout';
 
 // পেন্ডিং অর্ডার থাকলে নতুন অর্ডার আটকে রাখার মোট সময়সীমা।
 export const PENDING_LOCK_MS = 30 * 60 * 1000;
@@ -33,14 +34,15 @@ export async function findLocalPendingLock(supabase: SupabaseClient): Promise<Pe
   if (ageMs >= PENDING_LOCK_MS) return null;
 
   try {
-    const { data: userData } = await supabase.auth.getUser();
-    if (await checkIsPrivilegedClient(supabase, userData?.user?.id)) return null;
+    const authRes = await withTimeout(supabase.auth.getUser(), 3500, null);
+    const uid = authRes?.data?.user?.id;
+    if (uid && (await withTimeout(checkIsPrivilegedClient(supabase, uid), 3500, false))) return null;
   } catch {
     // ignore
   }
 
   try {
-    const row = await fetchFullOrder(supabase, info.id, info.phone);
+    const row = await withTimeout(fetchFullOrder(supabase, info.id, info.phone), 5500, null);
     if (!row) return null;
     if (String(row.status) !== 'pending') return null;
   } catch {
@@ -68,7 +70,7 @@ export function guardPendingLock(proceed: () => void): void {
   void (async () => {
     let lock: PendingLockDetail | null = null;
     try {
-      lock = await findLocalPendingLock(createClient());
+      lock = await withTimeout(findLocalPendingLock(createClient()), 5000, null);
     } catch {
       lock = null;
     }

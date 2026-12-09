@@ -63,6 +63,13 @@ export async function logout(supabase: SupabaseClient): Promise<void> {
     localStorage.removeItem('vc_pending_num_ls');
     localStorage.removeItem('vc_pending_phone_ls');
     localStorage.removeItem('vc_pending_ts');
+    localStorage.removeItem('vc_pending_confirm');
+    localStorage.removeItem('vc_pending_order_data');
+    localStorage.removeItem('vc_post_login_action');
+    localStorage.removeItem('vc_review_dismissed_ids');
+    localStorage.removeItem('vc_last_notified_tier');
+    localStorage.removeItem('vc_notif_seen_sig');
+    localStorage.removeItem('vc_weather_cache');
   } catch {
     // storage unavailable, ignore
   }
@@ -70,6 +77,9 @@ export async function logout(supabase: SupabaseClient): Promise<void> {
     sessionStorage.removeItem('vc_form_draft');
     sessionStorage.removeItem('vc_lead_id');
     sessionStorage.removeItem('vc_quick_order_items');
+    sessionStorage.removeItem('vc_checkout_step');
+    sessionStorage.removeItem('vc_auth_redirect');
+    sessionStorage.removeItem('vc_checkout_oauth_done');
   } catch {
     // storage unavailable, ignore
   }
@@ -112,11 +122,23 @@ export async function getLiveUser(supabase: SupabaseClient): Promise<CurrentUser
 export async function checkOAuthCallback(supabase: SupabaseClient): Promise<CurrentUser | null> {
   if (typeof window === 'undefined') return null;
 
+  if (window.location.pathname.startsWith('/reset-password')) {
+    return null;
+  }
+
   const isPending = sessionStorage.getItem('vc_oauth_pending') === '1';
+  const isAuthEmailFlow =
+    window.location.hash.includes('type=recovery') ||
+    window.location.hash.includes('type=signup') ||
+    window.location.hash.includes('type=invite') ||
+    window.location.hash.includes('type=email_change') ||
+    window.location.search.includes('type=recovery') ||
+    window.location.search.includes('type=signup');
   const hasOAuthParams =
-    window.location.hash.includes('access_token=') ||
-    window.location.search.includes('code=') ||
-    window.location.hash.includes('error_description=');
+    !isAuthEmailFlow &&
+    (window.location.hash.includes('access_token=') ||
+      window.location.search.includes('code=') ||
+      window.location.hash.includes('error_description='));
 
   if (!isPending && !hasOAuthParams) {
     return null;
@@ -146,6 +168,18 @@ export async function checkOAuthCallback(supabase: SupabaseClient): Promise<Curr
   } catch {
     return null;
   }
+}
+
+let skipNextWishlistSave = false;
+
+export function markWishlistSyncedFromServer(): void {
+  skipNextWishlistSave = true;
+}
+
+export function consumeWishlistSyncedFromServer(): boolean {
+  if (!skipNextWishlistSave) return false;
+  skipNextWishlistSave = false;
+  return true;
 }
 
 export async function syncWishlistFromSupabase(supabase: SupabaseClient, userId: string): Promise<WishlistItem[] | null> {

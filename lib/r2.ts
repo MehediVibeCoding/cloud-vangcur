@@ -15,6 +15,7 @@
 
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import crypto from 'node:crypto';
+import { logWarn } from '@/lib/logger';
 
 const DEFAULT_PUBLIC_BASE = 'https://img.vangcur.com';
 
@@ -166,7 +167,8 @@ export async function deleteFromR2(keys: string[]): Promise<boolean> {
       new DeleteObjectsCommand({ Bucket: bucketName, Delete: { Objects: keys.map((Key) => ({ Key })) } }),
     );
     return true;
-  } catch {
+  } catch (err) {
+    logWarn('[r2] deleteFromR2 failed:', err);
     return false;
   }
 }

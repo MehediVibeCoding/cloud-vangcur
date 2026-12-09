@@ -393,11 +393,22 @@ export default function WaitingGame({ variant, active }: Props) {
             <div
               className="fixed inset-0 z-[1310] flex items-stretch justify-stretch bg-[#EAF3FE] animate-soft-fade-in"
               style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={en ? game.titleEn : game.titleBn}
             >
               <div
                 ref={wrapRef}
                 className="relative h-full w-full overflow-hidden bg-[#EAF3FE]"
               >
+                <button
+                  type="button"
+                  onClick={closeAll}
+                  aria-label={en ? 'Exit game' : 'গেম থেকে বের হন'}
+                  className="absolute right-3.5 top-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-white/80 text-ink shadow-sm backdrop-blur-md transition-colors hover:bg-white active:scale-95"
+                >
+                  <IconClose />
+                </button>
                 <iframe
                   ref={iframeRef}
                   src={gameUrl(game, lang)}

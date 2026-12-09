@@ -1,6 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchProductById } from '@/lib/productData';
 import type { Product } from '@/types';
+import { getTimeoutSignal, optionalSignal } from './abortSignal';
+
+const QUERY_TIMEOUT_MS = 4000;
 
 // /offers পেজের অফার কনফিগ (store_settings → vc_offer_popup) ও তার ভ্যালিডেশন।
 // আগে এই কোড OffersClient-এর ভেতরে ছিল এবং শুধু ব্রাউজারে চলত; এখন সার্ভার (app/offers/page.tsx, ISR)
@@ -43,10 +46,12 @@ export interface ActiveOffer {
 export async function fetchActiveOffer(supabase: SupabaseClient): Promise<ActiveOffer> {
   let cfg: OfferConfig | null = null;
   try {
+    const signal = getTimeoutSignal(QUERY_TIMEOUT_MS);
     const { data, error } = await supabase
       .from('store_settings')
       .select('setting_value')
       .eq('setting_key', 'vc_offer_popup')
+      .abortSignal(optionalSignal(signal))
       .maybeSingle();
     if (error) return { ok: false, config: null, model3Product: null };
     if (data?.setting_value) {
@@ -65,7 +70,10 @@ export async function fetchActiveOffer(supabase: SupabaseClient): Promise<Active
     if (cfg.active_model === 'model1' && cfg.model1?.title?.trim()) {
       validConfig = cfg;
     } else if (cfg.active_model === 'model2' && cfg.model2?.img?.trim()) {
-      validConfig = cfg;
+      const img = cfg.model2.img.trim();
+      if (/^https:\/\//i.test(img) || (img.startsWith('/') && !img.startsWith('//'))) {
+        validConfig = cfg;
+      }
     } else if (cfg.active_model === 'model3' && cfg.model3?.product_id) {
       model3Product = await fetchProductById(supabase, cfg.model3.product_id);
       if (model3Product) {

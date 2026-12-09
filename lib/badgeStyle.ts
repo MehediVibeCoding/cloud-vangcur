@@ -17,7 +17,7 @@ export function badgeKind(badge: string | null | undefined): BadgeKind {
 
 const CLASSES: Record<BadgeKind, string> = {
   sale: 'bg-emerald-500 text-white',
-  offer: 'bg-amber-300 text-amber-950',
+  offer: 'bg-amber-300 text-amber-950 dark:bg-amber-900/80',
   new: 'bg-violet-500 text-white',
   hot: 'bg-brand-light text-white',
   other: 'bg-brand-light text-white',

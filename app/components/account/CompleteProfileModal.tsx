@@ -61,15 +61,18 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
   useHistoryModal(isOpen, onClose, 'complete-profile-modal');
 
   useEffect(() => {
-    if (isOpen) lockBody();
-    else unlockBody();
+    if (!isOpen) return undefined;
+    lockBody();
     return () => unlockBody();
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || !currentUser?.id) return;
+    if (!isOpen || !currentUser?.id) return undefined;
+    let cancelled = false;
+    setError('');
     setLoading(true);
     fetchMyProfile(supabase, currentUser.id).then((p) => {
+      if (cancelled) return;
       if (p) {
         setProfile(p);
         setName(p.name);
@@ -79,6 +82,9 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
       }
       setLoading(false);
     });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, currentUser?.id, supabase]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -95,6 +101,13 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
       return;
     }
 
+    if (res.data) {
+      useAuthStore.getState().setCurrentUser({
+        ...currentUser,
+        name: res.data.name,
+        phone: res.data.phone,
+      });
+    }
     showToast(t('✅ আপনার প্রোফাইল সম্পূর্ণ হয়েছে!'));
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PROFILE_UPDATED_EVENT));
     onSaved?.();
@@ -115,6 +128,9 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('আপনার প্রোফাইল সম্পূর্ণ করুন')}
             className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[440px] flex-col rounded-[22px] bg-white p-6 shadow-sh3"
           >
             <div className="mb-4 flex shrink-0 items-center justify-between border-b border-border-base pb-3">
@@ -126,6 +142,7 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
               </h3>
               <motion.button
                 onClick={onClose}
+                aria-label={t('বন্ধ করুন')}
                 whileTap={{ scale: 0.92 }}
                 transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                 className="flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-ink"
@@ -155,8 +172,9 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
                 )}
 
                 <div>
-                  <label className="mb-1 block font-body text-xs font-bold text-ink">{t('আপনার নাম')}</label>
+                  <label htmlFor="vc-cp-name" className="mb-1 block font-body text-xs font-bold text-ink">{t('আপনার নাম')}</label>
                   <input
+                    id="vc-cp-name"
                     type="text"
                     required
                     maxLength={MAX_NAME_LEN}
@@ -168,8 +186,9 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-body text-xs font-bold text-ink">{t('মোবাইল নম্বর')}</label>
+                  <label htmlFor="vc-cp-phone" className="mb-1 block font-body text-xs font-bold text-ink">{t('মোবাইল নম্বর')}</label>
                   <input
+                    id="vc-cp-phone"
                     type="tel"
                     inputMode="numeric"
                     required
@@ -182,9 +201,10 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-body text-xs font-bold text-ink">{t('জেলা')}</label>
+                  <label htmlFor="vc-cp-dist" className="mb-1 block font-body text-xs font-bold text-ink">{t('জেলা')}</label>
                   <div className="relative">
                     <select
+                      id="vc-cp-dist"
                       required
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
@@ -205,10 +225,11 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
 
                 <div>
                   <div className="mb-1 flex items-center justify-between">
-                    <label className="font-body text-xs font-bold text-ink">{t('ডেলিভারি ঠিকানা')}</label>
+                    <label htmlFor="vc-cp-addr" className="font-body text-xs font-bold text-ink">{t('ডেলিভারি ঠিকানা')}</label>
                     <span className="font-body text-[11px] text-muted">{address.length}/{MAX_ADDR_LEN}</span>
                   </div>
                   <textarea
+                    id="vc-cp-addr"
                     required
                     rows={3}
                     maxLength={MAX_ADDR_LEN}
@@ -220,10 +241,11 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
                 </div>
 
                 <div>
-                  <label className="mb-1 flex items-center gap-1.5 font-body text-xs font-bold text-muted">
+                  <label htmlFor="vc-cp-email" className="mb-1 flex items-center gap-1.5 font-body text-xs font-bold text-muted">
                     <LockIcon /> {t('ইমেইল')}
                   </label>
                   <input
+                    id="vc-cp-email"
                     type="email"
                     value={profile?.email || ''}
                     disabled
