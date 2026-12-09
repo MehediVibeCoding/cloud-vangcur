@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { isModalOpen } from '@/lib/bodyScrollLock';
 
 /**
  * StaleSessionReload
@@ -50,7 +51,9 @@ export default function StaleSessionReload() {
         const hiddenAt = Number(raw);
         if (!Number.isFinite(hiddenAt)) return;
         const elapsed = Date.now() - hiddenAt;
-        if (elapsed >= STALE_AFTER_MS) {
+        const path = window.location.pathname;
+        const isProtectedPath = path.startsWith('/checkout') || path.startsWith('/reset-password');
+        if (elapsed >= STALE_AFTER_MS && navigator.onLine !== false && !isProtectedPath && !isModalOpen()) {
           sessionStorage.removeItem(HIDDEN_AT_KEY);
           window.location.reload();
         }

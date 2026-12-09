@@ -3,6 +3,8 @@
 import { createServiceClient } from '@/lib/supabase/serviceClient';
 import { logWarn } from '@/lib/logger';
 import type { RateLimitResult } from '@/lib/rateLimit';
+import { headers } from 'next/headers';
+import { getClientIp, slidingWindowLimit } from '@/lib/limiter';
 
 /**
  * পাসওয়ার্ড-রিসেট রেট-লিমিট চেক — service-role ক্লায়েন্ট দিয়ে সার্ভার-সাইডে চলে।
@@ -11,10 +13,17 @@ import type { RateLimitResult } from '@/lib/rateLimit';
  * anon/authenticated EXECUTE revoke করা, শুধু service_role কল করতে পারে।)
  */
 export async function checkPasswordResetLimitAction(email: string): Promise<RateLimitResult> {
-  const em = String(email || '').trim();
-  if (!em) return { allowed: false, remaining: 0 };
+  const em = String(email || '').trim().toLowerCase().slice(0, 254);
+  if (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) {
+    return { allowed: false, remaining: 0 };
+  }
 
   try {
+    const clientIp = getClientIp(await headers());
+    const rl = await slidingWindowLimit(`pw-reset:${clientIp}`, 20, 600);
+    if (!rl.allowed) {
+      return { allowed: false, remaining: 0 };
+    }
     const supabase = createServiceClient();
     const { data, error } = await supabase.rpc('check_password_reset_limit', { p_email: em });
     if (error || !data) {

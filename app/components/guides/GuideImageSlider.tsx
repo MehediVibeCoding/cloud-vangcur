@@ -9,7 +9,7 @@
 
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GuideSliderImage } from '@/types/guides';
 import { GuideChevronIcon } from './GuideIcons';
 import { optimizeCloudinaryUrl, buildImageSrcSet } from '@/lib/cloudinaryUrl';
@@ -55,10 +55,22 @@ export default function GuideImageSlider({
       const el = scrollerRef.current;
       if (!el || count === 0) return;
       const next = ((target % count) + count) % count; // শেষ থেকে প্রথমে ঘুরে আসে
-      el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' });
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      el.scrollTo({ left: next * el.clientWidth, behavior: reduced ? 'auto' : 'smooth' });
     },
     [count]
   );
+
+  useEffect(() => {
+    const onResize = () => {
+      const el = scrollerRef.current;
+      if (el) el.scrollTo({ left: index * el.clientWidth, behavior: 'auto' });
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [index]);
 
   function handleScroll() {
     const el = scrollerRef.current;
@@ -74,7 +86,16 @@ export default function GuideImageSlider({
   const nextLabel = lang === 'en' ? 'Next photo' : 'পরের ছবি';
 
   return (
-    <div role="group" aria-roledescription="carousel" aria-label={lang === 'en' ? 'Photo slider' : 'ছবির স্লাইডার'}>
+    <div
+      role="group"
+      aria-roledescription="carousel"
+      aria-label={lang === 'en' ? 'Photo slider' : 'ছবির স্লাইডার'}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(index - 1); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); goTo(index + 1); }
+      }}
+    >
       <div className={`relative w-full overflow-hidden rounded-2xl bg-brand-bg/40 ${frameClass}`}>
         <div
           ref={scrollerRef}
@@ -122,7 +143,7 @@ export default function GuideImageSlider({
         </button>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center justify-center">
+      <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1">
         {slides.map((_, i) => (
           <button
             key={i}
@@ -130,7 +151,7 @@ export default function GuideImageSlider({
             onClick={() => goTo(i)}
             aria-label={`${i + 1} / ${count}`}
             aria-current={i === index}
-            className="p-1"
+            className="flex min-h-6 min-w-6 items-center justify-center p-1"
           >
             <span
               className={`block h-1.5 rounded-full transition-all duration-300 ${

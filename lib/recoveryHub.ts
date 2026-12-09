@@ -12,9 +12,7 @@ import { logWarn } from '@/lib/logger';
  */
 
 function hourOfDayDhaka(): number {
-  const now = new Date();
-  const dhaka = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Dhaka' }));
-  return dhaka.getHours();
+  return (new Date().getUTCHours() + 6) % 24;
 }
 
 function signRequest(secret: string, timestamp: string, rawBody: string): string {

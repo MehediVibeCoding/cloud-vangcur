@@ -99,17 +99,21 @@ export async function uploadReviewImageToCloudinary(file: File): Promise<string>
   const endpoint = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
 
   let res: Response;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
   try {
     res = await fetch(endpoint, {
       method: 'POST',
       body: formData,
-      signal: AbortSignal.timeout(15000),
+      signal: controller.signal,
     });
   } catch (netErr) {
     // নেটওয়ার্ক/টাইমআউট/CSP ব্লক — ব্রাউজার কনসোলে আসল কারণ থাকবে
     console.error('[Review upload] Cloudinary-তে পৌঁছানো যায়নি:', netErr);
     const timedOut = netErr instanceof DOMException && (netErr.name === 'TimeoutError' || netErr.name === 'AbortError');
     throw new Error(timedOut ? 'আপলোডে অনেক সময় লাগছে (১৫ সেকেন্ড পার)' : 'নেটওয়ার্ক সমস্যা, সংযোগ যাচাই করুন');
+  } finally {
+    clearTimeout(timer);
   }
 
   if (!res.ok) {

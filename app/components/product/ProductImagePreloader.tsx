@@ -23,6 +23,7 @@ const KEEP_MAX = 24;
 // রেফারেন্স ধরে রাখি যাতে ডাউনলোড মাঝপথে বাদ না পড়ে; একই সেশনে একই ছবি দুবার অনুরোধ করি না
 const kept: HTMLImageElement[] = [];
 const requested = new Set<string>();
+const MAX_REQUESTED = 200;
 
 interface NetworkInformationLike {
   saveData?: boolean;
@@ -69,6 +70,7 @@ export default function ProductImagePreloader() {
         loadFrom(i + 1);
         return;
       }
+      if (requested.size >= MAX_REQUESTED) requested.clear();
       requested.add(src);
       const im = new Image();
       im.decoding = 'async';

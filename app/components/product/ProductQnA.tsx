@@ -1,7 +1,7 @@
 'use client';
 
 import { cleanTyping } from '@/lib/profanityFilter';
-import { stripReservedNameTokens } from '@/lib/security';
+import { isReservedName, sanitizePlainName, stripReservedNameTokens } from '@/lib/security';
 import { cutSafe } from '@/lib/textCut';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion } from 'motion/react';
@@ -188,7 +188,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
         setQuestions([]);
       }
     } catch {
-      setQuestions([]);
+      if (!seed) setQuestions([]);
     }
     setLoading(false);
   }, [productId, currentUser?.id, supabase, initialData]);
@@ -200,15 +200,28 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
   useEffect(() => {
     if (askModalOpen || replyTarget) {
       lockBody();
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape') return;
+        if (replyTarget) setReplyTarget(null);
+        else if (askModalOpen) setAskModalOpen(false);
+      };
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('keydown', onKey);
+        unlockBody();
+      };
     } else {
       unlockBody();
     }
     return () => unlockBody();
   }, [askModalOpen, replyTarget]);
 
+  const cleanedProfileName = cutSafe(sanitizePlainName(currentUser?.name || '').trim(), QNA_NAME_MAX).trim();
+  const canLockAskName = Boolean(currentUser?.name) && cleanedProfileName.length >= 2 && !isReservedName(cleanedProfileName);
+
   const openAskModal = () => {
     // প্রোফাইল-নাম ২০ অক্ষরের বেশি হলে ছেঁটে বসানো হয় (নাম ফিল্ড disabled থাকে, তাই বদলানোর উপায় নেই)
-    setAskName(cutSafe(currentUser?.name || '', QNA_NAME_MAX));
+    setAskName(canLockAskName ? cleanedProfileName : cutSafe(stripReservedNameTokens(cleanTyping(currentUser?.name || '')).trim(), QNA_NAME_MAX));
     setAskQuestion('');
     setAskError('');
     setAskModalOpen(true);
@@ -234,7 +247,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
 
     setQuestions((prev) => [{ ...res.data!, answers: [] }, ...prev]);
     setAskModalOpen(false);
-    showToast(t('✅ আপনার প্রশ্নটি সফলভাবে জমা হয়েছে!'));
+    showToast(t('আপনার প্রশ্নটি সফলভাবে জমা হয়েছে!'));
 
     // 🛠️ ফিক্স: অপটিমিস্টিক আপডেটে নতুন প্রশ্নটা লোকাল স্টেটে ঢুকে গেলেও
     // verifiedMap-এ নিজের এন্ট্রি না থাকলে (প্রথমবার প্রশ্ন করলে) ব্যাজ
@@ -288,7 +301,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
     }));
 
     setReplyTarget(null);
-    showToast(t('✅ উত্তর সফলভাবে প্রকাশিত হয়েছে!'));
+    showToast(t('উত্তর সফলভাবে প্রকাশিত হয়েছে!'));
 
     // 🛠️ ফিক্স: নিজের উত্তরের ক্ষেত্রেও একই কারণে verifiedMap মার্জ করা হচ্ছে
     // (অ্যাডমিনের উত্তরে এর দরকার নেই, TeamVerifiedBadge সবসময় স্ট্যাটিক)
@@ -365,6 +378,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
           {/* প্রশ্ন থাকা অবস্থায় হেডারের ডানপাশের বাটন */}
           {hasQuestions && (
             <button
+              type="button"
               onClick={openAskModal}
               className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-brand-light px-4 font-body text-xs font-bold text-white shadow-sh1 transition-brand hover:bg-brand-light-hover"
             >
@@ -392,6 +406,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
             {t('এই প্রোডাক্ট সম্পর্কে আপনার কোনো কিছু জানার থাকলে সবার আগে প্রশ্ন করুন!')}
           </p>
           <button
+            type="button"
             onClick={openAskModal}
             className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-light px-6 font-body text-xs font-bold text-white shadow-sh1 transition-brand hover:bg-brand-light-hover"
           >
@@ -435,6 +450,8 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                         <span className="font-body text-[11px] text-muted">{dateStr}</span>
                         {canDeleteQuestion && (
                           <button
+                            type="button"
+                            aria-label={t('প্রশ্ন মুছে ফেলুন')}
                             onClick={() => handleDeleteQuestion(q.id)}
                             title={t('প্রশ্ন মুছে ফেলুন')}
                             className="text-muted/60 transition-colors hover:text-red-500"
@@ -471,6 +488,8 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
 
                               {isAdmin && (
                                 <button
+                                  type="button"
+                                  aria-label={t('উত্তর মুছে ফেলুন')}
                                   onClick={() => handleDeleteAnswer(a.id, q.id)}
                                   title={t('উত্তর মুছে ফেলুন')}
                                   className="text-muted/60 transition-colors hover:text-red-500"
@@ -504,6 +523,8 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
 
                               {(isAdmin || isAuthor) && (
                                 <button
+                                  type="button"
+                                  aria-label={t('মন্তব্য মুছে ফেলুন')}
                                   onClick={() => handleDeleteAnswer(a.id, q.id)}
                                   title={t('মন্তব্য মুছে ফেলুন')}
                                   className="text-muted/60 transition-colors hover:text-red-500"
@@ -526,6 +547,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                 {canAdminAnswer && (
                   <div className="mt-3 flex justify-end pt-1 sm:ml-9">
                     <button
+                      type="button"
                       onClick={() => openReplyModal(q, false)}
                       className="inline-flex items-center gap-1.5 rounded-full bg-brand-light px-3.5 py-1.5 font-body text-xs font-bold text-white shadow-xs transition-brand hover:bg-brand-light-hover"
                     >
@@ -538,6 +560,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                 {canAuthorFollowUp && (
                   <div className="mt-2.5 flex justify-end sm:ml-9">
                     <button
+                      type="button"
                       onClick={() => openReplyModal(q, true)}
                       className="inline-flex items-center gap-1.5 rounded-full border border-brand-light bg-white px-3.5 py-1.5 font-body text-xs font-bold text-brand-light shadow-xs transition-brand hover:bg-brand-bg"
                     >
@@ -567,6 +590,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                 {t('প্রশ্ন করুন')}
               </h3>
               <motion.button
+                type="button"
                 onClick={() => setAskModalOpen(false)}
                 aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
                 whileTap={{ scale: 0.92 }}
@@ -588,7 +612,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                   required
                   maxLength={QNA_NAME_MAX}
                   value={askName}
-                  disabled={!!currentUser?.name && !isAdmin}
+                  disabled={canLockAskName && !isAdmin}
                   onChange={(e) => setAskName(stripReservedNameTokens(cleanTyping(e.target.value)))}
                   placeholder={t('আপনার নাম লিখুন')}
                   className="w-full rounded-xl border border-border-base bg-white px-3.5 py-2.5 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light disabled:bg-surface-muted disabled:text-muted"
@@ -642,6 +666,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                 {isAdmin ? t('Vangcur টিমের উত্তর') : t('আপনার ফলো-আপ মন্তব্য')}
               </h3>
               <motion.button
+                type="button"
                 onClick={() => setReplyTarget(null)}
                 aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
                 whileTap={{ scale: 0.92 }}

@@ -96,8 +96,8 @@ export default function PrivacyPolicyClient() {
     <>
       <PolicyHeader
         icon={<ShieldLockIcon />}
-        title="প্রাইভেসি পলিসি (Privacy Policy)"
-        subtitle="ব্যক্তিগত তথ্যের নিরাপত্তা ও গোপনীয়তা প্রতিশ্রুতি"
+        title={lang === 'en' ? 'Privacy Policy' : 'প্রাইভেসি পলিসি (Privacy Policy)'}
+        subtitle={lang === 'en' ? 'Personal Data Security & Privacy Commitment' : 'ব্যক্তিগত তথ্যের নিরাপত্তা ও গোপনীয়তা প্রতিশ্রুতি'}
         updated="আগস্ট ২০২৬"
       />
 

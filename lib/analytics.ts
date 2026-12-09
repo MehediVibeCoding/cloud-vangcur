@@ -49,7 +49,7 @@ function readCookie(name: string): string | undefined {
 
 // ── GTM dataLayer (আগের আচরণ অপরিবর্তিত — GTM ব্যবহার না করলেও ক্ষতি নেই) ──
 export function pushToDataLayer(event: string, ecommerceData?: Record<string, unknown>): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || trackingDisabled()) return;
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ ecommerce: null });
   window.dataLayer.push({

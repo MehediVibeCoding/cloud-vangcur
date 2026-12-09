@@ -9,6 +9,7 @@ import { DEFAULT_SHIP_CFG } from '@/lib/checkoutData';
 import { getServerLang } from '@/lib/i18n/getServerLang';
 import { brandedTitle } from '@/lib/seoTitle';
 import type { Product } from '@/types';
+import { getTimeoutSignal, optionalSignal } from '@/lib/abortSignal';
 import ProductDetailClient from './ProductDetailClient';
 
 const SITE_URL = 'https://vangcur.com';
@@ -75,11 +76,15 @@ const getProductReviewsSummary = cache(async (id: string) => {
   if (!supabaseUrl || !supabaseKey) return null;
   const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
   try {
+    const signal = getTimeoutSignal(4000);
     const { data, error } = await supabase
       .from('product_reviews')
       .select('rating')
       .eq('product_id', id)
-      .eq('is_approved', true);
+      .eq('is_approved', true)
+      .eq('is_rejected', false)
+      .limit(1000)
+      .abortSignal(optionalSignal(signal));
 
     if (error || !data || !data.length) return null;
     const count = data.length;

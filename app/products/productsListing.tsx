@@ -22,6 +22,18 @@ export async function productsMetadata(cat: string | undefined, pageParam: strin
   const cats = cat ? await getCategoriesForMeta() : DEFAULT_CATEGORIES;
   const activeCat = cat ? cats.find((c) => c.id === cat || makeCatSlug(c.id) === cat) : null;
 
+  if (cat && !activeCat) {
+    return {
+      title: brandedTitle(lang === 'en' ? 'Category Not Found - Vangcur' : 'ক্যাটাগরি পাওয়া যায়নি - Vangcur'),
+      robots: { index: false, follow: true },
+    };
+  }
+
+  const activeCatId = activeCat ? activeCat.id : 'all';
+  const cached = await loadProductsListingCached(activeCatId, page);
+  // ক্যাশ না পেলে (সাময়িক ব্যর্থতা) পেজকে "সীমার বাইরে" ধরা হয় না — ভুল noindex এড়াতে
+  const isOutOfRange = cached ? page > cached.paging.totalPages : false;
+
   const baseTitle = activeCat
     ? (lang === 'en' ? `${activeCat.name} Products` : `${activeCat.name} সমূহ`)
     : (lang === 'en' ? 'All Products' : 'সকল প্রোডাক্ট');
@@ -29,7 +41,7 @@ export async function productsMetadata(cat: string | undefined, pageParam: strin
 
   const qs = new URLSearchParams();
   if (activeCat) qs.set('cat', activeCat.id);
-  if (page > 1) qs.set('page', String(page));
+  if (page > 1 && !isOutOfRange) qs.set('page', String(page));
   const canonical = `/products${qs.toString() ? `?${qs.toString()}` : ''}`;
 
   return {
@@ -38,6 +50,7 @@ export async function productsMetadata(cat: string | undefined, pageParam: strin
     description: lang === 'en'
       ? 'Browse the full Vangcur product catalog — best prices, fast home delivery.'
       : 'ভাঙচুর-এর সম্পূর্ণ প্রোডাক্ট ক্যাটালগ দেখুন — সেরা দামে, দ্রুত হোম ডেলিভারিতে।',
+    ...(isOutOfRange ? { robots: { index: false, follow: true } } : {}),
     alternates: { canonical },
     openGraph: {
       type: 'website',
@@ -75,13 +88,18 @@ async function getCategoriesSafe() {
 
 export async function ProductsListing({ cat: catParam, page: pageParam }: { cat?: string; page?: string }) {
   const requestedPage = Math.max(1, parseInt(pageParam || '1', 10) || 1);
-  const activeCat = catParam || 'all';
+  const rawCat = catParam || 'all';
+
+  const metaCats = rawCat !== 'all' ? await getCategoriesForMeta() : [];
+  const matchedCat = rawCat !== 'all' ? metaCats.find((c) => c.id === rawCat || makeCatSlug(c.id) === rawCat) : null;
+  if (rawCat !== 'all' && !matchedCat) notFound();
+  const activeCat = matchedCat ? matchedCat.id : 'all';
 
   // 🆕 প্রধান পথ: সবই ক্যাশ থেকে (lib/productListingCache.ts) — ভিজিটর-প্রতি ডাটাবেজ কল নেই।
   // ক্যাশ/কোয়েরি ব্যর্থ হলে cached = null, তখন নিচের আগের সরাসরি-ডাটাবেজ কোড চলে (আচরণ অপরিবর্তিত)।
   const cached = await loadProductsListingCached(activeCat, requestedPage);
   if (cached) {
-    const catName = activeCat !== 'all' ? cached.cats.find((c) => c.id === activeCat)?.name : undefined;
+    const catName = activeCat !== 'all' ? (matchedCat?.name || cached.cats.find((c) => c.id === activeCat)?.name) : undefined;
     if (activeCat !== 'all' && !catName) notFound();
     return (
       <ProductsPageClient

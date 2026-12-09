@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useT } from '@/lib/i18n/useT';
+import { BKASH_NUMBER_LABEL, SUPPORT_PHONE_LABEL } from '@/lib/siteContact';
 import {
   PolicyHeader,
   PolicySection,
@@ -122,9 +123,9 @@ export default function GuideClient() {
     <>
       <PolicyHeader
         icon={<CompassNavIcon />}
-        title="ইউজার গাইড ও অর্ডার নির্দেশিকা (User Guide)"
-        subtitle="Vangcur ওয়েবসাইট ব্যবহারের সহজ ও পূর্ণাঙ্গ সহায়িকা"
-        updated="আগস্ট ২০২৬"
+        title={lang === 'en' ? 'User Guide & Ordering Instructions' : 'ইউজার গাইড ও অর্ডার নির্দেশিকা (User Guide)'}
+        subtitle={lang === 'en' ? 'A simple, complete guide to using Vangcur' : 'Vangcur ওয়েবসাইট ব্যবহারের সহজ ও পূর্ণাঙ্গ সহায়িকা'}
+        updated={lang === 'en' ? 'October 2026' : 'অক্টোবর ২০২৬'}
       />
 
       <PolicySection
@@ -261,8 +262,8 @@ export default function GuideClient() {
         <ul className={policyUlClass}>
           <PolicyBulletPoint>
             {lang === 'en'
-              ? 'Orders below ৳4,000: Send Money a fixed ৳200 advance to our official bKash number (01816-365504) or scan the on-screen QR code.'
-              : '৪,০০০ টাকার নিচে অর্ডার: ফিক্সড ২০০ টাকা বিকাশ সেন্ড মানি করুন (01816-365504) অথবা স্ক্রিনের কিউআর কোড স্ক্যান করুন।'}
+              ? `Orders below ৳4,000: Send Money a fixed ৳200 advance to our official bKash number (${BKASH_NUMBER_LABEL}) or scan the on-screen QR code.`
+              : `৪,০০০ টাকার নিচে অর্ডার: ফিক্সড ২০০ টাকা বিকাশ সেন্ড মানি করুন (${BKASH_NUMBER_LABEL}) অথবা স্ক্রিনের কিউআর কোড স্ক্যান করুন।`}
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {lang === 'en'
@@ -410,80 +411,80 @@ export default function GuideClient() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 font-body text-xs">
           <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/" className="font-extrabold text-brand-light hover:underline block mb-0.5">
-              / (হোমপেজ)
+              {lang === 'en' ? '/ (Homepage)' : '/ (হোমপেজ)'}
             </Link>
-            <span className="text-muted">হিরো স্লাইডার, ক্যাটাগরি, প্রোডাক্ট গ্রিড, রিভিউ গ্যালারি ও এফএকিউ।</span>
+            <span className="text-muted">{lang === 'en' ? 'Hero slider, categories, product grid, customer review gallery, and FAQ.' : 'হিরো স্লাইডার, ক্যাটাগরি, প্রোডাক্ট গ্রিড, রিভিউ গ্যালারি ও এফএকিউ।'}</span>
           </div>
 
           <div className="rounded-[12px] border border-brand-light/35 bg-brand-bg/20 p-3 shadow-2xs">
             <Link prefetch={false} href="/offers" className="font-extrabold text-brand-light hover:underline block mb-0.5">
-              /offers (চলতি অফারসমূহ)
+              {lang === 'en' ? '/offers (Current Offers)' : '/offers (চলতি অফারসমূহ)'}
             </Link>
-            <span className="text-muted">বিশেষ ক্যাম্পেইন, প্রমোশনাল ব্যানার ও সপ্তাহের সেরা হট ডিল হাব।</span>
+            <span className="text-muted">{lang === 'en' ? 'Special campaigns, promotional banners, and weekly hot deals hub.' : 'বিশেষ ক্যাম্পেইন, প্রমোশনাল ব্যানার ও সপ্তাহের সেরা হট ডিল হাব।'}</span>
           </div>
 
           <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/shipping" className="font-extrabold text-brand-light hover:underline block mb-0.5">
-              /shipping (অর্ডার ও শিপিং তথ্য)
+              {lang === 'en' ? '/shipping (Order & Shipping)' : '/shipping (অর্ডার ও শিপিং তথ্য)'}
             </Link>
-            <span className="text-muted">ডেলিভারি এলাকা, সময়সীমা, চার্জ ও কুরিয়ার ট্র্যাকিং নীতিমালা।</span>
+            <span className="text-muted">{lang === 'en' ? 'Delivery areas, timelines, courier charges, and tracking policy.' : 'ডেলিভারি এলাকা, সময়সীমা, চার্জ ও কুরিয়ার ট্র্যাকিং নীতিমালা।'}</span>
           </div>
 
           <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/refund-policy" className="font-extrabold text-brand-light hover:underline block mb-0.5">
-              /refund-policy (রিটার্ন ও রিফান্ড)
+              {lang === 'en' ? '/refund-policy (Returns & Refunds)' : '/refund-policy (রিটার্ন ও রিফান্ড)'}
             </Link>
-            <span className="text-muted">রিটার্ন, ১০০% ফ্রি রিপ্লেসমেন্ট ও আনবক্সিং ভিডিওর আইনি শর্তাবলী।</span>
+            <span className="text-muted">{lang === 'en' ? 'Returns, 100% free replacements, and unboxing video conditions.' : 'রিটার্ন, ১০০% ফ্রি রিপ্লেসমেন্ট ও আনবক্সিং ভিডিওর আইনি শর্তাবলী।'}</span>
           </div>
 
           <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/warranty" className="font-extrabold text-brand-light hover:underline block mb-0.5">
-              /warranty (ওয়ারেন্টি নীতিমালা)
+              {lang === 'en' ? '/warranty (Warranty Policy)' : '/warranty (ওয়ারেন্টি নীতিমালা)'}
             </Link>
-            <span className="text-muted">ওয়ারেন্টির ধরন, মেয়াদ, কভারেজ ও ক্লেইম করার নিয়ম।</span>
+            <span className="text-muted">{lang === 'en' ? 'Warranty types, durations, coverage, and how to claim.' : 'ওয়ারেন্টির ধরন, মেয়াদ, কভারেজ ও ক্লেইম করার নিয়ম।'}</span>
           </div>
 
           <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/terms" className="font-extrabold text-brand-light hover:underline block mb-0.5">
-              /terms (শর্তাবলী)
+              {lang === 'en' ? '/terms (Terms & Conditions)' : '/terms (শর্তাবলী)'}
             </Link>
-            <span className="text-muted">ডিজিটাল কমার্স পরিচালনা চুক্তি ও আইনি শর্তাবলী।</span>
+            <span className="text-muted">{lang === 'en' ? 'Digital commerce operating agreement and legal terms.' : 'ডিজিটাল কমার্স পরিচালনা চুক্তি ও আইনি শর্তাবলী।'}</span>
           </div>
 
           <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/privacy-policy" className="font-extrabold text-brand-light hover:underline block mb-0.5">
-              /privacy-policy (প্রাইভেসি পলিসি)
+              {lang === 'en' ? '/privacy-policy (Privacy Policy)' : '/privacy-policy (প্রাইভেসি পলিসি)'}
             </Link>
-            <span className="text-muted">ব্যক্তিগত তথ্যের সুরক্ষা, এনক্রিপশন ও গোপনীয়তা প্রতিশ্রুতি।</span>
+            <span className="text-muted">{lang === 'en' ? 'Personal data protection, encryption, and privacy commitment.' : 'ব্যক্তিগত তথ্যের সুরক্ষা, এনক্রিপশন ও গোপনীয়তা প্রতিশ্রুতি।'}</span>
           </div>
 
           <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/track-order" className="font-extrabold text-brand-light hover:underline block mb-0.5">
-              /track-order (অর্ডার ট্র্যাক)
+              {lang === 'en' ? '/track-order (Track Order)' : '/track-order (অর্ডার ট্র্যাক)'}
             </Link>
-            <span className="text-muted">অর্ডার নম্বর দিয়ে লাইভ পার্সেল ডেলিভারি স্ট্যাটাস ট্র্যাকিং।</span>
+            <span className="text-muted">{lang === 'en' ? 'Live parcel delivery tracking using your order number.' : 'অর্ডার নম্বর দিয়ে লাইভ পার্সেল ডেলিভারি স্ট্যাটাস ট্র্যাকিং।'}</span>
           </div>
 
           <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/account" className="font-extrabold text-brand-light hover:underline block mb-0.5">
-              /account (প্রোফাইল ড্যাশবোর্ড)
+              {lang === 'en' ? '/account (Profile Dashboard)' : '/account (প্রোফাইল ড্যাশবোর্ড)'}
             </Link>
-            <span className="text-muted">কাস্টমার প্রোফাইল, লাইভ ওয়েদার কার্ড, অর্ডার মেমো ও মেম্বারশিপ স্পিনার।</span>
+            <span className="text-muted">{lang === 'en' ? 'Customer profile, live weather card, order memos, and membership spinner.' : 'কাস্টমার প্রোফাইল, লাইভ ওয়েদার কার্ড, অর্ডার মেমো ও মেম্বারশিপ স্পিনার।'}</span>
           </div>
 
           <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/search" className="font-extrabold text-brand-light hover:underline block mb-0.5">
-              /search (সার্চ পেজ)
+              {lang === 'en' ? '/search (Search Page)' : '/search (সার্চ পেজ)'}
             </Link>
-            <span className="text-muted">বাংলা ও ইংরেজি কিওয়ার্ড দিয়ে প্রোডাক্ট সার্চ রেজাল্ট পেজ।</span>
+            <span className="text-muted">{lang === 'en' ? 'Search products using Bengali or English keywords.' : 'বাংলা ও ইংরেজি কিওয়ার্ড দিয়ে প্রোডাক্ট সার্চ রেজাল্ট পেজ।'}</span>
           </div>
         </div>
       </PolicySection>
 
       <PolicyNote type="info">
         {lang === 'en'
-          ? 'Have more questions? Contact our official WhatsApp Support directly at 01897-804055 (9:00 AM – 10:00 PM).'
-          : 'যেকোনো প্রয়োজনে সরাসরি সহায়তা পেতে আমাদের অফিসিয়াল WhatsApp নম্বরে (01897-804055) প্রতিদিন সকাল ৯:০০ টা থেকে রাত ১০:০০ টা পর্যন্ত মেসেজ দিতে পারেন।'}
+          ? `Have more questions? Contact our official WhatsApp Support directly at ${SUPPORT_PHONE_LABEL} (9:00 AM – 10:00 PM).`
+          : `যেকোনো প্রয়োজনে সরাসরি সহায়তা পেতে আমাদের অফিসিয়াল WhatsApp নম্বরে (${SUPPORT_PHONE_LABEL}) প্রতিদিন সকাল ৯:০০ টা থেকে রাত ১০:০০ টা পর্যন্ত মেসেজ দিতে পারেন।`}
       </PolicyNote>
     </>
   );

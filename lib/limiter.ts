@@ -171,10 +171,22 @@ function memCleanup(now: number) {
       const exp = Number(k.split('|').pop());
       if (!Number.isFinite(exp) || exp < keep) memWindows.delete(k);
     }
+    if (memWindows.size > 6000) {
+      for (const k of memWindows.keys()) {
+        memWindows.delete(k);
+        if (memWindows.size <= 5000) break;
+      }
+    }
   }
   if (memBuckets.size > 6000) {
     for (const [k, v] of Array.from(memBuckets.entries())) {
       if (now - v.ts > 3600_000) memBuckets.delete(k);
+    }
+    if (memBuckets.size > 6000) {
+      for (const k of memBuckets.keys()) {
+        memBuckets.delete(k);
+        if (memBuckets.size <= 5000) break;
+      }
     }
   }
 }

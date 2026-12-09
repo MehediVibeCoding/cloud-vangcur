@@ -71,7 +71,15 @@ const rl = { fails: 0, openUntil: 0, mem: new Map() };
 function memSliding(key, limit, windowSec) {
   const now = Date.now();
   const windowMs = windowSec * 1000;
-  if (rl.mem.size > 4000) for (const [k, v] of rl.mem) if (now > v.resetAt) rl.mem.delete(k);
+  if (rl.mem.size > 4000) {
+    for (const [k, v] of rl.mem) if (now > v.resetAt) rl.mem.delete(k);
+    if (rl.mem.size > 4000) {
+      for (const k of rl.mem.keys()) {
+        rl.mem.delete(k);
+        if (rl.mem.size <= 3500) break;
+      }
+    }
+  }
   const rec = rl.mem.get(key);
   if (!rec || now > rec.resetAt) {
     rl.mem.set(key, { count: 1, resetAt: now + windowMs });
@@ -224,6 +232,29 @@ function hourOfDayDhaka() {
   return (new Date().getUTCHours() + 6) % 24;
 }
 
+async function readTextLimited(request, maxBytes = 16384) {
+  const cl = Number(request.headers.get('content-length'));
+  if (Number.isFinite(cl) && cl > maxBytes) return null;
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      try { await reader.cancel(); } catch { /* ignore */ }
+      return null;
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) { merged.set(c, offset); offset += c.byteLength; }
+  return new TextDecoder().decode(merged);
+}
+
 async function lead(request, env, ctx) {
   if (request.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405, NO_STORE, { allow: 'POST' });
   try {
@@ -233,8 +264,11 @@ async function lead(request, env, ctx) {
       return json({ ok: false, error: 'Too many requests. Please try again later.' }, 429, NO_STORE, { 'retry-after': String(limit.retryAfterSec) });
     }
 
-    const payload = await request.json().catch(() => null);
-    if (!payload || typeof payload !== 'object') return json({ ok: false, error: 'Invalid payload' }, 400);
+    const raw = await readTextLimited(request, 16384);
+    if (raw === null) return json({ ok: false, error: 'Payload too large' }, 413);
+    let payload = null;
+    try { payload = JSON.parse(raw); } catch { payload = null; }
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return json({ ok: false, error: 'Invalid payload' }, 400);
 
     const action = String(payload.action || 'addLead').trim();
 
@@ -243,6 +277,7 @@ async function lead(request, env, ctx) {
       if (!validatePhone(phoneStr)) return json({ ok: false, error: 'Invalid phone format' }, 400);
 
       const productId = sanitizeValue(payload.productId, 30);
+      if (!/^[A-Za-z0-9_-]{1,30}$/.test(productId)) return json({ ok: false, error: 'Invalid product id' }, 400);
       const productName = sanitizeValue(payload.productName, 80);
       const customerName = sanitizeValue(payload.customerName, 30);
       const body = JSON.stringify({
@@ -264,7 +299,8 @@ async function lead(request, env, ctx) {
     const addr = sanitizeValue(payload.addr, 200);
     const email = sanitizeValue(payload.email, 100);
     const items = sanitizeValue(payload.items, 300);
-    const total = Number(payload.total) || 0;
+    const rawTotal = Number(payload.total);
+    const total = Number.isFinite(rawTotal) && rawTotal >= 0 && rawTotal <= 10_000_000 ? rawTotal : 0;
 
     const body = JSON.stringify({
       session_id: leadId || `LD-${Date.now()}`,
@@ -527,8 +563,13 @@ async function bkashWebhook(request, env) {
       try {
         const r = await fetch(`${env.SUPABASE_URL}/rest/v1/orders?${qs}`, { headers: H, signal: AbortSignal.timeout(5000) });
         const d = await r.json().catch(() => null);
-        return r.ok && Array.isArray(d) ? d : [];
-      } catch {
+        if (!r.ok || !Array.isArray(d)) {
+          console.warn('[bkash-webhook] pending lookup error:', r.status);
+          return [];
+        }
+        return d;
+      } catch (err) {
+        console.warn('[bkash-webhook] pending lookup failed:', String(err));
         return [];
       }
     };
@@ -611,14 +652,15 @@ async function gameScore(request, env) {
   }
   if (request.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405, NO_STORE, { allow: 'GET, POST' });
 
-  const raw = await request.text();
+  const raw = await readTextLimited(request, 16384);
+  if (raw === null) return json({ ok: false, error: 'Payload too large' }, 413);
   let body;
   try {
     body = JSON.parse(raw);
   } catch {
     return json({ ok: false, error: 'Bad request' }, 400);
   }
-  body = body && typeof body === 'object' ? body : {};
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ ok: false, error: 'Bad request' }, 400);
   const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
   if (body.source === 'account' || !phone) return delegateToMain(env, request, raw); // লগইন-সেশন/RLS-নির্ভর পথ
 

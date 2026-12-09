@@ -81,7 +81,7 @@ export default function RefundPolicyClient() {
         icon={<ReturnBoxIcon />}
         title={lang === 'en' ? 'Return & Refund Policy' : 'রিটার্ন ও রিফান্ড পলিসি (Return & Refund Policy)'}
         subtitle={lang === 'en' ? 'Replacement, return and claim settlement policy' : 'রিপ্লেসমেন্ট, রিটার্ন ও দাবি নিষ্পত্তির আইনি নীতিমালা'}
-        updated={lang === 'en' ? 'August 2026' : 'আগস্ট ২০২৬'}
+        updated={lang === 'en' ? 'October 2026' : 'অক্টোবর ২০২৬'}
       />
 
       <PolicySection

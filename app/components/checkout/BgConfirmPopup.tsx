@@ -7,7 +7,8 @@ import { createClient } from '@/lib/supabase/client';
 import { fetchFullOrder, readLatestGuestOrder, clearPendingOrder } from '@/lib/orderStatus';
 import { mapSupabaseOrderRow } from '@/lib/orderMapping';
 import { stashInvoicePhone } from '@/lib/invoicePhone';
-import { useAuthStore } from '@/lib/store/authStore';
+import { lockBody, unlockBody } from '@/lib/bodyScrollLock';
+import { showToast } from '@/lib/toast';
 import { SHOW_BG_CONFIRM_EVENT } from '@/lib/uiEvents';
 import { useT } from '@/lib/i18n/useT';
 import type { Order } from '@/types';
@@ -120,16 +121,21 @@ export default function BgConfirmPopup() {
   const { t, lang } = useT();
   const router = useRouter();
   const supabase = useRef(createClient()).current;
-  const currentUser = useAuthStore((s) => s.currentUser);
   const [open, setOpen] = useState(false);
   const [order, setOrder] = useState<Order | null>(null);
   const [phone, setPhone] = useState<string | undefined>(undefined);
-  const [copyLabel, setCopyLabel] = useState<string>(() => (lang === 'en' ? 'Copy' : 'কপি'));
+  const [copied, setCopied] = useState(false);
   const orderRef = useRef<Order | null>(null);
   const phoneRef = useRef<string | undefined>(undefined);
 
   useEffect(() => { orderRef.current = order; }, [order]);
   useEffect(() => { phoneRef.current = phone; }, [phone]);
+
+  useEffect(() => {
+    if (!open || !order) return undefined;
+    lockBody();
+    return () => unlockBody();
+  }, [open, order]);
 
   const showPopup = useCallback((o: Order, p?: string, playAudio = true) => {
     if (typeof window !== 'undefined') {
@@ -205,13 +211,33 @@ export default function BgConfirmPopup() {
 
   const copyOrderNum = async () => {
     if (!order) return;
+    const text = String(order.orderNum);
+    let ok = false;
     try {
-      await navigator.clipboard.writeText(String(order.orderNum));
+      await navigator.clipboard.writeText(text);
+      ok = true;
     } catch {
-      // ignore
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        ok = false;
+      }
     }
-    setCopyLabel(t('কপি হয়েছে!'));
-    setTimeout(() => setCopyLabel(lang === 'en' ? 'Copy' : 'কপি'), 2000);
+    if (!ok) {
+      showToast(t('কপি করা যায়নি — নম্বরটি চেপে ধরে কপি করুন'));
+      return;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const downloadInvoice = () => {
@@ -257,6 +283,9 @@ export default function BgConfirmPopup() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 8 }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('অর্ডার কনফার্ম হয়েছে!')}
             className="relative z-10 w-full max-w-[430px] overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 sm:p-7 text-center shadow-sh3 ring-1 ring-white/80"
           >
             <HeaderDecor />
@@ -289,8 +318,8 @@ export default function BgConfirmPopup() {
                 onClick={copyOrderNum}
                 className="ml-1 inline-flex items-center gap-1 rounded-full border border-brand-light/40 bg-white px-2.5 py-1 font-body text-[11px] font-bold text-brand-light shadow-xs transition-colors hover:bg-brand-light hover:text-white"
               >
-                {copyLabel === 'Copy' || copyLabel === 'কপি' ? <IconCopy /> : <IconCheck />}
-                <span>{copyLabel}</span>
+                {!copied ? <IconCopy /> : <IconCheck />}
+                <span>{copied ? (lang === 'en' ? 'Copied!' : 'কপি হয়েছে!') : (lang === 'en' ? 'Copy' : 'কপি')}</span>
               </motion.button>
             </div>
 

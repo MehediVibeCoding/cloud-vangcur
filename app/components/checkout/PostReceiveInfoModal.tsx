@@ -118,8 +118,8 @@ export default function PostReceiveInfoModal() {
   }, [pathname]);
 
   useEffect(() => {
-    if (open) lockBody();
-    else unlockBody();
+    if (!open) return undefined;
+    lockBody();
     return () => unlockBody();
   }, [open]);
 
@@ -136,7 +136,12 @@ export default function PostReceiveInfoModal() {
       />
 
       <div className="fixed inset-0 z-[1215] flex items-center justify-center p-4">
-        <div className="no-scrollbar relative w-full max-w-[440px] max-h-[92vh] overflow-y-auto overflow-x-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 sm:p-7 text-center shadow-sh3 ring-1 ring-white/80 animate-section-reveal">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'en' ? 'Important: What to do After Delivery' : 'প্রোডাক্ট পাওয়ার পর করণীয়'}
+          className="no-scrollbar relative w-full max-w-[440px] max-h-[92vh] overflow-y-auto overflow-x-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 sm:p-7 text-center shadow-sh3 ring-1 ring-white/80 animate-section-reveal"
+        >
           <HeaderDecor />
 
           <div className="relative z-10 mx-auto mb-3.5 flex h-16 w-16 items-center justify-center rounded-full border border-brand-light/40 bg-brand-bg/60 shadow-[0_4px_20px_rgba(68,167,252,0.22)]">

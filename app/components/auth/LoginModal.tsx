@@ -12,6 +12,7 @@ import { useAuthStore } from '@/lib/store/authStore';
 import {
   signInWithPassword, signUp, signInWithGoogle,
   syncWishlistFromSupabase, saveWishlistToSupabase, mergeGuestOrdersToUser,
+  markWishlistSyncedFromServer,
   requestPasswordReset,
 } from '@/lib/authData';
 import { checkPasswordStrength } from '@/lib/passwordStrength';
@@ -289,6 +290,8 @@ export default function LoginModal({
   const [rHoneypot, setRHoneypot] = useState('');
   const [showRPass, setShowRPass] = useState(false);
   const [rErr, setRErr] = useState('');
+  const [rNameErr, setRNameErr] = useState(false);
+  const [rPhoneErr, setRPhoneErr] = useState(false);
   const [rEmailErr, setREmailErr] = useState('');
   const [rPassErr, setRPassErr] = useState(false);
 
@@ -304,8 +307,9 @@ export default function LoginModal({
   const [registerSentEmail, setRegisterSentEmail] = useState('');
 
   useEffect(() => {
-    if (isOpen) lockBody();
-    else unlockBody();
+    if (!isOpen) return undefined;
+    lockBody();
+    return () => unlockBody();
   }, [isOpen]);
 
   useEffect(() => {
@@ -314,6 +318,8 @@ export default function LoginModal({
       setLEmailErr('');
       setLPassErr('');
       setRErr('');
+      setRNameErr(false);
+      setRPhoneErr(false);
       setREmailErr('');
       setRPassErr(false);
       setForgotEmailErr('');
@@ -328,6 +334,7 @@ export default function LoginModal({
   async function applyWishlistSync(userId: string) {
     const items = await syncWishlistFromSupabase(supabase, userId);
     if (items) {
+      markWishlistSyncedFromServer();
       useWishlistStore.getState().setWishlist(items);
     } else {
       const local = useWishlistStore.getState().wishlist;
@@ -335,7 +342,7 @@ export default function LoginModal({
     }
   }
 
-  const switchToRegister = () => { setMode('register'); setRegisterSent(false); setRErr(''); setREmailErr(''); setRPassErr(false); };
+  const switchToRegister = () => { setMode('register'); setRegisterSent(false); setRErr(''); setRNameErr(false); setRPhoneErr(false); setREmailErr(''); setRPassErr(false); };
   const switchToLogin = () => { setMode('login'); setRegisterSent(false); setLEmailErr(''); setLPassErr(''); };
   const switchToForgot = () => { setMode('forgot'); setForgotSubmitted(false); setForgotEmailErr(''); setForgotEmail(lEmail); };
 
@@ -358,7 +365,16 @@ export default function LoginModal({
         setForgotEmailErr(t('আপনি দৈনিক ৩ বার পাসওয়ার্ড রিসেটের লিমিটে পৌঁছে গেছেন। আগামীকাল আবার চেষ্টা করুন।'));
         return;
       }
-      await requestPasswordReset(supabase, em);
+      const { error } = await requestPasswordReset(supabase, em);
+      if (error) {
+        const msg = (error.message || '').toLowerCase();
+        if (msg.includes('rate limit') || msg.includes('seconds') || error.status === 429) {
+          setForgotEmailErr(t('অল্প সময়ে অনেকবার চেষ্টা হয়েছে, কয়েক সেকেন্ড পরে আবার চেষ্টা করুন'));
+        } else {
+          setForgotEmailErr(t('রিসেট লিংক পাঠানো যায়নি, একটু পরে আবার চেষ্টা করুন'));
+        }
+        return;
+      }
       setForgotSubmitted(true);
     } catch {
       setForgotEmailErr(t('কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করুন'));
@@ -383,7 +399,8 @@ export default function LoginModal({
 
     try {
       const redirectPath = sessionStorage.getItem('vc_auth_redirect');
-      if (isSafeRedirect(redirectPath) && window.location.pathname !== redirectPath) {
+      if (redirectPath) sessionStorage.removeItem('vc_auth_redirect');
+      if (!orderMode && isSafeRedirect(redirectPath) && window.location.pathname !== redirectPath) {
         // মডাল বন্ধ হওয়ার (onClose() উপরে) effect cleanup যেন নিচের
         // router.push()-কে deferred history.back() দিয়ে উল্টে না দেয়।
         suppressHistoryCleanup();
@@ -422,17 +439,27 @@ export default function LoginModal({
     }
   };
 
+  const scrollAndFocusField = (id: string) => {
+    if (typeof document === 'undefined') return;
+    setTimeout(() => {
+      const el = document.getElementById(id) as HTMLInputElement | null;
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.focus({ preventScroll: true });
+    }, 50);
+  };
+
   const runLogin = async () => {
     const em = sanitizeEmailInput(lEmail.trim());
     const pw = lPass;
     setLEmailErr('');
     setLPassErr('');
 
-    let blocked = false;
-    if (!em) { setLEmailErr(t('ইমেইল দিন')); blocked = true; }
-    else if (!validateEmail(em)) { setLEmailErr(t('সঠিক ইমেইল ঠিকানা দিন')); blocked = true; }
-    if (!pw) { setLPassErr(t('পাসওয়ার্ড দিন')); blocked = true; }
-    if (blocked) return;
+    let firstErrId = '';
+    if (!em) { setLEmailErr(t('ইমেইল দিন')); firstErrId = 'vc-login-email'; }
+    else if (!validateEmail(em)) { setLEmailErr(t('সঠিক ইমেইল ঠিকানা দিন')); firstErrId = 'vc-login-email'; }
+    if (!pw) { setLPassErr(t('পাসওয়ার্ড দিন')); if (!firstErrId) firstErrId = 'vc-login-pass'; }
+    if (firstErrId) { scrollAndFocusField(firstErrId); return; }
 
     const verified = await runTurnstileCheck();
     if (verified !== 'ok') {
@@ -465,8 +492,9 @@ export default function LoginModal({
     const safeUser: CurrentUser = {
       id: data.user.id,
       email: data.user.email,
-      name: data.user.user_metadata?.name || 'Customer',
+      name: data.user.user_metadata?.full_name || data.user.user_metadata?.name || data.user.email?.split('@')[0] || 'Customer',
       phone: data.user.user_metadata?.phone || '',
+      createdAt: data.user.created_at,
     };
     await finishAuthSuccess(safeUser, t('লগইন সফল হয়েছে'));
   };
@@ -479,19 +507,36 @@ export default function LoginModal({
     const em = sanitizeEmailInput(rEmail.trim());
     const pw = rPass;
     setRErr('');
+    setRNameErr(false);
+    setRPhoneErr(false);
     setREmailErr('');
     setRPassErr(false);
 
+    let topErrMsg = '';
+    let firstErrId = '';
     if (!validateName(nm)) {
-      setRErr(lang === 'en'
+      setRNameErr(true);
+      topErrMsg = lang === 'en'
         ? `Enter a plain name of 3-${MAX_NAME_LEN} characters (no symbols/emoji)`
-        : `৩-${MAX_NAME_LEN} অক্ষরের প্লেন নাম দিন (কোনো চিহ্ন/ইমোজি ছাড়া)`);
+        : `৩-${MAX_NAME_LEN} অক্ষরের প্লেন নাম দিন (কোনো চিহ্ন/ইমোজি ছাড়া)`;
+      firstErrId = 'vc-reg-name';
+    }
+    if (!ph || !validatePhone(ph)) {
+      setRPhoneErr(true);
+      if (!topErrMsg) topErrMsg = t('সঠিক বাংলাদেশী মোবাইল নম্বর দিন (01XXXXXXXXX)');
+      if (!firstErrId) firstErrId = 'vc-reg-phone';
+    }
+    if (!em || !validateEmail(em)) {
+      setREmailErr(t('সঠিক ইমেইল ঠিকানা দিন'));
+      if (!firstErrId) firstErrId = 'vc-reg-email';
+    }
+    if (firstErrId) {
+      if (topErrMsg) setRErr(topErrMsg);
+      scrollAndFocusField(firstErrId);
       return;
     }
-    if (!ph || !validatePhone(ph)) { setRErr(t('সঠিক বাংলাদেশী মোবাইল নম্বর দিন (01XXXXXXXXX)')); return; }
-    if (!em || !validateEmail(em)) { setREmailErr(t('সঠিক ইমেইল ঠিকানা দিন')); return; }
     const strength = await checkPasswordStrength(pw);
-    if (!strength.minLenOk || !strength.ok) { setRPassErr(true); return; }
+    if (!strength.minLenOk || !strength.ok) { setRPassErr(true); scrollAndFocusField('vc-reg-pass'); return; }
 
     const verified = await runTurnstileCheck();
     if (verified !== 'ok') { setRErr(turnstileMessage(verified)); return; }
@@ -593,6 +638,9 @@ export default function LoginModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 8 }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
             className="no-scrollbar relative z-10 max-h-[92vh] w-full max-w-[400px] overflow-y-auto overflow-x-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
           >
             <div className={`relative overflow-hidden px-7 pt-8 text-center ${(mode === 'forgot' && forgotSubmitted) || (mode === 'register' && registerSent) ? 'pb-3' : 'pb-5'}`}>
@@ -602,6 +650,7 @@ export default function LoginModal({
                 transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                 onClick={onClose}
                 title={t('বন্ধ করুন')}
+                aria-label={t('বন্ধ করুন')}
                 className="absolute right-3.5 top-3.5 z-[1] flex h-[32px] w-[32px] items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
               >
                 <IconClose />
@@ -625,10 +674,11 @@ export default function LoginModal({
               ) : mode === 'login' ? (
                 <div className="flex flex-col gap-3.5">
                   <div>
-                    <label className={fieldLabelClass}>{t('ইমেইল')}</label>
+                    <label htmlFor="vc-login-email" className={fieldLabelClass}>{t('ইমেইল')}</label>
                     <div className="relative">
                       <span className={fieldIconWrapClass}><IconMail /></span>
                       <input
+                        id="vc-login-email"
                         type="email" placeholder="name@example.com" autoComplete="email" maxLength={MAX_EMAIL_LEN}
                         value={lEmail} onChange={(e) => { setLEmail(sanitizeEmailInput(e.target.value)); if (lEmailErr) setLEmailErr(''); }}
                         className={fieldClass(!!lEmailErr)}
@@ -637,10 +687,11 @@ export default function LoginModal({
                     <FieldError text={lEmailErr} />
                   </div>
                   <div>
-                    <label className={fieldLabelClass}>{t('পাসওয়ার্ড')}</label>
+                    <label htmlFor="vc-login-pass" className={fieldLabelClass}>{t('পাসওয়ার্ড')}</label>
                     <div className="relative">
                       <span className={fieldIconWrapClass}><IconLock /></span>
                       <input
+                        id="vc-login-pass"
                         type={showLPass ? 'text' : 'password'} placeholder={t('আপনার পাসওয়ার্ড দিন')}
                         autoComplete="current-password" value={lPass} maxLength={MAX_PASS_LEN}
                         onChange={(e) => { setLPass(e.target.value); if (lPassErr) setLPassErr(''); }}
@@ -649,6 +700,7 @@ export default function LoginModal({
                       />
                       <button
                         type="button" title={showLPass ? t('পাসওয়ার্ড লুকান') : t('পাসওয়ার্ড দেখুন')} onClick={() => setShowLPass((v) => !v)}
+                        aria-label={showLPass ? t('পাসওয়ার্ড লুকান') : t('পাসওয়ার্ড দেখুন')}
                         className={`absolute right-3.5 top-1/2 flex -translate-y-1/2 items-center p-1 text-muted transition-brand ${showLPass ? 'text-brand-light' : ''}`}
                       >
                         <IconEye off={showLPass} />
@@ -713,28 +765,30 @@ export default function LoginModal({
                     />
                   </div>
                   <div>
-                    <label className={fieldLabelClass}>{t('পূর্ণ নাম')}</label>
+                    <label htmlFor="vc-reg-name" className={fieldLabelClass}>{t('পূর্ণ নাম')}</label>
                     <div className="relative">
                       <span className={fieldIconWrapClass}><IconUser /></span>
-                      <input placeholder={t('আপনার পূর্ণ নাম লিখুন')} maxLength={MAX_NAME_LEN} value={rName} onChange={(e) => setRName(sanitizePlainName(cleanTyping(e.target.value)))} className={fieldClass(false)} />
+                      <input id="vc-reg-name" placeholder={t('আপনার পূর্ণ নাম লিখুন')} maxLength={MAX_NAME_LEN} value={rName} onChange={(e) => { setRName(sanitizePlainName(cleanTyping(e.target.value))); if (rNameErr) setRNameErr(false); }} className={fieldClass(rNameErr)} />
                     </div>
                   </div>
                   <div>
-                    <label className={fieldLabelClass}>{t('মোবাইল নম্বর')}</label>
+                    <label htmlFor="vc-reg-phone" className={fieldLabelClass}>{t('মোবাইল নম্বর')}</label>
                     <div className="relative">
                       <span className={fieldIconWrapClass}><IconPhone /></span>
                       <input
+                        id="vc-reg-phone"
                         type="tel" placeholder="01XXXXXXXXX" maxLength={PHONE_INPUT_MAX_CHARS} inputMode="numeric"
-                        value={rPhone} onChange={(e) => setRPhone(sanitizePhoneInput(e.target.value))}
-                        className={fieldClass(false)}
+                        value={rPhone} onChange={(e) => { setRPhone(sanitizePhoneInput(e.target.value)); if (rPhoneErr) setRPhoneErr(false); }}
+                        className={fieldClass(rPhoneErr)}
                       />
                     </div>
                   </div>
                   <div>
-                    <label className={fieldLabelClass}>{t('ইমেইল')}</label>
+                    <label htmlFor="vc-reg-email" className={fieldLabelClass}>{t('ইমেইল')}</label>
                     <div className="relative">
                       <span className={fieldIconWrapClass}><IconMail /></span>
                       <input
+                        id="vc-reg-email"
                         type="email" placeholder="name@example.com" value={rEmail} maxLength={MAX_EMAIL_LEN}
                         onChange={(e) => { setREmail(sanitizeEmailInput(e.target.value)); if (rEmailErr) setREmailErr(''); }}
                         className={fieldClass(!!rEmailErr)}
@@ -743,10 +797,11 @@ export default function LoginModal({
                     <FieldError text={rEmailErr} />
                   </div>
                   <div>
-                    <label className={fieldLabelClass}>{t('পাসওয়ার্ড')}</label>
+                    <label htmlFor="vc-reg-pass" className={fieldLabelClass}>{t('পাসওয়ার্ড')}</label>
                     <div className="relative">
                       <span className={fieldIconWrapClass}><IconLock /></span>
                       <input
+                        id="vc-reg-pass"
                         type={showRPass ? 'text' : 'password'} placeholder={t('কমপক্ষে ৮ অক্ষর, শক্তিশালী পাসওয়ার্ড')}
                         value={rPass} maxLength={MAX_PASS_LEN}
                         onChange={(e) => { setRPass(e.target.value); if (rPassErr) setRPassErr(false); }}
@@ -754,6 +809,7 @@ export default function LoginModal({
                       />
                       <button
                         type="button" title={showRPass ? t('পাসওয়ার্ড লুকান') : t('পাসওয়ার্ড দেখুন')} onClick={() => setShowRPass((v) => !v)}
+                        aria-label={showRPass ? t('পাসওয়ার্ড লুকান') : t('পাসওয়ার্ড দেখুন')}
                         className={`absolute right-3.5 top-1/2 flex -translate-y-1/2 items-center p-1 text-muted transition-brand ${showRPass ? 'text-brand-light' : ''}`}
                       >
                         <IconEye off={showRPass} />
@@ -795,10 +851,11 @@ export default function LoginModal({
                   ) : (
                     <>
                       <div>
-                        <label className={fieldLabelClass}>{t('ইমেইল')}</label>
+                        <label htmlFor="vc-forgot-email" className={fieldLabelClass}>{t('ইমেইল')}</label>
                         <div className="relative">
                           <span className={fieldIconWrapClass}><IconMail /></span>
                           <input
+                            id="vc-forgot-email"
                             type="email" placeholder="name@example.com" autoComplete="email" maxLength={MAX_EMAIL_LEN}
                             value={forgotEmail} onChange={(e) => { setForgotEmail(sanitizeEmailInput(e.target.value)); if (forgotEmailErr) setForgotEmailErr(''); }}
                             onKeyDown={(e) => { if (e.key === 'Enter') handleForgotSubmit(); }}

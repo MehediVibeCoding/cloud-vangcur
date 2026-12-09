@@ -18,6 +18,7 @@ import { useWishlistStore } from '@/lib/store/wishlistStore';
 import { useAuthStore } from '@/lib/store/authStore';
 import {
   checkOAuthCallback, syncWishlistFromSupabase, saveWishlistToSupabase, mergeGuestOrdersToUser,
+  markWishlistSyncedFromServer, consumeWishlistSyncedFromServer,
 } from '@/lib/authData';
 import { useT } from '@/lib/i18n/useT';
 
@@ -33,11 +34,13 @@ export default function AuthEffects() {
 
   useEffect(() => {
     if (oauthCheckedRef.current) return;
+    if (window.location.pathname.startsWith('/reset-password')) return;
     oauthCheckedRef.current = true;
 
     async function applyWishlistSync(userId: string) {
       const items = await syncWishlistFromSupabase(supabase, userId);
       if (items) {
+        markWishlistSyncedFromServer();
         useWishlistStore.getState().setWishlist(items);
       } else {
         const local = useWishlistStore.getState().wishlist;
@@ -46,6 +49,16 @@ export default function AuthEffects() {
     }
 
     const run = async () => {
+      if (window.location.pathname.startsWith('/checkout')) {
+        try {
+          if (sessionStorage.getItem('vc_checkout_oauth_done') === '1') {
+            sessionStorage.removeItem('vc_checkout_oauth_done');
+            return;
+          }
+        } catch {
+          // ignore
+        }
+      }
       const safeUser = await checkOAuthCallback(supabase);
       if (!safeUser) return;
       // 🛡️ আগে গেস্ট-অর্ডার জোড়া লাগানোর কাজ সম্পূর্ণ শেষ করা হচ্ছে,
@@ -57,6 +70,7 @@ export default function AuthEffects() {
 
       try {
         const redirectPath = sessionStorage.getItem('vc_auth_redirect');
+        if (redirectPath) sessionStorage.removeItem('vc_auth_redirect');
         if (isSafeRedirect(redirectPath) && window.location.pathname !== redirectPath) {
           router.push(redirectPath);
         }
@@ -80,6 +94,7 @@ export default function AuthEffects() {
   useEffect(() => {
     const unsub = useWishlistStore.subscribe((state, prevState) => {
       if (state.wishlist === prevState.wishlist) return;
+      if (consumeWishlistSyncedFromServer()) return;
       const user = useAuthStore.getState().currentUser;
       if (!user?.id) return;
       saveWishlistToSupabase(supabase, user.id, state.wishlist);

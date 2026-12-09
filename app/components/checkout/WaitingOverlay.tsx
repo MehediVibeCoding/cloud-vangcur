@@ -13,6 +13,8 @@ import {
 } from '@/lib/orderStatus';
 import { mapSupabaseOrderRow } from '@/lib/orderMapping';
 import { useAuthStore } from '@/lib/store/authStore';
+import { showToast } from '@/lib/toast';
+import useHistoryModal, { suppressHistoryCleanup } from '@/lib/useHistoryModal';
 import { DEFAULT_FOOTER } from '@/lib/footerData';
 import {
   OPEN_WAIT_OVERLAY_EVENT, SHOW_BG_CONFIRM_EVENT,
@@ -210,7 +212,7 @@ export default function WaitingOverlay() {
   const [orderId, setOrderId] = useState<string | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
   const [status, setStatus] = useState<OrderStatus>('pending');
-  const [copyLabel, setCopyLabel] = useState<string>(() => (lang === 'en' ? 'Copy' : 'কপি'));
+  const [copied, setCopied] = useState(false);
   const currentUser = useAuthStore((s) => s.currentUser);
   const orderRef = useRef<Order | null>(null);
   const phoneRef = useRef<string>('');
@@ -351,13 +353,22 @@ export default function WaitingOverlay() {
     return () => unlockBody();
   }, [visible, minimized]);
 
+  useHistoryModal(
+    visible && !minimized,
+    () => {
+      if (status === 'pending') setMinimized(true);
+      else dismissForce();
+    },
+    'waiting-overlay'
+  );
+
   if (visible && (pathname?.startsWith('/checkout/status') || pathname?.startsWith('/checkout/invoice'))) return null;
   if (!visible || !order) return null;
 
   const isPending = status === 'pending';
   const isRejected = status === 'cancelled' || status === 'rejected';
   const isGuest = !currentUser;
-  const advanceAmount = order.advancePaid || 200;
+  const advanceAmount = typeof order.advancePaid === 'number' ? order.advancePaid : null;
 
   const dismissForce = () => {
     if (isRejected && orderId && typeof window !== 'undefined') {
@@ -372,17 +383,40 @@ export default function WaitingOverlay() {
 
   const retryOrder = () => {
     dismissForce();
+    // AGENTS.md নিয়ম ২.৩: মডাল বন্ধের পরপরই router.push() হলে আগে suppressHistoryCleanup()
+    suppressHistoryCleanup();
     router.push('/');
   };
 
   const copyOrderNum = async () => {
+    if (!order) return;
+    const text = String(order.orderNum);
+    let ok = false;
     try {
-      await navigator.clipboard.writeText(String(order.orderNum));
+      await navigator.clipboard.writeText(text);
+      ok = true;
     } catch {
-      // ignore
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        ok = false;
+      }
     }
-    setCopyLabel(t('কপি হয়েছে!'));
-    setTimeout(() => setCopyLabel(lang === 'en' ? 'Copy' : 'কপি'), 2000);
+    if (!ok) {
+      showToast(t('কপি করা যায়নি — নম্বরটি চেপে ধরে কপি করুন'));
+      return;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   // 🌟 মিনিমাইজড অবস্থায় স্প্রিং বাবল বাটন — মূল পজিশন: ডান-নিচের কোণে
@@ -413,7 +447,12 @@ export default function WaitingOverlay() {
 
       {/* মোবাইলে ১০০% এজ-টু-এজ ফুলস্ক্রিন ও ডেস্কে সেন্ট্রাল মোডাল */}
       <div className="fixed inset-0 z-[1205] flex items-center justify-center p-0 sm:p-4">
-        <div className="no-scrollbar relative w-full h-full min-h-dvh sm:min-h-0 sm:h-auto sm:max-w-[440px] sm:max-h-[92vh] overflow-y-auto overflow-x-hidden rounded-none sm:rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 sm:p-7 text-center shadow-none sm:shadow-sh3 sm:ring-1 sm:ring-white/80 animate-section-reveal flex flex-col justify-center sm:justify-start">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('ধন্যবাদ!')}
+          className="no-scrollbar relative w-full h-full min-h-dvh sm:min-h-0 sm:h-auto sm:max-w-[440px] sm:max-h-[92vh] overflow-y-auto overflow-x-hidden rounded-none sm:rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 sm:p-7 text-center shadow-none sm:shadow-sh3 sm:ring-1 sm:ring-white/80 animate-section-reveal flex flex-col justify-center sm:justify-start"
+        >
           <HeaderDecor />
 
           {/* ========================================================================= */}
@@ -433,10 +472,24 @@ export default function WaitingOverlay() {
 
               {/* ক্লাসিক মূল বাক্য */}
               <p className="relative z-10 mb-4 font-body text-[13px] leading-relaxed text-ink/80">
-                {lang === 'en' ? (
-                  <>Your order is pending. We are verifying your ৳{advanceAmount.toLocaleString('en-US')} payment. You will usually get confirmation <strong className="text-ink font-bold">within 5–10 minutes</strong> (maximum 30 minutes).</>
+                {advanceAmount === 0 ? (
+                  lang === 'en' ? (
+                    <>Your order is pending (Cash on Delivery). We are verifying your order details. You will usually get confirmation <strong className="text-ink font-bold">within 5–10 minutes</strong> (maximum 30 minutes).</>
+                  ) : (
+                    <>আপনার অর্ডারটি পেন্ডিং অবস্থায় আছে (ক্যাশ অন ডেলিভারি)। আমরা আপনার অর্ডার তথ্য যাচাই করছি। সাধারণত <strong className="text-ink font-bold">৫–১০ মিনিটের মধ্যে</strong> কনফার্মেশন পাবেন (সর্বোচ্চ ৩০ মিনিট)।</>
+                  )
+                ) : advanceAmount !== null ? (
+                  lang === 'en' ? (
+                    <>Your order is pending. We are verifying your ৳{advanceAmount.toLocaleString('en-US')} payment. You will usually get confirmation <strong className="text-ink font-bold">within 5–10 minutes</strong> (maximum 30 minutes).</>
+                  ) : (
+                    <>আপনার অর্ডারটি পেন্ডিং অবস্থায় আছে। আপনার ৳{advanceAmount.toLocaleString('en-US')} টাকার পেমেন্ট আমরা যাচাই করছি। সাধারণত <strong className="text-ink font-bold">৫–১০ মিনিটের মধ্যে</strong> কনফার্মেশন পাবেন (সর্বোচ্চ ৩০ মিনিট)।</>
+                  )
                 ) : (
-                  <>আপনার অর্ডারটি পেন্ডিং অবস্থায় আছে। আপনার ৳{advanceAmount.toLocaleString('en-US')} টাকার পেমেন্ট আমরা যাচাই করছি। সাধারণত <strong className="text-ink font-bold">৫–১০ মিনিটের মধ্যে</strong> কনফার্মেশন পাবেন (সর্বোচ্চ ৩০ মিনিট)।</>
+                  lang === 'en' ? (
+                    <>Your order is pending. We are verifying your payment. You will usually get confirmation <strong className="text-ink font-bold">within 5–10 minutes</strong> (maximum 30 minutes).</>
+                  ) : (
+                    <>আপনার অর্ডারটি পেন্ডিং অবস্থায় আছে। আপনার পেমেন্ট আমরা যাচাই করছি। সাধারণত <strong className="text-ink font-bold">৫–১০ মিনিটের মধ্যে</strong> কনফার্মেশন পাবেন (সর্বোচ্চ ৩০ মিনিট)।</>
+                  )
                 )}
               </p>
 
@@ -448,8 +501,8 @@ export default function WaitingOverlay() {
                   onClick={copyOrderNum}
                   className="ml-1 inline-flex items-center gap-1 rounded-full border border-brand-light/40 bg-white px-2.5 py-1 font-body text-[11px] font-bold text-brand-light shadow-xs transition-colors hover:bg-brand-light hover:text-white active:scale-95"
                 >
-                  {copyLabel === 'Copy' || copyLabel === 'কপি' ? <IconCopy /> : <IconCheck />}
-                  <span>{copyLabel}</span>
+                  {!copied ? <IconCopy /> : <IconCheck />}
+                  <span>{copied ? (lang === 'en' ? 'Copied!' : 'কপি হয়েছে!') : (lang === 'en' ? 'Copy' : 'কপি')}</span>
                 </button>
               </div>
 

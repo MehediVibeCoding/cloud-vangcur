@@ -9,16 +9,18 @@
 // revalidate-catalog 'search' ট্যাগ মোছে আর এজ-ক্যাশও পার্জ করে (app/api/revalidate-catalog/route.ts), তাই অ্যাডমিন-বদল
 // ১ ঘণ্টা অপেক্ষা করে না। শুধু স্টক/বিবরণ বদল ডিজাইন অনুযায়ী 'search' মোছে না — সেগুলো আগের মতোই TTL-এ ঠিক হয়।
 
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getCachedCatalogIndex } from '@/lib/catalogIndex';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const hasParams = [...req.nextUrl.searchParams.keys()].length > 0;
     const products = await getCachedCatalogIndex();
-    return NextResponse.json(
-      { products },
-      { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=3600, stale-while-revalidate=300' } },
-    );
+    const cacheControl =
+      hasParams || !products.length
+        ? 'no-store'
+        : 'public, max-age=60, s-maxage=3600, stale-while-revalidate=300';
+    return NextResponse.json({ products }, { headers: { 'Cache-Control': cacheControl } });
   } catch {
     return NextResponse.json({ products: [] }, { headers: { 'Cache-Control': 'no-store' } });
   }

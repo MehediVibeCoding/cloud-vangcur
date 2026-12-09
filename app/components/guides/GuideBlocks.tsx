@@ -26,6 +26,7 @@ import { GuideIcon, GuideCheckboxIcon, GuideChevronIcon, GuideArrowRightIcon } f
 import GuideImageSlider, { resolveGuideSlides } from './GuideImageSlider';
 import { renderLinkedText } from '@/lib/linkedText';
 import { optimizeCloudinaryUrl, buildImageSrcSet } from '@/lib/cloudinaryUrl';
+import { sanitizeHref } from '@/lib/security';
 
 type Lang = 'bn' | 'en';
 
@@ -293,7 +294,7 @@ function ComparisonTableBlockView({ block, lang }: { block: ComparisonTableBlock
         <table className="w-full min-w-[560px] border-separate border-spacing-0 font-body text-[14px]">
           <thead>
             <tr>
-              <th className="sticky left-0 z-10 bg-[#DCEBFD] px-4 py-3 text-left font-bold text-ink shadow-[2px_0_4px_rgba(0,0,0,0.06)]">
+              <th className="sticky left-0 z-10 bg-[#DCEBFD] dark:bg-brand-dark-card px-4 py-3 text-left font-bold text-ink shadow-[2px_0_4px_rgba(0,0,0,0.06)]">
                 {lang === 'en' ? 'Feature' : 'বিষয়'}
               </th>
               {block.columnHeaders.map((h, i) => (
@@ -305,7 +306,7 @@ function ComparisonTableBlockView({ block, lang }: { block: ComparisonTableBlock
           </thead>
           <tbody>
             {block.rows.map((row, i) => {
-              const rowBg = i % 2 ? 'bg-white' : 'bg-[#EFF6FF]';
+              const rowBg = i % 2 ? 'bg-white' : 'bg-[#EFF6FF] dark:bg-brand-dark-card';
               return (
                 <tr key={i}>
                   <td
@@ -529,14 +530,18 @@ function ProductRecommendationBlockView({
         href={product.href}
         className="flex flex-col gap-4 overflow-hidden rounded-2xl border border-brand-light/30 bg-gradient-to-br from-[#F0F7FF] via-white to-white p-4 shadow-sh1 transition-transform hover:scale-[1.01] sm:flex-row sm:items-center"
       >
-        <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-xl bg-white sm:h-24 sm:w-24">
-          <img
-            src={optimizeCloudinaryUrl(product.image, 400)}
-            alt={title}
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-contain p-1.5"
-          />
+        <div className="relative flex h-40 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white sm:h-24 sm:w-24">
+          {product.image?.trim() ? (
+            <img
+              src={optimizeCloudinaryUrl(product.image, 400)}
+              alt={title}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-contain p-1.5"
+            />
+          ) : (
+            <GuideIcon name="box" className="h-8 w-8 text-brand-light/60" />
+          )}
         </div>
         <div className="flex-1">
           <h3 className="font-body text-[16px] font-bold text-ink">{title}</h3>
@@ -568,6 +573,7 @@ function FaqBlockView({ block, lang }: { block: FaqBlock; lang: Lang }) {
       <div className="space-y-3">
         {block.items.map((item, i) => {
           const open = openIndex === i;
+          const panelId = `guide-faq-panel-${block.id}-${i}`;
           return (
             <div
               key={i}
@@ -580,6 +586,8 @@ function FaqBlockView({ block, lang }: { block: FaqBlock; lang: Lang }) {
             >
               <button
                 type="button"
+                aria-expanded={open}
+                aria-controls={panelId}
                 onClick={() => setOpenIndex(open ? null : i)}
                 className="flex w-full cursor-pointer select-none items-center justify-between gap-3 p-4 text-left font-body text-[15px] font-bold text-ink sm:p-[17px]"
               >
@@ -591,8 +599,10 @@ function FaqBlockView({ block, lang }: { block: FaqBlock; lang: Lang }) {
                 />
               </button>
               <div
+                id={panelId}
+                aria-hidden={!open}
                 className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
-                  open ? 'grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0'
+                  open ? 'grid-rows-[1fr] opacity-100' : 'invisible pointer-events-none grid-rows-[0fr] opacity-0'
                 }`}
               >
                 <div className="min-h-0 overflow-hidden">
@@ -628,7 +638,9 @@ function RelatedLinksBlockView({
       <BlockHeading text={block.heading} lang={lang} icon={block.headingIcon || 'linkChain'} />
       <ul className="space-y-2.5">
         {block.items.map((item, i) => {
-          const resolvedHref = (item.targetPageId && hrefMap?.[item.targetPageId]) || item.href || '#';
+          const rawHref = (item.targetPageId && hrefMap?.[item.targetPageId]) || item.href || '';
+          const resolvedHref = rawHref ? sanitizeHref(rawHref) : '#';
+          if (resolvedHref === '#') return null;
           return (
             <li key={i}>
               <Link prefetch={false}
@@ -665,7 +677,9 @@ function GalleryBlockView({ block, lang }: { block: GalleryBlock; lang: Lang }) 
 }
 
 function CtaBlockView({ block, lang, hrefMap }: { block: CtaBlock; lang: Lang; hrefMap?: Record<string, string> }) {
-  const resolvedHref = (block.targetPageId && hrefMap?.[block.targetPageId]) || block.href || '#';
+  const rawHref = (block.targetPageId && hrefMap?.[block.targetPageId]) || block.href || '';
+  const resolvedHref = rawHref ? sanitizeHref(rawHref) : '#';
+  if (resolvedHref === '#') return null;
   return (
     <Container className="py-8">
       <div className="flex flex-col items-center gap-4 rounded-3xl bg-gradient-to-br from-[#F0F7FF] via-white to-white p-8 text-center shadow-sh1 ring-1 ring-brand-light/20">

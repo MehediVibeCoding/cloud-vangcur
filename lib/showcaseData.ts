@@ -17,6 +17,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { parseSupabaseVal } from './categoryData';
 import { logWarn } from './logger';
 import type { SettingsMap } from './storeSettingsBatch';
+import { optionalSignal } from './abortSignal';
 
 export const SHOWCASE_SETTING_KEY = 'vc_home_showcase';
 export const SHOWCASE_CARD_COUNT = 4;
@@ -347,7 +348,7 @@ export async function fetchShowcase(
         .from('store_settings')
         .select('setting_value')
         .eq('setting_key', SHOWCASE_SETTING_KEY)
-        .abortSignal(abortSignal as AbortSignal)
+        .abortSignal(optionalSignal(abortSignal))
         .maybeSingle();
       data = res.data;
       error = res.error;

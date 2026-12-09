@@ -1,4 +1,7 @@
 # https://developers.cloudflare.com/workers/static-assets/headers
+/*
+  X-Content-Type-Options: nosniff
+
 # বাংলা ডিজিট ফন্ট: ফাইলের নামে ভার্সন আছে (-v1), তাই এক বছরের immutable ক্যাশ নিরাপদ।
 # ফন্ট বদলাতে হলে নতুন নামে (-v2) ফাইল বানিয়ে globals.css ও layout.tsx এ নাম বদলাবে।
 /fonts/noto-sans-bengali-digits-v1.woff2
@@ -36,3 +39,6 @@
 # 🔧 PWA service worker: ব্রাউজার যেন সবসময় নতুন sw.js চেক করে (ক্যাশে আটকে না থাকে)।
 /sw.js
   Cache-Control: no-cache
+
+/games/*
+  X-Frame-Options: SAMEORIGIN

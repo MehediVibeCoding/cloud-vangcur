@@ -73,6 +73,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
+async function fetchGalleryReviewsSafe(supabase: ReturnType<typeof createClient>) {
+  try {
+    const { data, error } = await supabase
+      .from('customer_reviews')
+      .select('id,image_url,alt_text,like_count,created_at')
+      .order('created_at', { ascending: false })
+      .limit(30);
+    if (error || !data || data.length === 0) return null;
+    return data as { id: number | string; image_url?: string | null; alt_text?: string | null; like_count?: number | string | null; created_at?: string }[];
+  } catch {
+    return null;
+  }
+}
+
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const cats = await getCategories();
@@ -96,12 +110,13 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   // আগে এটা এই পেজে না থাকায়, ক্যাটাগরিতে ঢুকে আবার "অল প্রোডাক্টস"-এ ফিরলে
   // (এই পেজেই থেকে, ফিল্টার রিসেট করে) নিচের দুটো সেকশন উধাও হয়ে যেত।
   // ⚡ হোমের মতোই store_settings এর তিনটা কী এক কলে; ব্যর্থ হলে settings = null → আগের মতো আলাদা কোয়েরি
-  const [productsPage, settings] = supabase
+  const [productsPage, settings, initialGallery] = supabase
     ? await Promise.all([
       fetchProductsPage(supabase, cat.id, 0, PRODUCTS_PAGE_SIZE),
       fetchSettingsBatch(supabase, HOME_SETTING_KEYS),
+      fetchGalleryReviewsSafe(supabase),
     ])
-    : [{ products: [], hasMore: false }, null];
+    : [{ products: [], hasMore: false }, null, null];
   const [initialCategories, initialHeroCards, initialShowcase] = supabase
     ? await Promise.all([
       fetchCategories(supabase, settings),
@@ -126,6 +141,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         initialHasMore={initialHasMore}
         initialTotal={initialTotal}
         initialShowcase={initialShowcase}
+        initialGallery={initialGallery}
       />
     </>
   );

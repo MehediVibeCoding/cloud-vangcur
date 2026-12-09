@@ -17,7 +17,7 @@ import type { ProductsListPaging } from '@/lib/productData';
 
 function ChevronLeftIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       <path d="M15 18l-6-6 6-6" />
     </svg>
   );
@@ -25,7 +25,7 @@ function ChevronLeftIcon() {
 
 function ChevronRightIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 18l6-6-6-6" />
     </svg>
   );
@@ -33,7 +33,7 @@ function ChevronRightIcon() {
 
 function EmptyBoxIcon() {
   return (
-    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z" />
       <path d="M3 8.5v7L12 20l9-4.5v-7" />
       <path d="M12 13v7" />
@@ -80,8 +80,8 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
   const { page, totalPages } = paging;
   const pageNumbers = getPageNumbers(page, totalPages);
   const heading = categoryName
-    ? (lang === 'en' ? `${categoryName} Products` : <>{categoryName} <span className="text-brand-light">সমূহ</span></>)
-    : (lang === 'en' ? 'All Products' : <>{t('সকল')} <span className="text-brand-light">{t('প্রোডাক্ট')}</span></>);
+    ? (lang === 'en' ? <>{categoryName} <span className="text-brand-light">Products</span></> : <>{categoryName} <span className="text-brand-light">সমূহ</span></>)
+    : (lang === 'en' ? <>All <span className="text-brand-light">Products</span></> : <>{t('সকল')} <span className="text-brand-light">{t('প্রোডাক্ট')}</span></>);
 
   const pagerBtnClass = 'flex h-9 min-w-9 items-center justify-center rounded-full border border-border-base/70 bg-white/80 px-2.5 font-body text-[13px] font-bold text-ink shadow-2xs transition-colors duration-150 hover:border-brand-light hover:bg-brand-bg/40 no-underline';
   const pagerBtnDisabledClass = 'flex h-9 min-w-9 items-center justify-center rounded-full border border-border-base/40 bg-surface-muted px-2.5 text-muted/50 cursor-not-allowed';
@@ -102,7 +102,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
         />
 
         <main className="mx-auto mb-11 mt-4 max-w-[1300px] px-5">
-          <h1 className="mb-5 border-l-[3px] border-brand-light pl-3 text-xl font-bold">
+          <h1 className="mb-5 border-l-[3px] border-brand-light pl-3 font-body text-xl font-bold text-ink">
             {heading}
           </h1>
 

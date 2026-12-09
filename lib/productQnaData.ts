@@ -5,6 +5,7 @@ import { QNA_NAME_MAX } from './inputLimits';
 import { cutSafe } from './textCut';
 import { logWarn } from './logger';
 import { withTimeout } from './withTimeout';
+import { containsProfanity } from './profanityFilter';
 
 const MIN_QUESTION_LEN = 10;
 const MAX_QUESTION_LEN = 100;
@@ -148,20 +149,26 @@ export async function submitProductQuestion(
     return { ok: false, error: `প্রশ্নটি কমপক্ষে ${MIN_QUESTION_LEN} এবং সর্বোচ্চ ${MAX_QUESTION_LEN} অক্ষরের হতে হবে` };
   }
 
+  if (containsProfanity(qText)) {
+    return { ok: false, error: 'অনুগ্রহ করে অশ্লীল বা অনুপযুক্ত শব্দ ব্যবহার করবেন না।' };
+  }
+
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await withTimeout(supabase.auth.getUser());
     const liveUserId = user?.id || null;
 
-    const { data, error } = await supabase
-      .from('product_questions')
-      .insert({
-        product_id: payload.productId,
-        user_id: liveUserId,
-        user_name: name,
-        question: qText,
-      })
-      .select('id, product_id, user_id, user_name, question, created_at')
-      .single();
+    const { data, error } = await withTimeout(
+      supabase
+        .from('product_questions')
+        .insert({
+          product_id: payload.productId,
+          user_id: liveUserId,
+          user_name: name,
+          question: qText,
+        })
+        .select('id, product_id, user_id, user_name, question, created_at')
+        .single(),
+    );
 
     if (error || !data) {
       logWarn('[QnA] submitProductQuestion error:', error);
@@ -194,8 +201,12 @@ export async function submitProductAnswer(
     return { ok: false, error: `উত্তরটি কমপক্ষে ${MIN_ANSWER_LEN} এবং সর্বোচ্চ ${MAX_ANSWER_LEN} অক্ষরের হতে হবে` };
   }
 
+  if (containsProfanity(aText)) {
+    return { ok: false, error: 'অনুগ্রহ করে অশ্লীল বা অনুপযুক্ত শব্দ ব্যবহার করবেন না।' };
+  }
+
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await withTimeout(supabase.auth.getUser());
     const liveUserId = user?.id || null;
 
     // 🛡️ স্পুফিং রোধ: শুধুমাত্র প্রকৃত সার্ভার সেশন-ভেরিফায়েড মডারেটর/অ্যাডমিনই "is_admin: true" পেতে পারবে
@@ -207,19 +218,21 @@ export async function submitProductAnswer(
     // অ্যাডমিন ছাড়া অন্য কেউ "Vangcur টিম" ব্র্যান্ড নেম স্পুফ করতে পারবে না
     const finalAuthorName = isPrivilegedAdminOrMod
       ? 'Vangcur টিম'
-      : (name && !isReservedName(name) ? name : 'কাস্টমার');
+      : (() => { const safe = cutSafe(name, QNA_NAME_MAX).trim(); return safe.length >= 2 && !isReservedName(safe) ? safe : 'কাস্টমার'; })();
 
-    const { data, error } = await supabase
-      .from('product_question_answers')
-      .insert({
-        question_id: payload.questionId,
-        user_id: liveUserId,
-        author_name: finalAuthorName,
-        is_admin: isPrivilegedAdminOrMod,
-        answer: aText,
-      })
-      .select('id, question_id, user_id, author_name, is_admin, answer, created_at')
-      .single();
+    const { data, error } = await withTimeout(
+      supabase
+        .from('product_question_answers')
+        .insert({
+          question_id: payload.questionId,
+          user_id: liveUserId,
+          author_name: finalAuthorName,
+          is_admin: isPrivilegedAdminOrMod,
+          answer: aText,
+        })
+        .select('id, question_id, user_id, author_name, is_admin, answer, created_at')
+        .single(),
+    );
 
     if (error || !data) {
       logWarn('[QnA] submitProductAnswer error:', error);

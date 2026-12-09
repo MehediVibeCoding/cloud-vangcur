@@ -268,6 +268,8 @@ export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = f
       <div className="relative aspect-[0.57] overflow-hidden rounded-[14px] bg-surface-muted [contain:paint_layout]">
         <Link prefetch={false}
           href={href}
+          tabIndex={-1}
+          aria-hidden="true"
           className="absolute inset-0 block cursor-pointer transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-[1.06]"
         >
           <ProdImg imgVal={(p.imgs || ['📦'])[0]} name={p.name} lazy={lazyImage || (!isFirst && index >= 2)} />

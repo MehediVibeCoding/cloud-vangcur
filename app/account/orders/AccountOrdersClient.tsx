@@ -30,6 +30,7 @@ export default function AccountOrdersClient() {
   const cartQty = useCartStore((s) => cartCount(s.cart));
   const wishQty = useWishlistStore((s) => s.wishlist.length);
   const currentUser = useAuthStore((s) => s.currentUser);
+  const authReady = useAuthStore((s) => s.hydrated);
   const [loginOpen, setLoginOpen] = useState(false);
 
   const [orders, setOrders] = useState<Order[]>([]);
@@ -37,6 +38,7 @@ export default function AccountOrdersClient() {
   const [query, setQuery] = useState('');
 
   useEffect(() => {
+    if (!authReady) return undefined;
     let cancelled = false;
 
     (async () => {
@@ -68,7 +70,7 @@ export default function AccountOrdersClient() {
     return () => {
       cancelled = true;
     };
-  }, [currentUser, supabase]);
+  }, [authReady, currentUser?.id, supabase]);
 
   const stats = useMemo(() => orderStats(orders), [orders]);
 
@@ -93,8 +95,12 @@ export default function AccountOrdersClient() {
         onLoginClick={() => setLoginOpen(true)}
       />
 
-      <div className="mx-auto w-full max-w-[760px] px-5 pb-16 pt-6">
-        {!currentUser ? (
+      <main className="mx-auto w-full max-w-[760px] px-5 pb-16 pt-6">
+        {!authReady || (loading && !orders.length && currentUser) ? (
+          <div className="rounded-[24px] border border-white/80 bg-white/80 p-5 shadow-xs backdrop-blur-md">
+            <OrderListSkeleton />
+          </div>
+        ) : !currentUser ? (
           <div className="mx-auto my-10 max-w-[400px] rounded-[28px] border border-white/80 bg-white/85 p-8 text-center shadow-sh2 backdrop-blur-md animate-section-reveal">
             <div className="mx-auto mb-3.5 flex h-16 w-16 items-center justify-center rounded-full bg-brand-bg/50 text-brand-light shadow-xs">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -140,6 +146,7 @@ export default function AccountOrdersClient() {
               <div className="mb-5">
                 <input
                   type="text"
+                  aria-label={t('অর্ডার নম্বর দিয়ে খুঁজুন')}
                   maxLength={MAX_ORDER_QUERY_LEN}
                   placeholder={t('অর্ডার নম্বর দিয়ে খুঁজুন (যেমন: VC-1082)')}
                   value={query}
@@ -190,7 +197,7 @@ export default function AccountOrdersClient() {
             </div>
           </>
         )}
-      </div>
+      </main>
 
       <Footer />
 

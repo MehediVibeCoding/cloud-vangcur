@@ -77,6 +77,7 @@ export default function FAQ() {
             >
               <button
                 type="button"
+                aria-expanded={open}
                 onClick={() => toggleFAQ(i)}
                 className="flex w-full cursor-pointer select-none items-center justify-between gap-3 p-4 sm:p-[17px] text-left font-body text-[14px] font-bold text-ink transition-colors"
               >
@@ -90,8 +91,10 @@ export default function FAQ() {
 
               <div
                 className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
-                  open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                  open ? 'grid-rows-[1fr] opacity-100' : 'invisible grid-rows-[0fr] opacity-0 pointer-events-none'
                 }`}
+                inert={!open || undefined}
+                aria-hidden={!open || undefined}
               >
                 <div className="min-h-0 overflow-hidden">
                   <div className="border-t border-brand-light/15 px-4 pb-4 pt-3 sm:px-[18px] sm:pb-[18px] font-body text-[13.5px] leading-[1.8] text-ink/80">

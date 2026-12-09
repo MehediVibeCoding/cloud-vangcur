@@ -12,6 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Category } from '@/types';
 import { logWarn } from './logger';
 import type { SettingsMap } from './storeSettingsBatch';
+import { getTimeoutSignal, optionalSignal } from './abortSignal';
 
 export const DEFAULT_CATEGORIES: Category[] = [
   // ১. অল প্রোডাক্টস (All Products — প্রিমিয়াম ৪-গ্রিড উইজেট ও গোল্ড স্পার্ক)
@@ -524,11 +525,12 @@ export async function fetchCategories(
     if (preloaded) {
       data = 'vc_categories' in preloaded ? { setting_value: preloaded['vc_categories'] } : null;
     } else {
+      const signal = getTimeoutSignal(QUERY_TIMEOUT_MS);
       const res = await supabase
         .from('store_settings')
         .select('setting_value')
         .eq('setting_key', 'vc_categories')
-        .abortSignal(AbortSignal.timeout(QUERY_TIMEOUT_MS))
+        .abortSignal(optionalSignal(signal))
         .maybeSingle();
       data = res.data;
       error = res.error;

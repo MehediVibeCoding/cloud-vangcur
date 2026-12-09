@@ -6,6 +6,7 @@ import {
 import { createPortal } from 'react-dom';
 import { lockBody, unlockBody } from '@/lib/bodyScrollLock';
 import { useT } from '@/lib/i18n/useT';
+import useHistoryModal from '@/lib/useHistoryModal';
 import { getEnabledGames, gameUrl, type GameDef } from '@/lib/games';
 
 /**
@@ -59,6 +60,8 @@ export default function AccountGameCard() {
       // ফুলস্ক্রিন API না থাকলে/এক্সিট ব্যর্থ হলে চুপচাপ উপেক্ষা
     }
   }, []);
+
+  useHistoryModal(!!playing, close, 'account-game');
 
   // গেমের ভেতরের বার্তা (শুধু আমাদের নিজের iframe থেকে): ✕ বাটন, লিডারবোর্ড চাওয়া, খেলা শুরু (রান খোলা), স্কোর জমা
   useEffect(() => {
@@ -207,8 +210,19 @@ export default function AccountGameCard() {
         <div
           className="fixed inset-0 z-[1310] flex items-stretch justify-stretch bg-[#EAF3FE] animate-soft-fade-in"
           style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={en ? playing.titleEn : playing.titleBn}
         >
           <div ref={wrapRef} className="relative h-full w-full overflow-hidden bg-[#EAF3FE]">
+            <button
+              type="button"
+              onClick={close}
+              aria-label={en ? 'Exit game' : 'গেম থেকে বের হন'}
+              className="absolute right-3.5 top-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-white/80 text-ink shadow-sm backdrop-blur-md transition-colors hover:bg-white active:scale-95"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+            </button>
             <iframe
               ref={iframeRef}
               src={gameUrl(playing, lang)}

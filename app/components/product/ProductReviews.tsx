@@ -108,6 +108,15 @@ function ChevronIcon({ dir }: { dir: 'left' | 'right' }) {
   );
 }
 
+function CameraPhotoIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+      <circle cx="12" cy="13" r="4" />
+    </svg>
+  );
+}
+
 export default function ProductReviews({
   productId,
   productName,
@@ -126,6 +135,7 @@ export default function ProductReviews({
     initialData && String(initialData.productId) === String(productId) ? initialData.reviews : null;
   const [reviews, setReviews] = useState<ProductReview[]>(() => seedReviews ?? []);
   const [loading, setLoading] = useState(!seedReviews);
+  const [syncedUserId, setSyncedUserId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [likedList, setLikedList] = useState<string[]>([]);
   const [activeCardIdx, setActiveCardIdx] = useState(0);
@@ -133,6 +143,7 @@ export default function ProductReviews({
   const [likeBursts, setLikeBursts] = useState<Record<string, { id: number; particles: HeartParticle[] }>>({});
   const likeBurstSeedRef = useRef(0);
   const likeBurstTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const inFlightLikesRef = useRef<Set<string>>(new Set());
 
   useEffect(() => () => {
     likeBurstTimersRef.current.forEach((timer) => clearTimeout(timer));
@@ -149,6 +160,13 @@ export default function ProductReviews({
   const [reviewText, setReviewText] = useState('');
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
+  const previewsRef = useRef<string[]>([]);
+  useEffect(() => {
+    previewsRef.current = previews;
+  }, [previews]);
+  useEffect(() => () => {
+    previewsRef.current.forEach((u) => URL.revokeObjectURL(u));
+  }, []);
   const [isDragging, setIsDragging] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -239,9 +257,10 @@ export default function ProductReviews({
       if (onSummaryChange) onSummaryChange(sum);
     } catch (e) {
       logWarn('[Review] loadReviewsData exception:', e);
-      setReviews([]);
+      if (!seed) setReviews([]);
     } finally {
       setLoading(false);
+      setSyncedUserId(currentUser?.id ?? null);
     }
   }, [productId, currentUser?.id, defaultRating, onSummaryChange, supabase, initialData, syncLikesOncePerSession]);
 
@@ -250,23 +269,46 @@ export default function ProductReviews({
   }, [loadReviewsData]);
 
   useEffect(() => {
+    if (!currentUser?.id || syncedUserId !== currentUser.id) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      if (currentUser?.id && sessionStorage.getItem('vc_auto_open_review') === '1') {
+      if (sessionStorage.getItem('vc_auto_open_review') === '1') {
         sessionStorage.removeItem('vc_auto_open_review');
-        // INTENTIONAL: effect রেন্ডারের পরে চলে, তখন handleOpenWriteReview (নিচে ঘোষিত) তৈরি — রানটাইমে সমস্যা নেই, false-positive।
         // eslint-disable-next-line react-hooks/immutability
-        setTimeout(() => handleOpenWriteReview(), 400);
+        timer = setTimeout(() => handleOpenWriteReview(), 100);
       }
     } catch {
       // ignore
     }
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
   // NOTE (audit): এই react-hooks/exhaustive-deps warning ইচ্ছা করেই ঠিক করা হয়নি — dependency আন্দাজে যোগ করলে অসীম লুপ বা অপ্রত্যাশিত রি-রান হতে পারে।
   // বদলানোর আগে আচরণ ভালো করে যাচাই করুন (এই hook-এর জন্য আলাদা করে ইচ্ছাকৃত কিনা যাচাই হয়নি)।
-  }, [currentUser?.id]);
+  }, [currentUser?.id, syncedUserId]);
 
   useEffect(() => {
     if (writeModalOpen || limitModalOpen || zoomImageUrl || rejectedReviewNotice) {
       lockBody();
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape') return;
+        if (zoomImageUrl) {
+          setZoomImageUrl(null);
+          setZoomScale(1);
+          setZoomTranslate({ x: 0, y: 0 });
+        } else if (writeModalOpen) {
+          setWriteModalOpen(false);
+        } else if (rejectedReviewNotice) {
+          setRejectedReviewNotice(null);
+        } else if (limitModalOpen) {
+          setLimitModalOpen(false);
+        }
+      };
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('keydown', onKey);
+        unlockBody();
+      };
     } else {
       unlockBody();
     }
@@ -349,7 +391,8 @@ export default function ProductReviews({
   const handleLikeClick = async (e: React.MouseEvent, reviewId: number | string) => {
     e.stopPropagation();
     const idStr = String(reviewId);
-    if (likedList.includes(idStr)) return;
+    if (likedList.includes(idStr) || inFlightLikesRef.current.has(idStr) || getLikedReviews().includes(idStr)) return;
+    inFlightLikesRef.current.add(idStr);
 
     setLikedList((prev) => [...prev, idStr]);
     setReviews((prev) => prev.map((r) => (
@@ -373,13 +416,17 @@ export default function ProductReviews({
       likeBurstTimersRef.current.set(idStr, timer);
     }
 
-    const likeResult = await toggleReviewLike(supabase, reviewId);
-    if (!likeResult.ok) {
-      // নেটওয়ার্ক/সার্ভার ব্যর্থতা — লাভ ও কাউন্ট আগের অবস্থায় ফেরত
-      setLikedList((prev) => prev.filter((x) => x !== idStr));
-      setReviews((prev) => prev.map((r) => (
-        String(r.id) === idStr ? { ...r, like_count: Math.max(0, (r.like_count || 0) - 1) } : r
-      )));
+    try {
+      const likeResult = await toggleReviewLike(supabase, reviewId);
+      if (!likeResult.ok) {
+        // নেটওয়ার্ক/সার্ভার ব্যর্থতা — লাভ ও কাউন্ট আগের অবস্থায় ফেরত
+        setLikedList((prev) => prev.filter((x) => x !== idStr));
+        setReviews((prev) => prev.map((r) => (
+          String(r.id) === idStr ? { ...r, like_count: Math.max(0, (r.like_count || 0) - 1) } : r
+        )));
+      }
+    } finally {
+      inFlightLikesRef.current.delete(idStr);
     }
   };
 
@@ -484,6 +531,7 @@ export default function ProductReviews({
     setHoverRating(0);
     setReviewText('');
     setSelectedFiles([]);
+    previewsRef.current.forEach((u) => URL.revokeObjectURL(u));
     setPreviews([]);
     setErrorMessage('');
     setWriteModalOpen(true);
@@ -497,6 +545,7 @@ export default function ProductReviews({
     }
     const combined = [...selectedFiles, ...valid].slice(0, 3);
     setSelectedFiles(combined);
+    previewsRef.current.forEach((u) => URL.revokeObjectURL(u));
     setPreviews(combined.map((f) => URL.createObjectURL(f)));
   };
 
@@ -513,6 +562,7 @@ export default function ProductReviews({
   const handleRemoveFile = (index: number) => {
     const nextF = selectedFiles.filter((_, i) => i !== index);
     setSelectedFiles(nextF);
+    previewsRef.current.forEach((u) => URL.revokeObjectURL(u));
     setPreviews(nextF.map((f) => URL.createObjectURL(f)));
   };
 
@@ -858,6 +908,15 @@ export default function ProductReviews({
                 return (
                   <div
                     key={item.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${productName} - ${item.userName}`}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter' && e.key !== ' ') return;
+                      e.preventDefault();
+                      if (!isActive) setActiveCardIdx(i);
+                      else if (item.imageUrl) { setZoomImageUrl(item.imageUrl); resetZoom(); }
+                    }}
                     onClick={() => {
                       if (!isActive) {
                         setActiveCardIdx(i);
@@ -889,7 +948,7 @@ export default function ProductReviews({
                       >
                         <img
                           src={optimizeCloudinaryUrl(item.imageUrl, 520)}
-                          alt="Review Unboxing"
+                          alt={`${productName} - ${item.userName}`}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 select-none"
                           loading="lazy"
                           draggable={false}
@@ -915,7 +974,7 @@ export default function ProductReviews({
                           </div>
                           {isOwnPending && (
                             <span className="rounded-full bg-amber-500/90 px-2 py-0.5 font-body text-[9px] font-bold text-white shadow-xs">
-                              ⏳ {t('অনুমোদনের অপেক্ষায়')}
+                              {t('অনুমোদনের অপেক্ষায়')}
                             </span>
                           )}
                         </div>
@@ -938,6 +997,7 @@ export default function ProductReviews({
                           <button
                             type="button"
                             onClick={(e) => handleLikeClick(e, item.reviewId)}
+                            aria-label={t('লাইক')}
                             className={`relative flex h-7 items-center gap-1 rounded-full bg-black/40 px-2.5 backdrop-blur-md transition-transform before:absolute before:-inset-2.5 before:content-[''] [touch-action:manipulation] active:scale-90 ${isLiked ? 'text-[#FF5A6E]' : 'text-white'}`}
                           >
                             <AnimatedLikeHeart reviewId={item.reviewId} filled={isLiked} />
@@ -957,7 +1017,7 @@ export default function ProductReviews({
                           </div>
                           {isOwnPending && (
                             <span className="rounded-full bg-amber-500/90 px-2 py-0.5 font-body text-[9px] font-bold text-white shadow-xs">
-                              ⏳ {t('অনুমোদনের অপেক্ষায়')}
+                              {t('অনুমোদনের অপেক্ষায়')}
                             </span>
                           )}
                         </div>
@@ -985,6 +1045,7 @@ export default function ProductReviews({
                           <button
                             type="button"
                             onClick={(e) => handleLikeClick(e, item.reviewId)}
+                            aria-label={t('লাইক')}
                             className={`relative flex h-7 items-center gap-1 rounded-full px-2 transition-transform before:absolute before:-inset-2.5 before:content-[''] [touch-action:manipulation] active:scale-90 ${isLiked ? 'bg-red-50 text-[#FF5A6E]' : 'bg-surface-muted text-muted'}`}
                           >
                             <AnimatedLikeHeart reviewId={item.reviewId} filled={isLiked} />
@@ -1001,6 +1062,7 @@ export default function ProductReviews({
                       <div className="absolute right-2.5 top-2.5 z-20 flex items-center gap-1 rounded-full bg-black/75 p-1 backdrop-blur-md">
                         {isAdmin && !item.isApproved && (
                           <button
+                            type="button"
                             onClick={(e) => handleAdminApprove(e, item.reviewId)}
                             title="Approve"
                             className="rounded-full bg-emerald-600 px-2 py-0.5 font-body text-[9.5px] font-bold text-white hover:bg-emerald-500"
@@ -1010,6 +1072,7 @@ export default function ProductReviews({
                         )}
                         {isAdmin && !item.isRejected && (
                           <button
+                            type="button"
                             onClick={(e) => handleAdminReject(e, item.reviewId)}
                             title="Reject"
                             className="rounded-full bg-amber-600 px-2 py-0.5 font-body text-[9.5px] font-bold text-white hover:bg-amber-500"
@@ -1018,6 +1081,8 @@ export default function ProductReviews({
                           </button>
                         )}
                         <button
+                          type="button"
+                          aria-label={t('মুছে ফেলুন')}
                           onClick={(e) => handleDeleteReview(e, item.reviewId)}
                           title="Delete"
                           className="flex h-5 w-5 items-center justify-center rounded-full text-red-400 hover:bg-red-500/30 hover:text-red-200"
@@ -1059,6 +1124,7 @@ export default function ProductReviews({
             <div className="my-3 flex justify-center gap-1.5">
               {galleryItems.map((_, i) => (
                 <button
+                  type="button"
                   key={i}
                   onClick={() => setActiveCardIdx(i)}
                   className={`h-1.5 rounded-full transition-all duration-brand ${i === activeCardIdx ? 'w-5 bg-brand-light' : 'w-1.5 bg-border-base'}`}
@@ -1072,6 +1138,7 @@ export default function ProductReviews({
           {(!userExistingReview || isAdmin) && (
             <div className="mt-3 flex justify-center pt-1">
               <button
+                type="button"
                 onClick={handleOpenWriteReview}
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-light px-6 font-body text-xs font-bold text-white shadow-sh1 transition-brand duration-brand hover:bg-brand-light-hover active:scale-95"
               >
@@ -1089,7 +1156,7 @@ export default function ProductReviews({
           className="fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px] animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setWriteModalOpen(false); }}
         >
-          <div className="w-full max-w-[460px] rounded-[22px] bg-white p-6 shadow-sh3">
+          <div role="dialog" aria-modal="true" aria-label={t('আপনার রিভিউ যুক্ত করুন')} className="w-full max-w-[460px] rounded-[22px] bg-white p-6 shadow-sh3">
             <div className="mb-4 flex items-center justify-between border-b border-border-base pb-3">
               <h3 className="flex items-center gap-2 font-body text-base font-bold text-ink">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-light text-white">
@@ -1098,6 +1165,8 @@ export default function ProductReviews({
                 {t('আপনার রিভিউ যুক্ত করুন')}
               </h3>
               <motion.button
+                type="button"
+                aria-label={t('বন্ধ করুন')}
                 onClick={() => setWriteModalOpen(false)}
                 whileTap={{ scale: 0.92 }}
                 transition={{ type: 'spring', stiffness: 480, damping: 28 }}
@@ -1117,6 +1186,7 @@ export default function ProductReviews({
                     return (
                       <motion.button
                         type="button"
+                        aria-label={`${star} / 5`}
                         key={star}
                         onClick={() => {
                           setRatingInput(star);
@@ -1127,7 +1197,7 @@ export default function ProductReviews({
                         whileHover={{ scale: 1.22 }}
                         whileTap={{ scale: 0.8 }}
                         transition={{ type: 'spring', stiffness: 500, damping: 16 }}
-                        className="p-1 focus:outline-none"
+                        className="rounded-md p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
                       >
                         <motion.span
                           key={isSelected ? `filled-${ratingPop}-${star}` : `star-${star}`}
@@ -1192,10 +1262,22 @@ export default function ProductReviews({
                           </motion.button>
                         </div>
                       ))}
+                      {previews.length < 3 && (
+                        <label className="flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-brand-light/50 bg-white/80 text-brand-light transition-colors hover:border-brand-light hover:bg-brand-bg/30" title={t('আরও ছবি যোগ করুন')} aria-label={t('আরও ছবি যোগ করুন')}>
+                          <PlusIcon />
+                          <input
+                            type="file"
+                            multiple
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={handleFileChange}
+                            className="hidden"
+                          />
+                        </label>
+                      )}
                     </div>
                   ) : (
                     <label className="flex cursor-pointer flex-col items-center gap-1 text-center font-body text-xs text-muted hover:text-brand-light">
-                      <span className="text-xl">📷</span>
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-bg/40 text-brand-light"><CameraPhotoIcon /></span>
                       <span className="font-semibold">{t('ছবি ড্র্যাগ করে আনুন অথবা ব্রাউজ করুন')}</span>
                       <span className="text-[10.5px] text-muted/70">{t('(JPG, PNG, WEBP — সর্বোচ্চ ২০MB)')}</span>
                       <input
@@ -1232,12 +1314,9 @@ export default function ProductReviews({
       {rejectedReviewNotice && (
         <div
           className="fixed inset-0 z-[1250] flex items-center justify-center bg-ink/60 p-4 backdrop-blur-[2px] animate-section-reveal"
-          onClick={() => setRejectedReviewNotice(null)}
+          onClick={(e) => { if (e.target === e.currentTarget) setRejectedReviewNotice(null); }}
         >
-          <div className="w-full max-w-[420px] rounded-[24px] bg-white p-6 text-center shadow-sh3">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-2xl text-red-600">
-              ⚠️
-            </div>
+          <div role="dialog" aria-modal="true" aria-label={t('আপনার রিভিউটি গ্রহণ করা সম্ভব হয়নি')} className="w-full max-w-[420px] rounded-[24px] bg-white p-6 text-center shadow-sh3">
             <h3 className="mb-1 font-body text-base font-bold text-ink">
               {t('আপনার রিভিউটি গ্রহণ করা সম্ভব হয়নি')}
             </h3>
@@ -1254,19 +1333,32 @@ export default function ProductReviews({
             )}
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={() => setRejectedReviewNotice(null)}
                 className="flex-1 rounded-full border border-border-base py-2.5 font-body text-xs font-semibold text-muted hover:bg-surface-muted"
               >
                 {t('বন্ধ করুন')}
               </button>
               <button
+                type="button"
                 onClick={async () => {
-                  await deleteProductReview(supabase, rejectedReviewNotice.id, currentUser?.id);
+                  const res = await deleteProductReview(supabase, rejectedReviewNotice.id, currentUser?.id);
+                  if (!res.ok) {
+                    showToast(t('মুছে ফেলা সম্ভব হয়নি'));
+                    return;
+                  }
                   setReviews((prev) => prev.filter((r) => r.id !== rejectedReviewNotice.id));
                   setRejectedReviewNotice(null);
-                  setTimeout(() => handleOpenWriteReview(), 200);
+                  setRatingInput(5);
+                  setHoverRating(0);
+                  setReviewText('');
+                  setSelectedFiles([]);
+                  previewsRef.current.forEach((u) => URL.revokeObjectURL(u));
+                  setPreviews([]);
+                  setErrorMessage('');
+                  setWriteModalOpen(true);
                 }}
-                className="flex-1 rounded-full bg-brand-primary py-2.5 font-body text-xs font-bold text-white shadow-sm hover:bg-brand-light-hover"
+                className="flex-1 rounded-full bg-brand-light py-2.5 font-body text-xs font-bold text-white shadow-sm hover:bg-brand-light-hover"
               >
                 {t('নতুন করে রিভিউ দিন')}
               </button>
@@ -1279,12 +1371,9 @@ export default function ProductReviews({
       {limitModalOpen && (
         <div
           className="fixed inset-0 z-[1200] flex items-center justify-center bg-ink/60 p-4 backdrop-blur-[2px] animate-section-reveal"
-          onClick={() => setLimitModalOpen(false)}
+          onClick={(e) => { if (e.target === e.currentTarget) setLimitModalOpen(false); }}
         >
-          <div className="w-full max-w-[400px] rounded-[24px] bg-white p-6 text-center shadow-sh3">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-2xl text-amber-700">
-              🚫
-            </div>
+          <div role="dialog" aria-modal="true" aria-label={t('রিভিউ সীমা অতিক্রম করেছে')} className="w-full max-w-[400px] rounded-[24px] bg-white p-6 text-center shadow-sh3">
             <h3 className="mb-2 font-body text-base font-bold text-ink">
               {t('রিভিউ সীমা অতিক্রম করেছে')}
             </h3>
@@ -1292,8 +1381,9 @@ export default function ProductReviews({
               {t('আপনি ইতিমধ্যে আজকের জন্য সর্বোচ্চ ২টি আন-অর্ডারড প্রোডাক্টে রিভিউ দিয়েছেন এবং আপনি এই প্রোডাক্টটি আমাদের থেকে অর্ডারও করেননি। প্রতারণা ও ফেক রিভিউ রোধে এই মুহূর্তে নতুন রিভিউ দেওয়া সম্ভব নয়।')}
             </p>
             <button
+              type="button"
               onClick={() => setLimitModalOpen(false)}
-              className="w-full rounded-full bg-ink py-2.5 font-body text-sm font-bold text-white shadow-sm transition-brand hover:bg-brand-primary"
+              className="w-full rounded-full bg-ink py-2.5 font-body text-sm font-bold text-white shadow-sm transition-brand hover:bg-brand-light"
             >
               {t('ঠিক আছে')}
             </button>
@@ -1304,6 +1394,7 @@ export default function ProductReviews({
       {/* 🔍 Interactive Pinch-to-Zoom & Pan Fullscreen Lightbox */}
       {zoomImageUrl && (
         <div
+          role="dialog" aria-modal="true" aria-label={productName}
           className="fixed inset-0 z-[1300] flex flex-col items-center justify-center bg-black/95 p-2 sm:p-4 backdrop-blur-md animate-section-reveal select-none touch-none"
           onClick={(e) => {
             if (e.target === e.currentTarget && !isPanning) {
@@ -1315,6 +1406,7 @@ export default function ProductReviews({
           <div className="absolute right-4 top-4 z-40 flex items-center gap-2">
             {zoomScale > 1 && (
               <button
+                type="button"
                 onClick={resetZoom}
                 className="flex items-center gap-1 rounded-full bg-white/20 px-3 py-1.5 font-body text-xs font-bold text-white backdrop-blur-md hover:bg-white/30 active:scale-95"
               >
@@ -1322,6 +1414,7 @@ export default function ProductReviews({
               </button>
             )}
             <motion.button
+              type="button"
               onClick={closeLightbox}
               whileTap={{ scale: 0.92 }}
               transition={{ type: 'spring', stiffness: 480, damping: 28 }}
@@ -1345,7 +1438,7 @@ export default function ProductReviews({
           >
             <img
               src={optimizeCloudinaryUrl(zoomImageUrl, 1600)}
-              alt="Full Resolution Unboxing"
+              alt={`${productName} - Review`}
               style={{
                 transform: `translate3d(${zoomTranslate.x}px, ${zoomTranslate.y}px, 0) scale(${zoomScale})`,
                 transition: isPanning ? 'none' : 'transform 0.2s cubic-bezier(0.25, 1, 0.5, 1)',
@@ -1359,6 +1452,7 @@ export default function ProductReviews({
           {/* বটম ফ্লোটিং জুম কন্ট্রোল বার (+, -, Reset) */}
           <div className="absolute bottom-5 z-40 flex items-center gap-2 rounded-full border border-white/20 bg-black/60 px-4 py-2 backdrop-blur-md">
             <button
+              type="button"
               onClick={() => {
                 setZoomScale((prev) => Math.max(1, prev - 0.5));
                 if (zoomScale <= 1.5) setZoomTranslate({ x: 0, y: 0 });
@@ -1373,6 +1467,7 @@ export default function ProductReviews({
               {zoomScale.toFixed(1)}x
             </span>
             <button
+              type="button"
               onClick={() => setZoomScale((prev) => Math.min(4, prev + 0.5))}
               disabled={zoomScale >= 4}
               className="flex h-7 w-7 items-center justify-center rounded-full text-lg font-bold text-white hover:bg-white/20 disabled:opacity-30 active:scale-90"

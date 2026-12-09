@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useT } from '@/lib/i18n/useT';
+import { SUPPORT_PHONE_LABEL } from '@/lib/siteContact';
 import {
   PolicyHeader,
   PolicySection,
@@ -270,8 +271,8 @@ export default function WarrantyClient() {
         <ul className={policyUlClass}>
           <PolicyBulletPoint>
             {en
-              ? 'Step 1: As soon as you notice a problem, message our official WhatsApp Support (01897-804055). For a broken, damaged or wrong product, reporting within 24 to 48 hours of receiving the parcel is best. If a problem appears later, you can still report it within the warranty period, and the sooner you report, the sooner we can resolve it.'
-              : 'ধাপ ১: সমস্যা ধরা পড়ার সাথে সাথে আমাদের অফিসিয়াল WhatsApp সাপোর্টে (01897-804055) মেসেজ দিন। ভাঙা, ক্ষতিগ্রস্ত বা ভুল পণ্য এলে পার্সেল পাওয়ার ২৪ থেকে ৪৮ ঘণ্টার মধ্যে জানানো সবচেয়ে ভালো। পরে সমস্যা দেখা দিলেও ওয়ারেন্টির মেয়াদের মধ্যে জানাতে পারবেন, আর যত দ্রুত জানাবেন সমাধানও তত দ্রুত হবে।'}
+              ? `Step 1: As soon as you notice a problem, message our official WhatsApp Support (${SUPPORT_PHONE_LABEL}). For a broken, damaged or wrong product, reporting within 24 to 48 hours of receiving the parcel is best. If a problem appears later, you can still report it within the warranty period, and the sooner you report, the sooner we can resolve it.`
+              : `ধাপ ১: সমস্যা ধরা পড়ার সাথে সাথে আমাদের অফিসিয়াল WhatsApp সাপোর্টে (${SUPPORT_PHONE_LABEL}) মেসেজ দিন। ভাঙা, ক্ষতিগ্রস্ত বা ভুল পণ্য এলে পার্সেল পাওয়ার ২৪ থেকে ৪৮ ঘণ্টার মধ্যে জানানো সবচেয়ে ভালো। পরে সমস্যা দেখা দিলেও ওয়ারেন্টির মেয়াদের মধ্যে জানাতে পারবেন, আর যত দ্রুত জানাবেন সমাধানও তত দ্রুত হবে।`}
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {en

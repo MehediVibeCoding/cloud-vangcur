@@ -18,7 +18,7 @@ export default function ProductsLoading() {
 
           {/* কার্ড গ্রিড — VirtualizedProductGrid-এর একই ক্লাস ও কার্ড-শেপ */}
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-            {Array.from({ length: 8 }).map((_, i) => (
+            {Array.from({ length: 12 }).map((_, i) => (
               <div key={i} className="rounded-[18px] bg-white p-1 shadow-[0_4px_14px_rgba(0,88,199,.12)]">
                 <div className="relative aspect-[0.57] animate-pulse overflow-hidden rounded-[14px] bg-brand-bg/30">
                   <div className="absolute right-[4.5%] top-[4.5%] h-7 w-7 rounded-full bg-white/30 sm:h-8 sm:w-8" />
@@ -27,8 +27,8 @@ export default function ProductsLoading() {
                     <div className="h-2 w-1/3 rounded bg-white/40" />
                     <div className="mt-0.5 h-4 w-2/5 rounded bg-white/70 sm:h-5" />
                     <div className="mt-1 flex items-center gap-1 sm:mt-1.5">
-                      <div className="h-8 w-8 shrink-0 rounded-full bg-white/40 sm:h-9 sm:w-9 lg:h-10 lg:w-10" />
-                      <div className="h-8 flex-1 rounded-full bg-white/50 sm:h-9 lg:h-10" />
+                      <div className="h-8 w-8 shrink-0 rounded-full bg-white/40 sm:h-9 sm:w-9 lg:h-9" />
+                      <div className="h-8 flex-1 rounded-full bg-white/50 sm:h-9 lg:h-9" />
                     </div>
                   </div>
                 </div>

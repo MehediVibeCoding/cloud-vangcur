@@ -1,6 +1,6 @@
 'use client';
 
-import { cleanTyping } from '@/lib/profanityFilter';
+import { cleanTyping, containsProfanity } from '@/lib/profanityFilter';
 import { useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { STOCK_NOTIFY_EVENT } from '@/lib/productData';
@@ -100,7 +100,7 @@ export default function StockNotifyModal() {
       const d = (e as CustomEvent<NotifyDetail>).detail;
       if (d && d.id !== undefined) {
         setDetail(d);
-        setName((currentUser?.name || '').slice(0, MAX_NAME_LEN));
+        setName(sanitizePlainName((currentUser?.name || '').slice(0, MAX_NAME_LEN)));
         setPhone(currentUser?.phone ? sanitizePhoneInput(currentUser.phone) : '');
         setNameErr('');
         setPhoneErr('');
@@ -124,7 +124,7 @@ export default function StockNotifyModal() {
     const cleanName = sanitizePlainName(name.trim());
     const cleanPhone = sanitizePhoneInput(phone.trim());
 
-    if (!validateName(cleanName)) {
+    if (!validateName(cleanName) || containsProfanity(cleanName)) {
       setNameErr(lang === 'en' ? 'Enter a valid name (min 3 characters)' : 'কমপক্ষে ৩ অক্ষরের সঠিক নাম দিন');
       hasErr = true;
     } else {
@@ -160,6 +160,7 @@ export default function StockNotifyModal() {
       fetch('/api/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
         body: JSON.stringify({
           action: 'addStockRequest',
           productName: sanitizedProdName,
@@ -204,6 +205,9 @@ export default function StockNotifyModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 8 }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="stock-notify-title"
             className="relative z-10 flex max-h-[90vh] w-full max-w-[420px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 shadow-sh3 ring-1 ring-white/80"
           >
             <HeaderDecor />
@@ -212,7 +216,7 @@ export default function StockNotifyModal() {
               whileTap={{ scale: 0.92 }}
               transition={{ type: 'spring', stiffness: 480, damping: 28 }}
               onClick={close}
-              className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none"
+              className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60"
               aria-label={t('বন্ধ করুন')}
             >
               ✕
@@ -222,7 +226,7 @@ export default function StockNotifyModal() {
               <BellIcon />
             </div>
 
-            <h3 className="relative z-10 text-center font-body text-[17px] font-extrabold text-ink">
+            <h3 id="stock-notify-title" className="relative z-10 text-center font-body text-[17px] font-extrabold text-ink">
               {lang === 'en' ? 'Stock Notification' : 'স্টক নোটিফিকেশন'}
             </h3>
             

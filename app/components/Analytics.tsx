@@ -49,14 +49,29 @@ type TrackerWindow = {
   fbq?: (...args: unknown[]) => void;
   gtag?: (...args: unknown[]) => void;
   clarity?: (...args: unknown[]) => void;
+  dataLayer?: unknown[];
   [key: string]: unknown;
 };
+
+function updateGtmConsent(w: TrackerWindow, state: 'granted' | 'denied'): void {
+  if (!safeGtm) return;
+  const consent = {
+    analytics_storage: state,
+    ad_storage: state,
+    ad_user_data: state,
+    ad_personalization: state,
+  };
+  if (typeof w.gtag === 'function') w.gtag('consent', 'update', consent);
+  w.dataLayer = Array.isArray(w.dataLayer) ? w.dataLayer : [];
+  w.dataLayer.push({ event: 'vc_consent_update', ...consent });
+}
 
 function pauseTrackers(): void {
   const w = window as unknown as TrackerWindow;
   try { if (safeGa) w[`ga-disable-${safeGa}`] = true; } catch { /* ignore */ }
   try { w.fbq?.('consent', 'revoke'); } catch { /* ignore */ }
   try { w.clarity?.('stop'); } catch { /* ignore */ }
+  try { updateGtmConsent(w, 'denied'); } catch { /* ignore */ }
 }
 
 function resumeTrackers(): void {
@@ -64,6 +79,7 @@ function resumeTrackers(): void {
   try { if (safeGa) w[`ga-disable-${safeGa}`] = false; } catch { /* ignore */ }
   try { w.fbq?.('consent', 'grant'); } catch { /* ignore */ }
   try { w.clarity?.('start'); } catch { /* ignore */ }
+  try { updateGtmConsent(w, 'granted'); } catch { /* ignore */ }
   // ব্যক্তিগত পেজ থেকে বেরিয়ে আসা পেজের PageView বন্ধ থাকা অবস্থায় হারিয়ে গিয়েছিল — এখন একবার পাঠানো হচ্ছে
   try { w.gtag?.('event', 'page_view'); } catch { /* ignore */ }
   try { w.fbq?.('track', 'PageView'); } catch { /* ignore */ }

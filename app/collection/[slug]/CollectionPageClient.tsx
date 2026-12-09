@@ -16,7 +16,7 @@ import type { Product } from '@/types';
 
 function EmptyBoxIcon() {
   return (
-    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z" />
       <path d="M3 8.5v7L12 20l9-4.5v-7" />
       <path d="M12 13v7" />

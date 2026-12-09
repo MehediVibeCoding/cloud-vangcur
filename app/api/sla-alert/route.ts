@@ -45,23 +45,23 @@ export async function POST(req: NextRequest) {
     }
 
     const rows = (Array.isArray(data) ? data : []) as SlaOrderRow[];
-    let sent = 0;
-    const failedIds: string[] = [];
-
-    for (const row of rows) {
-      const waitedMinutes = Math.max(5, Math.floor((Date.now() - new Date(row.created_at).getTime()) / 60000));
-      const ok = await sendTelegramSlaAlert({
-        orderNum: String(row.order_num),
-        name: String(row.customer_name ?? ''),
-        phone: String(row.customer_phone ?? ''),
-        paymentTxn: row.payment_txn,
-        paymentLast4: row.payment_last4,
-        advance: Number(row.advance_paid) || 0,
-        waitedMinutes,
-      });
-      if (ok) sent += 1;
-      else failedIds.push(row.id);
-    }
+    const results = await Promise.all(
+      rows.map(async (row) => {
+        const waitedMinutes = Math.max(5, Math.floor((Date.now() - new Date(row.created_at).getTime()) / 60000));
+        const ok = await sendTelegramSlaAlert({
+          orderNum: String(row.order_num),
+          name: String(row.customer_name ?? ''),
+          phone: String(row.customer_phone ?? ''),
+          paymentTxn: row.payment_txn,
+          paymentLast4: row.payment_last4,
+          advance: Number(row.advance_paid) || 0,
+          waitedMinutes,
+        });
+        return { id: row.id, ok };
+      }),
+    );
+    const sent = results.filter((r) => r.ok).length;
+    const failedIds = results.filter((r) => !r.ok).map((r) => r.id);
 
     // টেলিগ্রামে না গেলে পরের মিনিটে আবার চেষ্টার জন্য চিহ্ন তুলে নেওয়া হয়
     if (failedIds.length > 0) {

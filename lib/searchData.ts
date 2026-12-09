@@ -108,15 +108,30 @@ export function searchProducts(prods: Product[], query: string): Product[] {
     if (isBangla) {
       // বাংলায় লিখলে nameBn/tags-এর কোনো একটা শব্দের সাথে হুবহু (exact) মিলতে
       // হবে — আংশিক মিল (যেমন "নিয়" দিয়ে "নিয়ন" ধরা) গ্রহণযোগ্য না।
+      const rawWords = bnWords(raw);
+      if (!rawWords.length) return null;
       const words = [...bnWords(p.nameBn || ''), ...bnWords(p.tags || '')];
-      if (words.some((w) => w === raw)) return 0;
-      // ব্যাচ ১১: "থ্রিডি"-জাতীয় বাংলা বানান এলিয়াস — nameBn খালি/আলাদা হলেও
-      // নাম/ট্যাগে ইংরেজি অঙ্কযুক্ত শব্দ (3D) থাকলে সেটার সাথে মেলানো
-      const alias = BN_DIGIT_ALIASES[raw];
-      if (alias) {
-        const enHay = [p.name || '', p.tags || ''].join(' ').toLowerCase();
-        const wb = new RegExp(`(^|[^a-z0-9])${escapeRegExp(alias)}([^a-z0-9]|$)`, 'i');
-        if (wb.test(enHay)) return 0;
+      if (rawWords.length === 1) {
+        const single = rawWords[0];
+        if (words.some((w) => w === single)) return 0;
+        const alias = BN_DIGIT_ALIASES[single];
+        if (alias) {
+          const enHay = [p.name || '', p.tags || ''].join(' ').toLowerCase();
+          const wb = new RegExp(`(^|[^a-z0-9])${escapeRegExp(alias)}([^a-z0-9]|$)`, 'i');
+          if (wb.test(enHay)) return 0;
+        }
+      } else {
+        const allMatched = rawWords.every((rw) => {
+          if (words.some((w) => w === rw)) return true;
+          const alias = BN_DIGIT_ALIASES[rw];
+          if (alias) {
+            const enHay = [p.name || '', p.tags || ''].join(' ').toLowerCase();
+            const wb = new RegExp(`(^|[^a-z0-9])${escapeRegExp(alias)}([^a-z0-9]|$)`, 'i');
+            return wb.test(enHay);
+          }
+          return false;
+        });
+        if (allMatched) return 0;
       }
       return null;
     }

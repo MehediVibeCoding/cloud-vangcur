@@ -8,6 +8,8 @@ import { useCartStore, cartCount } from '@/lib/store/cartStore';
 import { useWishlistStore } from '@/lib/store/wishlistStore';
 import { useAuthStore } from '@/lib/store/authStore';
 import { OPEN_CART_EVENT, OPEN_WISHLIST_EVENT, OPEN_TRACK_ORDER_EVENT } from '@/lib/uiEvents';
+import { showToast } from '@/lib/toast';
+import { translate } from '@/lib/i18n/translate';
 
 interface SkeletonNavbarProps {
   /** "ফিরে যান" বাটন ভ্যারিয়েন্ট (প্রোডাক্ট/অফার/প্রোডাক্টস পেজ); না দিলে লোগো ভ্যারিয়েন্ট (হোম/ক্যাটাগরি) */
@@ -31,7 +33,9 @@ export default function SkeletonNavbar({ showHomeButton = false, sticky = true }
       onCartClick={() => window.dispatchEvent(new CustomEvent(OPEN_CART_EVENT))}
       onWishClick={() => window.dispatchEvent(new CustomEvent(OPEN_WISHLIST_EVENT))}
       onTrackClick={() => window.dispatchEvent(new CustomEvent(OPEN_TRACK_ORDER_EVENT))}
-      onLoginClick={() => {}}
+      onLoginClick={() => {
+        showToast(translate('পেজ লোড সম্পন্ন হলে লগইন করুন'), 'info');
+      }}
     />
   );
 }

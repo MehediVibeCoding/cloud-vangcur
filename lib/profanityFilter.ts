@@ -34,13 +34,13 @@ const LATIN_WORDS = [
 ];
 
 // ছোট/দ্ব্যর্থক — লাইভ টাইপিংয়ে লাইনের শেষে অসমাপ্ত অবস্থায় কাটা হয় না (পরে বড় শব্দের অংশ হতে পারে)
-const AMBIGUOUS_WHEN_PARTIAL = new Set(['বাল', 'bal', 'pod', 'mf', 'wtf', 'dick', 'পোদ', 'ধোন', 'dhon', 'magi', 'মাগি', 'মাগী', 'চুদা', 'চোদা', 'choda', 'chuda', 'chudi', 'চুদি', 'চোদি', 'kutta', 'কুত্তা', 'harami', 'হারামি', 'হারামী']);
+const AMBIGUOUS_WHEN_PARTIAL = new Set(['বাল', 'bal', 'pod', 'mf', 'wtf', 'dick', 'পোদ', 'ধোন', 'dhon', 'magi', 'মাগি', 'মাগী', 'চুদা', 'চোদা', 'choda', 'chuda', 'chudi', 'চুদি', 'চোদি', 'kutta', 'কুত্তা', 'harami', 'হারামি', 'হারামী'].map((w) => w.normalize('NFC')));
 
 // বাংলা শব্দের পরে সাধারণ বিভক্তি/প্রত্যয়
-const BN_SUFFIXES = ['', 'রা', 'দের', 'টা', 'টি', 'কে', 'র', 'ের', 'গুলো', 'গুলা', 'গুলি', 'ে', 'ি', 'ী', 'য়', 'ে', 'ও'];
+const BN_SUFFIXES = ['', 'রা', 'দের', 'টা', 'টি', 'কে', 'র', 'ের', 'গুলো', 'গুলা', 'গুলি', 'ে', 'ি', 'ী', 'য়', 'ে', 'ও'].map((s) => s.normalize('NFC'));
 const LATIN_SUFFIXES = ['', 's', 'er', 'ing', 'ed', 'a', 'ra', 'der', 'ta', 'ke', 'r'];
 
-const bnSet = new Set(BN_WORDS);
+const bnSet = new Set(BN_WORDS.map((w) => w.normalize('NFC')));
 const latinSet = new Set(LATIN_WORDS);
 
 const TOKEN_RE = /[\p{L}\p{M}\p{N}]+/gu;
@@ -80,10 +80,11 @@ function matchesLatin(token: string): boolean {
 }
 
 function matchesBengali(token: string): boolean {
-  if (bnSet.has(token)) return true;
+  const norm = token.normalize('NFC');
+  if (bnSet.has(norm)) return true;
   for (const suf of BN_SUFFIXES) {
-    if (suf && token.endsWith(suf)) {
-      const base = token.slice(0, -suf.length);
+    if (suf && norm.endsWith(suf)) {
+      const base = norm.slice(0, -suf.length);
       // ছোট (৩ অক্ষরের) মূল শব্দে বিভক্তি ধরলে ভুল ধরার ঝুঁকি বেশি (বাল+িশ = বালিশ নয়, কিন্তু বাল+ক = বালক…)
       if (base.length >= 4 && bnSet.has(base)) return true;
       if (base === 'বাল' && (suf === 'ের' || suf === 'র')) return true; // বালের
@@ -95,7 +96,13 @@ function matchesBengali(token: string): boolean {
 function isProfaneToken(token: string): boolean {
   if (token.length < 2) return false;
   // অন্য শব্দ-অক্ষর মেশানো (বাংলা+ইংরেজি এক টোকেনে) — আলাদা করে দুই দিকেই দেখা
-  if (hasBengali(token)) return matchesBengali(token);
+  if (hasBengali(token)) {
+    const bnPart = token.replace(/[^\u0980-\u09FF]/g, '');
+    if (bnPart.length >= 2 && matchesBengali(bnPart)) return true;
+    const latinPart = token.replace(/[^A-Za-z0-9]/g, '');
+    if (latinPart.length >= 2 && matchesLatin(latinPart)) return true;
+    return matchesBengali(token);
+  }
   return matchesLatin(token);
 }
 
@@ -123,7 +130,7 @@ export function stripProfanity(value: string, mode: 'live' | 'final' = 'live'): 
     const end = start + token.length;
     const atEnd = end === value.length;
     if (!isProfaneToken(token)) continue;
-    if (mode === 'live' && atEnd && AMBIGUOUS_WHEN_PARTIAL.has(token.toLowerCase())) continue;
+    if (mode === 'live' && atEnd && AMBIGUOUS_WHEN_PARTIAL.has(token.normalize('NFC').toLowerCase())) continue;
     out += value.slice(last, start);
     last = end;
     removed = true;

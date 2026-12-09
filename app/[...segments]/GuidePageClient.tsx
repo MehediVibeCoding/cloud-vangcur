@@ -18,7 +18,6 @@ export default function GuidePageClient({
   relatedLinkHrefs,
 }: {
   page: GuidePage;
-  templateName: { bn: string; en: string };
   productSnapshots: Record<number, ProductSnapshot>;
   relatedLinkHrefs: Record<string, string>;
 }) {

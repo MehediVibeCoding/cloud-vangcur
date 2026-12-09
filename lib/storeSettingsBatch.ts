@@ -23,11 +23,11 @@ export async function fetchSettingsBatch(
     if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
       abortSignal = AbortSignal.timeout(QUERY_TIMEOUT_MS);
     }
-    const { data, error } = await supabase
+    const query = supabase
       .from('store_settings')
       .select('setting_key,setting_value')
-      .in('setting_key', [...keys])
-      .abortSignal(abortSignal as AbortSignal);
+      .in('setting_key', [...keys]);
+    const { data, error } = await (abortSignal ? query.abortSignal(abortSignal) : query);
     if (error || !Array.isArray(data)) return null;
     const map: SettingsMap = {};
     for (const row of data as { setting_key: string; setting_value: unknown }[]) {

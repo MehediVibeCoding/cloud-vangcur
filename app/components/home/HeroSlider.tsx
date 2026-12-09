@@ -94,6 +94,13 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
   const duoIdxRef = useRef(0);
   const autoTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isInteractingRef = useRef(false);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearResumeTimer = () => {
+    if (resumeTimerRef.current) {
+      clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+  };
   const infiniteJumpRef = useRef(false);
   const dragRef = useRef({ active: false, startX: 0 });
   // ডেস্কটপে মাউস ধরে টেনে (> ৬px) স্লাইড সরানোর পর mouseup-এ কার্ডের click যেন না লাগে — click হ্যান্ডলারে ব্লক করা হয়
@@ -305,7 +312,8 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
         duoStep(dx < 0 ? 1 : -1);
       }
       isInteractingRef.current = false;
-      setTimeout(() => {
+      clearResumeTimer();
+      resumeTimerRef.current = setTimeout(() => {
         if (isVisibleRef.current) startAuto(AUTOPLAY_MS);
       }, 2500);
     };
@@ -345,11 +353,15 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
       dragRef.current.active = false;
       isInteractingRef.current = false;
       const dx = e.clientX - dragRef.current.startX;
-      if (Math.abs(dx) > 6) didDragRef.current = true;
+      if (Math.abs(dx) > 6) {
+        didDragRef.current = true;
+        setTimeout(() => { didDragRef.current = false; }, 300);
+      }
       if (Math.abs(dx) > 40) {
         duoStep(dx < 0 ? 1 : -1);
       }
-      setTimeout(() => {
+      clearResumeTimer();
+      resumeTimerRef.current = setTimeout(() => {
         if (isVisibleRef.current) startAuto(AUTOPLAY_MS);
       }, 1500);
     };
@@ -413,6 +425,7 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
     return () => {
       observer.disconnect();
       if (autoTimerRef.current) clearInterval(autoTimerRef.current);
+      clearResumeTimer();
       wrap.removeEventListener('touchstart', onTouchStart);
       wrap.removeEventListener('touchend', onTouchEnd);
       wrap.removeEventListener('touchcancel', onTouchCancel);
@@ -447,7 +460,8 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
       autoTimerRef.current = null;
     }
     duoStep(-1);
-    setTimeout(() => {
+    clearResumeTimer();
+    resumeTimerRef.current = setTimeout(() => {
       isInteractingRef.current = false;
       if (isVisibleRef.current) startAuto(AUTOPLAY_MS);
     }, 2500);
@@ -460,7 +474,8 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
       autoTimerRef.current = null;
     }
     duoStep(1);
-    setTimeout(() => {
+    clearResumeTimer();
+    resumeTimerRef.current = setTimeout(() => {
       isInteractingRef.current = false;
       if (isVisibleRef.current) startAuto(AUTOPLAY_MS);
     }, 2500);
@@ -474,7 +489,7 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
     }
     try {
       const url = catId === 'all' ? '/' : `/?cat=${encodeURIComponent(catId)}`;
-      window.history.replaceState({ homeCurrent: true, vcCat: catId }, '', url);
+      window.history.replaceState({ ...(window.history.state || {}), homeCurrent: true, vcCat: catId }, '', url);
     } catch {
       // ignore
     }
@@ -628,6 +643,7 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
       </div>
 
       <button
+        type="button"
         className="absolute left-1 top-[calc(50%-7px)] z-20 hidden h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-full bg-white/[.94] text-[22px] font-bold leading-none text-ink shadow-[0_4px_16px_rgba(0,0,0,.22)] transition-all duration-200 ease-out hover:scale-110 hover:bg-white hover:shadow-[0_6px_22px_rgba(0,0,0,.28)] md:flex"
         onClick={handleManualPrev}
         aria-label={t('আগের')}
@@ -635,6 +651,7 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
         &#8249;
       </button>
       <button
+        type="button"
         className="absolute right-1 top-[calc(50%-7px)] z-20 hidden h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-full bg-white/[.94] text-[22px] font-bold leading-none text-ink shadow-[0_4px_16px_rgba(0,0,0,.22)] transition-all duration-200 ease-out hover:scale-110 hover:bg-white hover:shadow-[0_6px_22px_rgba(0,0,0,.28)] md:flex"
         onClick={handleManualNext}
         aria-label={t('পরের')}

@@ -141,11 +141,12 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
 
   // 🖼️ উইশলিস্ট খোলার সময় আইটেমের ছবি সর্বশেষ ছবিতে হালনাগাদ (৫ মিনিট ক্যাশসহ)
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     refreshWishlistImages();
-    if (!items.length) return;
+    if (!items.length) return undefined;
+    const controller = new AbortController();
     const ids = items.map((i) => i.id).join(',');
-    fetch(`/api/live-products?ids=${encodeURIComponent(ids)}`)
+    fetch(`/api/live-products?ids=${encodeURIComponent(ids)}`, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { items?: Array<{ id: number | string; price: number; stock: number }> } | null) => {
         if (!data || !Array.isArray(data.items)) return;
@@ -154,11 +155,12 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
         setLiveInfo((prev) => ({ ...prev, ...map }));
       })
       .catch(() => {});
+    return () => controller.abort();
   }, [isOpen]);
 
   useEffect(() => {
-    if (isOpen) lockBody();
-    else unlockBody();
+    if (!isOpen) return undefined;
+    lockBody();
     return () => unlockBody();
   }, [isOpen]);
 
@@ -170,7 +172,13 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
 
   const goToProducts = () => {
     onClose();
-    document.getElementById('prodSec')?.scrollIntoView({ behavior: 'smooth' });
+    const el = typeof document !== 'undefined' ? document.getElementById('prodSec') : null;
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      suppressHistoryCleanup();
+      router.push('/products');
+    }
   };
 
   const addToCart = (item: WishlistItem) => {
@@ -214,6 +222,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
     const price = live?.price ?? item.price;
     const stock = live?.stock ?? 99;
     onClose();
+    suppressHistoryCleanup();
     const prod: Product = {
       id: item.id,
       name: item.name,
@@ -257,6 +266,9 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 8 }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={lang === 'en' ? 'My Wishlist' : 'আপনার Wishlist'}
             className="relative z-10 flex max-h-[86vh] w-full max-w-[440px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
           >
             <div className="relative shrink-0 overflow-hidden border-b border-ink/10 px-6 pb-3.5 pt-5 text-left">
@@ -276,7 +288,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                   whileTap={{ scale: 0.92 }}
                   transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                   onClick={onClose}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
                   aria-label="Close"
                 >
                   ✕
@@ -284,7 +296,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
               </div>
             </div>
 
-            <div ref={listRef} className="sleek-scrollbar flex-1 overflow-y-auto overflow-x-hidden px-6 py-4">
+            <div ref={listRef} className="sleek-scrollbar flex-1 overflow-y-auto overscroll-contain overflow-x-hidden px-6 py-4">
               {items.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center py-12 text-center">
                   <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-white/80 bg-white/80 text-brand-light shadow-sm">
@@ -317,7 +329,11 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                   >
                 <div className="space-y-4">
                   <AnimatePresence mode="popLayout" initial={false}>
-                    {pageItems.map((item, idx) => (
+                    {pageItems.map((item, idx) => {
+                      const live = liveInfo[String(item.id)];
+                      const displayPrice = live?.price ?? item.price;
+                      const isOutOfStock = !!live && live.stock <= 0;
+                      return (
                       <motion.div
                         key={item.id}
                         layout
@@ -328,24 +344,31 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                         className={`pb-4 ${idx !== pageItems.length - 1 ? 'border-b border-ink/10' : ''}`}
                       >
                         <div className="flex items-start gap-3">
-                          <div
-                            className="cursor-pointer shrink-0"
-                            onClick={() => openProduct(item)}
+                          <a
+                            href={productHref(item)}
+                            className="cursor-pointer shrink-0 block"
+                            onClick={(e) => { e.preventDefault(); openProduct(item); }}
                             title={t('প্রোডাক্ট দেখুন')}
                           >
                             <WishImg emoji={item.emoji} />
-                          </div>
+                          </a>
 
                           <div className="min-w-0 flex-1">
-                            <div
-                              className="line-clamp-2 cursor-pointer font-body text-[13.5px] font-bold leading-snug text-ink transition-colors hover:text-brand-light"
-                              onClick={() => openProduct(item)}
+                            <a
+                              href={productHref(item)}
+                              className="block line-clamp-2 cursor-pointer font-body text-[13.5px] font-bold leading-snug text-ink transition-colors hover:text-brand-light no-underline"
+                              onClick={(e) => { e.preventDefault(); openProduct(item); }}
                               title={t('প্রোডাক্ট দেখুন')}
                             >
                               {item.name}
-                            </div>
-                            <div className="mt-1 font-body text-[13px] font-extrabold text-brand-light">
-                              ৳{Number(item.price).toLocaleString('en-US')}
+                            </a>
+                            <div className="mt-1 flex items-center gap-2 font-body text-[13px] font-extrabold text-brand-light">
+                              <span>৳{Number(displayPrice).toLocaleString('en-US')}</span>
+                              {isOutOfStock && (
+                                <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10.5px] font-bold text-red-600">
+                                  {lang === 'en' ? 'Out of stock' : 'স্টক শেষ'}
+                                </span>
+                              )}
                             </div>
                           </div>
 
@@ -355,6 +378,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                             transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                             onClick={() => removeItem(item.id)}
                             title={t('Wishlist থেকে সরান')}
+                            aria-label={t('Wishlist থেকে সরান')}
                             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-transparent text-muted/35 transition-colors hover:bg-red-50 hover:text-red-500"
                           >
                             <TrashIcon />
@@ -387,7 +411,8 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                           </motion.button>
                         </div>
                       </motion.div>
-                    ))}
+                      );
+                    })}
                   </AnimatePresence>
                 </div>
 

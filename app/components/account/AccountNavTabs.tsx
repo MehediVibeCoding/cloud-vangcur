@@ -34,7 +34,9 @@ export const AccountNavTabs: FC<AccountNavTabsProps> = ({ tabs, className = '' }
 
   return (
     <LayoutGroup>
-      <nav
+      <div
+        role="tablist"
+        aria-label="Account tabs"
         className={`relative flex items-center gap-0.5 rounded-full border border-border-base/70 bg-surface-muted/50 p-1 shadow-2xs backdrop-blur-md ${className}`}
       >
         {tabs.map((tab) => {
@@ -44,7 +46,7 @@ export const AccountNavTabs: FC<AccountNavTabsProps> = ({ tabs, className = '' }
               key={tab.id}
               onClick={() => handleSelect(tab)}
               title={tab.label}
-              className="relative flex items-center gap-1.5 rounded-full px-3.5 py-2 outline-none"
+              className="relative flex items-center gap-1.5 rounded-full px-3.5 py-2 outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
             >
               {isActive && (
                 <motion.div
@@ -83,7 +85,7 @@ export const AccountNavTabs: FC<AccountNavTabsProps> = ({ tabs, className = '' }
             </button>
           );
         })}
-      </nav>
+      </div>
     </LayoutGroup>
   );
 };

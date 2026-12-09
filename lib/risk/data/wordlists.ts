@@ -86,3 +86,15 @@ export function containsAny(normalizedLowerText: string, phrases: string[]): str
   }
   return null;
 }
+
+/** পুরো শব্দ বা বাক্যাংশ খোঁজে (বাংলা ও ইংরেজি উভয় অক্ষরের সীমানায়) */
+export function containsWholePhrase(normalizedLowerText: string, phrases: string[]): string | null {
+  const normalized = normalizedLowerText.normalize('NFC').replace(/[^a-z0-9\u0980-\u09FF]+/g, ' ').trim();
+  if (!normalized) return null;
+  const padded = ` ${normalized} `;
+  for (const p of phrases) {
+    const clean = p.normalize('NFC').toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]+/g, ' ').trim();
+    if (clean && padded.includes(` ${clean} `)) return p;
+  }
+  return null;
+}

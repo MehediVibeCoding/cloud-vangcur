@@ -227,7 +227,20 @@ export function calculateAdvancePayment(effectiveTotal: number): AdvancePaymentB
     };
   }
 
-  // টায়ার ১: ৪,০০০ টাকার নিচে (স্বাভাবিক অর্ডার: ফিক্সড ২০০ টাকা)
+  // টায়ার ১ (ছোট বিল): ২০০ টাকা বা তার কম হলে মোট বিলের ৫% অগ্রিম
+  if (safeTotal <= 200) {
+    const baseAdvance = Math.round(safeTotal * 0.05);
+    return {
+      tier: 1,
+      baseAdvance,
+      totalAdvance: baseAdvance,
+      isHighValue: false,
+      isBulkOrder: false,
+      percentage: 5,
+    };
+  }
+
+  // টায়ার ১: ২০১ থেকে ৪,০০০ টাকার নিচে (স্বাভাবিক অর্ডার: ফিক্সড ২০০ টাকা)
   return {
     tier: 1,
     baseAdvance: 200,

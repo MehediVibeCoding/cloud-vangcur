@@ -12,14 +12,18 @@ export type NetVerdict = 'up' | 'offline' | 'unreachable' | 'service_down';
 
 /** আমাদের নিজের সাইটে ছোট একটা অনুরোধ — উত্তর এলে true */
 export async function probeOwnOrigin(timeoutMs = 8000): Promise<boolean> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : undefined;
   try {
     const res = await fetch(`/api/build-id?probe=${Date.now()}`, {
       cache: 'no-store',
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: controller?.signal,
     });
     return res.status < 500;
   } catch {
     return false;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 

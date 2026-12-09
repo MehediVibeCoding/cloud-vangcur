@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { useT } from '@/lib/i18n/useT';
-import { SUPPORT_PHONE_HREF, SUPPORT_PHONE_LABEL } from '@/lib/siteContact';
 import { RippleLayer, rippleThen } from '@/lib/ripple';
 import { markScrollRestore } from '@/lib/scrollMemory';
 import { canGoBackInApp } from '@/lib/navBack';
@@ -29,7 +28,7 @@ function HeaderDecor() {
 
 function ArrowLeftIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
       <path d="M19 12H5M12 19l-7-7 7-7" />
     </svg>
   );
@@ -37,42 +36,16 @@ function ArrowLeftIcon() {
 
 function ShieldCheckIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-light">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-light">
       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
       <path d="m9 12 2 2 4-4" />
     </svg>
   );
 }
 
-function PhoneCallIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-light shrink-0">
-      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-    </svg>
-  );
-}
-
-function MailLetterIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-light shrink-0">
-      <rect x="2" y="4" width="20" height="16" rx="2" />
-      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-    </svg>
-  );
-}
-
-function MapPinIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-light shrink-0">
-      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-      <circle cx="12" cy="10" r="3" />
-    </svg>
-  );
-}
-
 function WarningTriangleIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-700 shrink-0">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-700 shrink-0">
       <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
       <line x1="12" y1="9" x2="12" y2="13" />
       <line x1="12" y1="17" x2="12.01" y2="17" />
@@ -208,44 +181,5 @@ export function PolicyNote({
         {children}
       </div>
     </div>
-  );
-}
-
-export function PolicyContact() {
-  const { t, lang } = useT();
-  return (
-    <PolicySection
-      icon={<PhoneCallIcon />}
-      title={lang === 'en' ? 'Legal & Customer Support Inquiries' : 'আইনি ও গ্রাহক সহায়তা যোগাযোগ'}
-    >
-      <p className={policyPClass}>
-        {lang === 'en'
-          ? 'For any queries, warranty verifications, or clarifications regarding our operating policies, please contact our authorized support desk:'
-          : 'আমাদের যেকোনো পরিচালনা নীতিমালা, ওয়ারেন্টি যাচাই বা আদেশের শর্তাবলী সম্পর্কে তথ্যের জন্য সরাসরি আমাদের অফিসিয়াল সাপোর্টে যোগাযোগ করুন:'}
-      </p>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-        <a
-          href={SUPPORT_PHONE_HREF}
-          className="flex items-center gap-2.5 rounded-[12px] border border-border-base bg-white/80 p-3 font-body text-[12.5px] font-bold text-ink transition-colors hover:border-brand-light hover:bg-white"
-        >
-          <PhoneCallIcon />
-          <span>{SUPPORT_PHONE_LABEL} (WhatsApp / Call)</span>
-        </a>
-
-        <a
-          href="mailto:support@vangcur.com"
-          className="flex items-center gap-2.5 rounded-[12px] border border-border-base bg-white/80 p-3 font-body text-[12.5px] font-bold text-ink transition-colors hover:border-brand-light hover:bg-white"
-        >
-          <MailLetterIcon />
-          <span>support@vangcur.com</span>
-        </a>
-      </div>
-
-      <div className="mt-2.5 flex items-center gap-2 rounded-[12px] border border-border-base bg-white/60 p-3 font-body text-[12px] text-muted">
-        <MapPinIcon />
-        <span>{lang === 'en' ? 'Official Hub: Dhaka, Bangladesh' : 'অফিসিয়াল হাব: ঢাকা, বাংলাদেশ (সমগ্র দেশে কুরিয়ার পরিষেবা)'}</span>
-      </div>
-    </PolicySection>
   );
 }

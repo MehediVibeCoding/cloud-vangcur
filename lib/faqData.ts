@@ -66,8 +66,11 @@ export async function fetchFAQs(supabase: SupabaseClient): Promise<Faq[]> {
       ? (() => { try { return JSON.parse(raw); } catch { return null; } })()
       : raw;
 
-    if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].q && parsed[0].a) {
-      return parsed as Faq[];
+    if (Array.isArray(parsed)) {
+      const valid = parsed.filter(
+        (f): f is Faq => Boolean(f && typeof f.q === 'string' && f.q.trim() && typeof f.a === 'string' && f.a.trim())
+      );
+      if (valid.length > 0) return valid;
     }
     return DEFAULT_FAQS;
   } catch {

@@ -50,15 +50,17 @@
   }
 
   /* মাউস/টাচে শার্প চারকোনা আউটলাইন বন্ধ, কিন্তু কীবোর্ড অ্যাক্সেসিবিলিটির জন্য আধুনিক স্কাই-ব্লু রিং */
-  input, textarea, select {
+  input:not([type="checkbox"]):not([type="radio"]), textarea, select {
     outline: none !important;
     -webkit-appearance: none;
   }
-  input:focus, textarea:focus, select:focus {
+  input:not([type="checkbox"]):not([type="radio"]):focus, textarea:focus, select:focus {
     outline: none !important;
   }
-  input:focus-visible, textarea:focus-visible, select:focus-visible {
+  input:not([type="checkbox"]):not([type="radio"]):focus-visible, textarea:focus-visible, select:focus-visible {
     outline: none !important;
+    outline: 2px solid transparent !important;
+    outline-offset: 2px !important;
     box-shadow: 0 0 0 1px #44A7FC !important;
     border-color: #44A7FC !important;
   }
@@ -67,6 +69,8 @@
   button:focus-visible,
   a:focus-visible,
   [role='button']:focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
     outline: none;
     box-shadow: 0 0 0 3px rgba(68, 167, 252, 0.30), 0 0 0 1.5px rgba(68, 167, 252, 0.95);
     border-radius: inherit;
@@ -589,13 +593,8 @@ html.dark {
 html,
 body,
 .navbar-glass,
-.search-dropdown-glass,
-.bg-white,
-.bg-surface-muted,
-.bg-brand-bg,
-.vc-top-wave-fill,
-.border-border-base {
-  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease, fill 0.35s ease;
+.search-dropdown-glass {
+  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
 }
 
 /* ফ্রস্টেড গ্লাস ন্যাভবার ও সার্চ ড্রপডাউন — ডার্ক ভ্যারিয়েন্ট */
@@ -852,6 +851,9 @@ body,
 .dark .border-\[\#BAE0FD\] { border-color: rgba(56, 189, 248, 0.35); }
 .dark .border-\[\#FDE0B0\] { border-color: rgba(251, 191, 36, 0.35); }
 .dark .border-brand-bg { border-color: rgba(195, 222, 252, 0.25); }
+.dark .bg-\[\#DCEBFD\] { background-color: #182339; }
+.dark .bg-\[\#EFF6FF\] { background-color: #182339; }
+.dark .bg-amber-300 { background-color: rgba(120, 53, 15, 0.65); }
 
 /* ফুটারের "wave" SVG */
 .dark footer svg path[fill="#D3E7FC"] { fill: #0F172A; }

@@ -68,7 +68,7 @@ function BrandLogo({ b, decorative }: { b: Brand; decorative: boolean }) {
     return (
       <>
         <img src={staticUrl(`/brands/${b.file}.webp`)} className="vc-l-light" {...common} alt={common.alt} />
-        <img src={staticUrl(`/brands/${b.file}-white.webp`)} className="vc-l-dark" {...common} alt="" />
+        <img src={staticUrl(`/brands/${b.file}-white.webp`)} className="vc-l-dark" {...common} alt={common.alt} />
       </>
     );
   }

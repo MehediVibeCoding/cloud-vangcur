@@ -9,6 +9,8 @@ import { suppressHistoryCleanup } from './useHistoryModal';
 import { guardPendingLock } from './pendingLock';
 import { createClient } from './supabase/client';
 import { getTimeoutSignal, optionalSignal } from './abortSignal';
+import { showToast } from './toast';
+import { translate } from './i18n/translate';
 
 export function prodInCat(p: Pick<Product, 'cat' | 'cats'>, catId: string): boolean {
   const targetCat = String(catId || '').trim().toLowerCase();
@@ -79,7 +81,11 @@ export function mapCustomProduct(p: RawCustomProduct): Product {
   const discountColor = (rawSpecs._discount_color as string) || '';
   const specs: Record<string, string> = {};
   for (const [k, v] of Object.entries(rawSpecs)) {
-    if (!k.startsWith('_')) specs[k] = v as string;
+    if (!k.startsWith('_') && v !== null && v !== undefined) {
+      specs[k] = typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+        ? String(v)
+        : JSON.stringify(v);
+    }
   }
 
   let imgs = p.imgs as unknown;
@@ -121,7 +127,11 @@ export function mapCustomProduct(p: RawCustomProduct): Product {
     colorGroupId: p.color_group_id || null,
     colorName: p.color_name || null,
     colorSwatch: p.color_swatch || null,
-    _detailLoaded: !!(p.desc_text || p.features || p.faqs),
+    _detailLoaded: !!(
+      p.desc_text || p.features || p.faqs ||
+      'desc_text' in p || 'power_info' in p || 'info_boxes' in p ||
+      'quick_specs_text' in p || 'packaging_content' in p
+    ),
   };
 }
 
@@ -564,10 +574,12 @@ export async function fetchProductsByIds(supabase: SupabaseClient, ids: (number 
 
 export async function fetchProductById(supabase: SupabaseClient, id: number | string): Promise<Product | null> {
   try {
+    const signal = getTimeoutSignal(QUERY_TIMEOUT_MS);
     const { data, error } = await supabase
       .from('custom_products')
       .select(DETAIL_COLS)
       .eq('id', id)
+      .abortSignal(optionalSignal(signal))
       .maybeSingle();
     if (error || !data) return null;
     return mapCustomProduct(data as unknown as RawCustomProduct);
@@ -650,7 +662,7 @@ export async function fetchProductBundle(
     if (reviews === null) {
       reviewsSummary = undefined;
     } else {
-      const approved = reviews.filter((r) => r.is_approved === true);
+      const approved = reviews.filter((r) => r.is_approved === true && !r.is_rejected);
       reviewsSummary = approved.length
         ? {
             ratingValue: Number(
@@ -811,15 +823,28 @@ function runQuickOrder(
   }
 
   // ২. যদি কার্টে ইতিমধ্যে ১ বা একাধিক পণ্য থাকে (মাল্টিপল আইটেম) — পণ্যটি কার্টে যুক্ত করে কুইক অর্ডার মডাল ওপেন করবে
-  useCartStore.getState().addToCart([prod], prod.id, safeQty);
+  const existingItem = currentCart.find((x) => String(x.id) === String(prod.id));
+  const existingQty = existingItem ? existingItem.qty : 0;
+  const allowedMax = Math.min(prod.stock, MAX_QTY_PER_PRODUCT);
+  const room = Math.max(0, allowedMax - existingQty);
+  if (room <= 0) {
+    showToast(translate(existingQty >= MAX_QTY_PER_PRODUCT ? 'একটি পণ্য সর্বোচ্চ ১০টি নেওয়া যাবে' : 'স্টক শেষ!'));
+    return;
+  }
+  const qtyToAdd = Math.min(safeQty, room);
+  const projectedTotal = cartTotal(currentCart) + prod.price * qtyToAdd;
 
-  const updatedCart = useCartStore.getState().cart;
-  const newCartTotal = cartTotal(updatedCart);
-
-  if (newCartTotal > MAX_ONLINE_ORDER_TOTAL) {
+  if (projectedTotal > MAX_ONLINE_ORDER_TOTAL) {
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent(OPEN_BULK_ORDER_EVENT, { detail: { total: newCartTotal } }));
+      window.dispatchEvent(new CustomEvent(OPEN_BULK_ORDER_EVENT, { detail: { total: projectedTotal } }));
     }
+    return;
+  }
+
+  const addRes = useCartStore.getState().addToCart([prod], prod.id, qtyToAdd);
+  if (!addRes.ok) {
+    if (addRes.reason === 'stock') showToast(translate('স্টক শেষ!'));
+    else if (addRes.reason === 'limit') showToast(translate('একটি পণ্য সর্বোচ্চ ১০টি নেওয়া যাবে'));
     return;
   }
 

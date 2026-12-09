@@ -81,7 +81,8 @@ export default async function RootLayout({
     type: 'font/woff2',
     crossOrigin: 'anonymous',
   });
-  const gtmId = process.env.NEXT_PUBLIC_GTM_ID;
+  const rawGtmId = process.env.NEXT_PUBLIC_GTM_ID;
+  const gtmId = rawGtmId && /^GTM-[A-Za-z0-9]{4,12}$/.test(rawGtmId) ? rawGtmId : null;
   let supabaseOrigin: string | null = null;
   try {
     supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -128,6 +129,7 @@ export default async function RootLayout({
         {gtmId && (
           <noscript>
             <iframe
+              title="GTM"
               src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
               height="0"
               width="0"

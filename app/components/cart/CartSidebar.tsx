@@ -27,6 +27,8 @@ import {
 import useHistoryModal, { suppressHistoryCleanup } from '@/lib/useHistoryModal';
 import type { Product } from '@/types';
 import { guardPendingLock } from '@/lib/pendingLock';
+import { getFingerprintId } from '@/lib/fingerprint';
+import { withTimeout } from '@/lib/withTimeout';
 
 const MAX_COUPON_LEN = 25;
 
@@ -259,11 +261,12 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
   }, [supabase]);
 
   useEffect(() => {
-    if (isOpen) lockBody();
-    else {
-      unlockBody();
+    if (!isOpen) {
       setCheckoutStatus('idle');
+      return undefined;
     }
+    lockBody();
+    return () => unlockBody();
   }, [isOpen]);
 
   const handleQty = (id: number | string, delta: number) => {
@@ -338,7 +341,9 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
     }
 
     setCouponLoading(true);
-    const res = await validateCoupon(clean, subtotal, currentUser?.phone, currentUser?.id);
+    // একই ডিভাইসের কুপন-সীমা চেকআউটের মতোই এখানেও প্রযোজ্য (ধীর নেটওয়ার্কে ২ সেকেন্ডের বেশি অপেক্ষা নয়)
+    const fingerprintId = await withTimeout(getFingerprintId(), 2000, '');
+    const res = await validateCoupon(clean, subtotal, currentUser?.phone, currentUser?.id, fingerprintId);
     setCouponLoading(false);
 
     if (!res.ok || !res.coupon) {
@@ -375,7 +380,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
   const handleCheckout = () => guardPendingLock(() => { void proceedCheckout(); });
 
   const proceedCheckout = async () => {
-    if (!cart.length || checkoutStatus !== 'idle') {
+    if (!cart.length || checkoutStatus !== 'idle' || couponLoading) {
       if (!cart.length) showToast(t('কার্ট খালি!'));
       return;
     }
@@ -435,7 +440,13 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
 
   const goToProducts = () => {
     onClose();
-    document.getElementById('prodSec')?.scrollIntoView({ behavior: 'smooth' });
+    const el = typeof document !== 'undefined' ? document.getElementById('prodSec') : null;
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      suppressHistoryCleanup();
+      router.push('/products');
+    }
   };
 
   return (
@@ -448,8 +459,12 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
       />
 
       <div
-        className={`fixed inset-0 z-[965] flex h-full w-full flex-col overflow-hidden bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 transition-transform duration-brand sm:inset-y-0 sm:left-auto sm:right-0 sm:my-3 sm:mr-3 sm:h-[calc(100%-24px)] sm:max-w-[440px] sm:rounded-[28px] ${
-          isOpen ? 'translate-x-0' : 'translate-x-full sm:translate-x-[calc(100%+2rem)]'
+        role="dialog"
+        aria-modal="true"
+        aria-hidden={!isOpen}
+        aria-label={lang === 'en' ? 'Your Cart' : 'আপনার কার্ট'}
+        className={`fixed inset-0 z-[965] flex h-full w-full flex-col overflow-hidden bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 transition-[transform,visibility] duration-brand sm:inset-y-0 sm:left-auto sm:right-0 sm:my-3 sm:mr-3 sm:h-[calc(100%-24px)] sm:max-w-[440px] sm:rounded-[28px] ${
+          isOpen ? 'translate-x-0 visible' : 'pointer-events-none invisible translate-x-full sm:translate-x-[calc(100%+2rem)]'
         }`}
       >
         <div className="relative shrink-0 overflow-hidden border-b border-ink/10 px-6 pb-3.5 pt-5 text-left">
@@ -469,7 +484,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
               onClick={onClose}
               whileTap={{ scale: 0.92 }}
               transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-brand hover:bg-white hover:text-ink focus-visible:outline-none"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-brand hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
               aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
             >
               ✕
@@ -477,7 +492,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
           </div>
         </div>
 
-        <div className="sleek-scrollbar flex-1 overflow-y-auto px-6 py-3.5">
+        <div className="sleek-scrollbar flex-1 overflow-y-auto overscroll-contain px-6 py-3.5">
           {cart.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center py-10">
               <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-white/80 bg-white/80 text-brand-light shadow-sm">
@@ -713,11 +728,11 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
 
             <motion.button
               onClick={handleCheckout}
-              disabled={checkoutStatus !== 'idle'}
-              whileTap={checkoutStatus === 'idle' ? { scale: 0.96 } : undefined}
+              disabled={checkoutStatus !== 'idle' || couponLoading}
+              whileTap={checkoutStatus === 'idle' && !couponLoading ? { scale: 0.96 } : undefined}
               transition={{ type: 'spring', stiffness: 500, damping: 25 }}
               className={`card-hover-glow flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-light to-brand-light-hover py-[13.5px] font-body text-[15px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] disabled:opacity-90 ${
-                checkoutStatus === 'idle' ? 'shimmer-sheen' : ''
+                checkoutStatus === 'idle' && !couponLoading ? 'shimmer-sheen' : ''
               }`}
             >
               {checkoutStatus === 'verifying' ? (

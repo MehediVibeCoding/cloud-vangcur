@@ -9,19 +9,24 @@
 // কাজ করে, আর guide_page_templates টেবিল ছোট হওয়ায় পারফরম্যান্স সমস্যাও হবে না।
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { cache } from 'react';
 import type { GuidePage, GuidePageTemplate, GuidePageType } from '@/types/guides';
 import { guidePageUrlPath } from '@/types/guides';
 import { fetchProductById, productHref } from '@/lib/productData';
 import type { ProductSnapshot } from '@/app/components/guides/GuideBlocks';
 
 /** সব অ্যাক্টিভ টেমপ্লেট আনা — ছোট, খুব কম পাল্টায়, তাই প্রতি রিকোয়েস্টে একবারই যথেষ্ট */
-export async function fetchGuidePageTemplates(supabase: SupabaseClient): Promise<GuidePageTemplate[]> {
+const getCachedActiveTemplates = cache(async (supabase: SupabaseClient): Promise<GuidePageTemplate[]> => {
   const { data, error } = await supabase
     .from('guide_page_templates')
     .select('*')
     .eq('is_active', true);
   if (error || !data) return [];
   return data as GuidePageTemplate[];
+});
+
+export async function fetchGuidePageTemplates(supabase: SupabaseClient): Promise<GuidePageTemplate[]> {
+  return getCachedActiveTemplates(supabase);
 }
 
 export async function fetchGuidePageTemplateByKey(
@@ -55,7 +60,8 @@ export async function fetchGuidePageBySlug(
   if (error || !data) return null;
   const page = data as GuidePage;
 
-  const template = await fetchGuidePageTemplateByKey(supabase, page.page_type);
+  const templates = await fetchGuidePageTemplates(supabase);
+  const template = templates.find((t) => t.key === page.page_type) ?? null;
   if (!template) return null; // টেমপ্লেট deactivate/delete হয়ে গেলে পেজও দেখানো হবে না
 
   if (expectedPrefixSegments) {
@@ -218,7 +224,7 @@ export function collectHowToSteps(
 ): { name: string; text: string }[] | null {
   for (const block of page.blocks) {
     if (block.type === 'steps') {
-      return block.steps.map((s) => ({ name: s.title[lang], text: s.description[lang] }));
+      return block.steps.map((s) => ({ name: s.title[lang], text: s.description[lang]?.trim() || s.title[lang] }));
     }
   }
   return null;

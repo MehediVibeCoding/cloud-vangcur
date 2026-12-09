@@ -8,6 +8,7 @@ import { getClientIp, slidingWindowLimit, tokenBucketLimit } from '@/lib/limiter
 import { recordLimitHit, type LimitEventType } from '@/lib/limitEvents';
 import type { CouponValidationResult } from '@/lib/couponData';
 import { MEMBERSHIP_TIERS } from '@/lib/membershipData';
+import { normalizeBdPhone } from '@/lib/security';
 
 // কুপনের লিমিট ছোঁয়ার রেকর্ড (অর্ডার ট্রাস্ট স্কোরের জন্য)। পরিচয় হিসেবে শুধু আইপি ও লগইন-সেশনের
 // ইউজার আইডি — ফোন/ডিভাইস-আইডি ক্লায়েন্ট নিজে পাঠায়, তাই অন্যের নম্বর দিয়ে ফাঁসানো ঠেকাতে ব্যবহার হয় না।
@@ -35,7 +36,7 @@ export async function validateCouponAction(
   userId?: string | null,
   fingerprintId?: string | null,
 ): Promise<CouponValidationResult> {
-  const cleanCode = (code || '').trim().toUpperCase();
+  const cleanCode = String(code || '').trim().toUpperCase().slice(0, 40);
   if (!cleanCode) {
     return { ok: false, error: 'অনুগ্রহ করে একটি কুপন কোড লিখুন' };
   }
@@ -45,15 +46,15 @@ export async function validateCouponAction(
     //  ১) টোকেন-বাকেট: একবারে ৮টা চেষ্টা চলে, তারপর প্রতি ৬ সেকেন্ডে ১টা করে ফিরে আসে
     //  ২) ব্যর্থ-চেষ্টার হার্ড ক্যাপ: প্রতি ঘণ্টায় সর্বোচ্চ ২০টি ভুল/অকার্যকর চেষ্টা (শুধু ব্যর্থতা গণনা হয়)
     const clientIp = getClientIp(await headers());
-    const bucket = await tokenBucketLimit(`coupon:${clientIp}`, 8, 1 / 6);
-    if (!bucket.allowed) {
-      await recordCouponLimit('coupon_burst', clientIp);
-      return { ok: false, error: `অনেকবার চেষ্টা করা হয়েছে। ${bucket.retryAfterSec} সেকেন্ড পরে আবার চেষ্টা করুন।`, transient: true };
-    }
     const failPeek = await slidingWindowLimit(`coupon-fail:${clientIp}`, 20, 3600, 0);
     if (!failPeek.allowed) {
       await recordCouponLimit('coupon_fail_hourly', clientIp);
       return { ok: false, error: 'অনেকবার ভুল কুপন দেওয়া হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।', transient: true };
+    }
+    const bucket = await tokenBucketLimit(`coupon:${clientIp}`, 8, 1 / 6);
+    if (!bucket.allowed) {
+      await recordCouponLimit('coupon_burst', clientIp);
+      return { ok: false, error: `অনেকবার চেষ্টা করা হয়েছে। ${bucket.retryAfterSec} সেকেন্ড পরে আবার চেষ্টা করুন।`, transient: true };
     }
 
     // ইউজার আইডি ক্লায়েন্টের পাঠানো মান থেকে নয়, লগইন সেশন থেকে নেওয়া হয় —
@@ -62,13 +63,19 @@ export async function validateCouponAction(
     const { data: userData } = await cookieClient.auth.getUser();
     const sessionUserId = userData?.user?.id ?? null;
 
+    const rawSub = Number(subtotal);
+    const safeSubtotal = Number.isFinite(rawSub) && rawSub >= 0 && rawSub <= 10_000_000 ? rawSub : 0;
+    const cleanPhone = phone ? normalizeBdPhone(String(phone).trim()) : '';
+    const rawFp = fingerprintId ? String(fingerprintId).trim() : '';
+    const cleanFp = /^[a-f0-9]{32}$/i.test(rawFp) ? rawFp.toLowerCase() : null;
+
     const supabase = createServiceClient();
     const { data, error } = await supabase.rpc('validate_and_apply_coupon', {
       p_code: cleanCode,
-      p_subtotal: Number(subtotal) || 0,
-      p_phone: phone ? phone.trim() : null,
+      p_subtotal: safeSubtotal,
+      p_phone: cleanPhone || null,
       p_user_id: sessionUserId,
-      p_fingerprint_id: fingerprintId ? fingerprintId.trim() : null,
+      p_fingerprint_id: cleanFp,
     });
 
     if (error || !data) {

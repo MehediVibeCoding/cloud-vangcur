@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/serviceClient';
-import { slidingWindowLimit, getClientIp } from '@/lib/limiter';
+import { slidingWindowLimit } from '@/lib/limiter';
 import { r2ReviewKeyFromUrl, r2KeyOwnedBy, deleteFromR2 } from '@/lib/r2';
 import { logWarn } from '@/lib/logger';
 
@@ -19,10 +19,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, message: 'Login required' }, { status: 401 });
     }
 
-    const clientIp = getClientIp(req.headers);
-    const rl = await slidingWindowLimit(`review-img-clean:${user.id}:${clientIp}`, 30, 600);
+    const rl = await slidingWindowLimit(`review-img-clean:u:${user.id}`, 30, 600);
     if (!rl.allowed) {
-      return NextResponse.json({ ok: false, message: 'Too many attempts' }, { status: 429 });
+      return NextResponse.json(
+        { ok: false, message: 'Too many attempts' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } },
+      );
     }
 
     const body = (await req.json().catch(() => null)) as { urls?: unknown } | null;
@@ -42,19 +44,21 @@ export async function POST(req: NextRequest) {
 
     // Skip images still referenced by any review row (service client sees pending reviews too)
     const service = createServiceClient();
-    const deletable: string[] = [];
-    for (const key of keys) {
-      const { data, error } = await service
-        .from('product_reviews')
-        .select('id')
-        .like('image_url', `%${key}%`)
-        .limit(1);
-      if (error) {
-        logWarn('[cleanup-review-images] reference check failed:', error.message);
-        continue; // not sure => do not delete
-      }
-      if (!data || data.length === 0) deletable.push(key);
-    }
+    const checks = await Promise.all(
+      keys.map(async (key) => {
+        const { data, error } = await service
+          .from('product_reviews')
+          .select('id')
+          .like('image_url', `%${key}%`)
+          .limit(1);
+        if (error) {
+          logWarn('[cleanup-review-images] reference check failed:', error.message);
+          return null; // not sure => do not delete
+        }
+        return !data || data.length === 0 ? key : null;
+      }),
+    );
+    const deletable = checks.filter((k): k is string => k !== null);
 
     const ok = await deleteFromR2(deletable);
     return NextResponse.json({ ok, deleted: ok ? deletable.length : 0 });

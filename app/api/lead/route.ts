@@ -23,8 +23,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const payload = await req.json().catch(() => null);
-    if (!payload || typeof payload !== 'object') {
+    const declaredLen = Number(req.headers.get('content-length'));
+    if (Number.isFinite(declaredLen) && declaredLen > 16384) {
+      return NextResponse.json({ ok: false, error: 'Payload too large' }, { status: 413 });
+    }
+    const rawText = await req.text().catch(() => '');
+    if (rawText.length > 16384) {
+      return NextResponse.json({ ok: false, error: 'Payload too large' }, { status: 413 });
+    }
+    let payload: Record<string, unknown> | null = null;
+    try {
+      const parsed: unknown = JSON.parse(rawText);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        payload = parsed as Record<string, unknown>;
+      }
+    } catch {
+      payload = null;
+    }
+    if (!payload) {
       return NextResponse.json({ ok: false, error: 'Invalid payload' }, { status: 400 });
     }
 
@@ -40,6 +56,9 @@ export async function POST(req: NextRequest) {
       }
 
       const productId = sanitizeValue(payload.productId, 30);
+      if (!/^[A-Za-z0-9_-]{1,30}$/.test(productId)) {
+        return NextResponse.json({ ok: false, error: 'Invalid product id' }, { status: 400 });
+      }
       const productName = sanitizeValue(payload.productName, 80);
       const customerName = sanitizeValue(payload.customerName, 30);
 
@@ -71,7 +90,8 @@ export async function POST(req: NextRequest) {
     const addr = sanitizeValue(payload.addr, 200);
     const email = sanitizeValue(payload.email, 100);
     const items = sanitizeValue(payload.items, 300);
-    const total = Number(payload.total) || 0;
+    const rawTotal = Number(payload.total);
+    const total = Number.isFinite(rawTotal) && rawTotal >= 0 && rawTotal <= 10_000_000 ? rawTotal : 0;
 
     after(async () => {
       await forwardDraftToRecoveryHub({

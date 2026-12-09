@@ -50,6 +50,11 @@ function findUsableScrollTarget(start: EventTarget | null, delta: number): Eleme
 }
 
 function onWheel(e: WheelEvent) {
+  if (e.ctrlKey || e.metaKey) return;
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+    if (!findHorizontalScrollTarget(e.target, e.deltaX)) e.preventDefault();
+    return;
+  }
   if (!findUsableScrollTarget(e.target, e.deltaY)) e.preventDefault();
 }
 

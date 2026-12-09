@@ -26,6 +26,8 @@ import {
 } from '@/lib/couponData';
 import type { Product } from '@/types';
 import { guardPendingLock } from '@/lib/pendingLock';
+import { getFingerprintId } from '@/lib/fingerprint';
+import { withTimeout } from '@/lib/withTimeout';
 
 const MAX_COUPON_LEN = 25;
 
@@ -199,11 +201,12 @@ export default function QuickOrderModal() {
   }, []);
 
   useEffect(() => {
-    if (open) lockBody();
-    else {
-      unlockBody();
+    if (!open) {
       setOrderStatus('idle');
+      return undefined;
     }
+    lockBody();
+    return () => unlockBody();
   }, [open]);
 
   useEffect(() => {
@@ -284,7 +287,9 @@ export default function QuickOrderModal() {
     }
 
     setCouponLoading(true);
-    const res = await validateCoupon(clean, subtotal, currentUser?.phone, currentUser?.id);
+    // একই ডিভাইসের কুপন-সীমা চেকআউটের মতোই এখানেও প্রযোজ্য (ধীর নেটওয়ার্কে ২ সেকেন্ডের বেশি অপেক্ষা নয়)
+    const fingerprintId = await withTimeout(getFingerprintId(), 2000, '');
+    const res = await validateCoupon(clean, subtotal, currentUser?.phone, currentUser?.id, fingerprintId);
     setCouponLoading(false);
 
     if (!res.ok || !res.coupon) {
@@ -320,7 +325,7 @@ export default function QuickOrderModal() {
   const handleConfirmOrder = () => guardPendingLock(() => { void proceedConfirmOrder(); });
 
   const proceedConfirmOrder = async () => {
-    if (!cart.length || orderStatus !== 'idle') return;
+    if (!cart.length || orderStatus !== 'idle' || couponLoading) return;
 
     try {
       let currentDiscount = discountAmount;
@@ -403,7 +408,7 @@ export default function QuickOrderModal() {
               onClick={() => setOpen(false)}
               whileTap={{ scale: 0.92 }}
               transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-brand hover:bg-white hover:text-ink focus-visible:outline-none"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-brand hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
               aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
             >
               ✕
@@ -411,7 +416,7 @@ export default function QuickOrderModal() {
           </div>
         </div>
 
-        <div className="sleek-scrollbar flex-1 overflow-y-auto px-6 py-3.5 space-y-3.5">
+        <div className="sleek-scrollbar flex-1 overflow-y-auto overscroll-contain px-6 py-3.5 space-y-3.5">
           <AnimatePresence mode="popLayout" initial={false}>
             {cart.map((item, idx) => (
               <motion.div
@@ -596,11 +601,11 @@ export default function QuickOrderModal() {
 
           <motion.button
             onClick={handleConfirmOrder}
-            disabled={orderStatus !== 'idle'}
-            whileTap={orderStatus === 'idle' ? { scale: 0.96 } : undefined}
+            disabled={orderStatus !== 'idle' || couponLoading}
+            whileTap={orderStatus === 'idle' && !couponLoading ? { scale: 0.96 } : undefined}
             transition={{ type: 'spring', stiffness: 500, damping: 25 }}
             className={`flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[13.5px] font-body text-[15px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] disabled:opacity-90 ${
-              orderStatus === 'idle' ? 'shimmer-sheen' : ''
+              orderStatus === 'idle' && !couponLoading ? 'shimmer-sheen' : ''
             }`}
           >
             {orderStatus === 'verifying' ? (

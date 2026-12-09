@@ -1,5 +1,5 @@
 import { useLanguageStore } from '@/lib/store/languageStore';
-import { staticDictionary } from './dictionary';
+import { translate as dictTranslate } from './dictionary';
 
 /**
  * Non-hook translation helper for use OUTSIDE React render — e.g. Zustand
@@ -12,6 +12,5 @@ import { staticDictionary } from './dictionary';
  */
 export function translate(text: string): string {
   const lang = useLanguageStore.getState().lang;
-  if (lang !== 'en') return text;
-  return staticDictionary[text] ?? text;
+  return dictTranslate(text, lang);
 }

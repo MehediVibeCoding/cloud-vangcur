@@ -8,7 +8,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { slidingWindowLimit, getClientIp } from '@/lib/limiter';
+import { slidingWindowLimit } from '@/lib/limiter';
 import { validateImageUpload, MAX_UPLOAD_BYTES } from '@/lib/uploadValidation';
 import { uploadToR2 } from '@/lib/r2';
 import { logWarn } from '@/lib/logger';
@@ -43,9 +43,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, message: 'লগইন করা প্রয়োজন' }, { status: 401 });
     }
 
-    // ২. রেট লিমিট — IP আর user id দুটো মিলিয়ে, প্রতি ১০ মিনিটে সর্বোচ্চ ১৫টা ছবি
-    const clientIp = getClientIp(req.headers);
-    const rl = await slidingWindowLimit(`review-img:${user.id}:${clientIp}`, 15, 600);
+    // ২. রেট লিমিট — প্রতি ইউজারে ১০ মিনিটে সর্বোচ্চ ১৫টা ছবি (IP বদলালেও বাইপাস নয়)
+    const rl = await slidingWindowLimit(`review-img:u:${user.id}`, 15, 600);
     if (!rl.allowed) {
       return NextResponse.json(
         { ok: false, message: 'অনেকবার চেষ্টা হয়েছে, কিছুক্ষণ পর আবার চেষ্টা করুন' },

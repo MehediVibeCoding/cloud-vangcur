@@ -84,7 +84,7 @@ export default function OrderRateLimitModal() {
     const msg = lang === 'en'
       ? 'Hello Vangcur Support! I have reached the daily order limit of 3 orders. I need to place an urgent order. Please assist me.'
       : 'হ্যালো Vangcur সাপোর্ট! আমার দৈনিক ৩টি অর্ডারের লিমিট পূর্ণ হয়ে গেছে। আমার একটি জরুরী অর্ডার প্রয়োজন, অনুগ্রহ করে সহযোগিতা করুন।';
-    window.open(`${waLink}?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(`${waLink}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
   if (!open) return null;
@@ -97,7 +97,12 @@ export default function OrderRateLimitModal() {
       />
 
       <div className="fixed inset-0 z-[1305] flex items-center justify-center p-4">
-        <div className="relative flex max-h-[90vh] w-full max-w-[420px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 text-center shadow-sh3 transition-all duration-300 ease-brand animate-section-reveal">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="order-rate-limit-title"
+          className="relative flex max-h-[90vh] w-full max-w-[420px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 text-center shadow-sh3 transition-all duration-300 ease-brand animate-section-reveal"
+        >
           
           <HeaderDecor />
 
@@ -105,7 +110,7 @@ export default function OrderRateLimitModal() {
             <ShieldLimitIcon className="h-8 w-8" />
           </div>
 
-          <h3 className="relative z-10 font-body text-[17px] font-extrabold text-ink">
+          <h3 id="order-rate-limit-title" className="relative z-10 font-body text-[17px] font-extrabold text-ink">
             {lang === 'en' ? 'Daily Order Limit Reached' : 'দৈনিক অর্ডার সীমা পূর্ণ হয়েছে'}
           </h3>
 

@@ -232,12 +232,14 @@ export async function buildSecretCodeNotifications(supabase: SupabaseClient, lan
     const state = tier.key === 'silver' ? rewards.silver : tier.key === 'gold' ? rewards.gold : undefined;
     if (!state || state.state !== 'active' || !state.code || !state.expires_at) continue;
     const expiresAtMs = new Date(state.expires_at).getTime();
+    if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now()) continue;
     const hoursLeft = Math.max(1, Math.ceil((expiresAtMs - Date.now()) / (60 * 60 * 1000)));
+    const hoursStr = lang === 'en' ? String(hoursLeft) : String(hoursLeft).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
     items.push({
       id: `code:${tier.key}:${state.code}`,
       type: 'code',
       title: lang === 'en' ? `Code ${state.code} is waiting` : `কোড ${state.code} অপেক্ষা করছে`,
-      subtitle: lang === 'en' ? `Expires in ~${hoursLeft}h — use it before checkout` : `প্রায় ${hoursLeft} ঘণ্টা পর এক্সপায়ার হবে — চেকআউটে ব্যবহার করুন`,
+      subtitle: lang === 'en' ? `Expires in ~${hoursStr}h — use it before checkout` : `প্রায় ${hoursStr} ঘণ্টা পর এক্সপায়ার হবে — চেকআউটে ব্যবহার করুন`,
       href: '/account',
     });
   }

@@ -188,6 +188,9 @@ export default function RecoveryToast() {
   return (
     <div className="fixed inset-x-3 bottom-4 z-[950] sm:bottom-5 sm:left-auto sm:right-5 sm:w-[380px] animate-section-reveal">
       <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="recovery-toast-title"
         animate={{ opacity: closing ? 0 : 1, y: closing ? 10 : 0 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}
         style={{ pointerEvents: closing ? 'none' : undefined }}
@@ -200,7 +203,7 @@ export default function RecoveryToast() {
           onClick={handleCloseClick}
           whileTap={{ scale: 0.92 }}
           transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-          className="absolute right-3.5 top-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-xs backdrop-blur-[8px] transition-colors duration-brand hover:bg-white hover:text-ink focus-visible:outline-none"
+          className="absolute right-3.5 top-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-xs backdrop-blur-[8px] transition-colors duration-brand hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60"
           aria-label={t('বন্ধ করুন')}
           title={t('বন্ধ করুন')}
         >
@@ -210,7 +213,7 @@ export default function RecoveryToast() {
         </motion.button>
 
         <div className="relative z-10 pr-7">
-          <h3 className="font-body text-[15px] font-extrabold text-ink leading-tight">
+          <h3 id="recovery-toast-title" className="font-body text-[15px] font-extrabold text-ink leading-tight">
             {lang === 'en' ? 'Complete Your Order' : 'পেন্ডিং অর্ডারটি সম্পন্ন করুন'}
           </h3>
           <p className="mt-0.5 font-body text-[12.5px] text-muted">

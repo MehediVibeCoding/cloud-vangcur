@@ -87,9 +87,9 @@ export default function ShippingClient() {
     <>
       <PolicyHeader
         icon={<TruckShippingIcon />}
-        title="অর্ডার ও শিপিং তথ্য (Order & Shipping Policy)"
-        subtitle="ডেলিভারি কভারেজ, সময়সীমা ও অর্ডার প্রসেসিং নির্দেশিকা"
-        updated="আগস্ট ২০২৬"
+        title={lang === 'en' ? 'Order & Shipping Policy' : 'অর্ডার ও শিপিং তথ্য (Order & Shipping Policy)'}
+        subtitle={lang === 'en' ? 'Delivery coverage, timelines & order processing guide' : 'ডেলিভারি কভারেজ, সময়সীমা ও অর্ডার প্রসেসিং নির্দেশিকা'}
+        updated={lang === 'en' ? 'October 2026' : 'অক্টোবর ২০২৬'}
       />
 
       <PolicySection

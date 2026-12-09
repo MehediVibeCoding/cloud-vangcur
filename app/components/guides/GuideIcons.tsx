@@ -13,6 +13,7 @@ function base(children: React.ReactNode, props: IconProps) {
       strokeWidth="2.4"
       strokeLinecap="round"
       strokeLinejoin="round"
+      aria-hidden="true"
       {...props}
       className={`block shrink-0 ${props.className || ''}`.trim()}
     >

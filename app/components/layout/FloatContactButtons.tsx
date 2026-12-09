@@ -84,12 +84,14 @@ export default function FloatContactButtons() {
       {...hoverHandlers}
     >
       <div
+        aria-hidden={!open}
         className={`absolute bottom-0 right-[68px] flex flex-col items-end gap-2 transition-all duration-brand ease-brand ${
-          open ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-4 opacity-0'
+          open ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-4 opacity-0 invisible'
         }`}
       >
         <a
           href={waLink}
+          tabIndex={open ? 0 : -1}
           target="_blank"
           rel="noopener noreferrer"
           title={t('WhatsApp এ মেসেজ করুন')}
@@ -104,6 +106,7 @@ export default function FloatContactButtons() {
         </a>
         <a
           href={msgLink}
+          tabIndex={open ? 0 : -1}
           target="_blank"
           rel="noopener noreferrer"
           title={t('Messenger এ মেসেজ করুন')}

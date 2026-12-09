@@ -13,6 +13,9 @@ export function sanitizeInput(value: string): string {
 export function sanitizeHref(url: string | null | undefined): string {
   if (!url || typeof url !== 'string') return '#';
   const trimmed = url.trim();
+  if (trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+    return '#';
+  }
   if (trimmed.startsWith('/') || trimmed.startsWith('#') || trimmed.startsWith('?')) {
     return trimmed;
   }

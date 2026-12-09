@@ -80,7 +80,8 @@ async function fetchAsDataUri(url: string): Promise<string | null> {
     if (!res.ok) return null;
     const buf = await res.arrayBuffer();
     if (buf.byteLength > MAX_IMAGE_BYTES) return null;
-    const contentType = res.headers.get('content-type') || 'image/png';
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.toLowerCase().startsWith('image/')) return null;
     return `data:${contentType};base64,${toBase64(buf)}`;
   } catch {
     return null;
@@ -131,12 +132,16 @@ export async function renderInvoicePng(req: RenderRequest): Promise<Uint8Array> 
     fitTo: { mode: 'zoom', value: 3 },
   });
 
-  const bbox = resvg.innerBBox();
-  if (bbox) resvg.cropByBBox(bbox);
+  let rendered: { asPng(): Uint8Array; free(): void } | null = null;
+  try {
+    const bbox = resvg.innerBBox();
+    if (bbox) resvg.cropByBBox(bbox);
 
-  const rendered = resvg.render();
-  const png = rendered.asPng();
-  rendered.free();
-  resvg.free();
-  return png;
+    rendered = resvg.render();
+    const png = rendered.asPng();
+    return png;
+  } finally {
+    if (rendered) rendered.free();
+    resvg.free();
+  }
 }

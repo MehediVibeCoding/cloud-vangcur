@@ -46,7 +46,11 @@ export function loadTurnstileScript(): Promise<void> {
     script.async = true;
     script.defer = true;
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error('Turnstile script load failed'));
+    script.onerror = () => {
+      window.__turnstileLoadPromise = undefined;
+      script.remove();
+      reject(new Error('Turnstile script load failed'));
+    };
     document.head.appendChild(script);
   });
   return window.__turnstileLoadPromise;

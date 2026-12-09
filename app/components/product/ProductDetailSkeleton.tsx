@@ -14,7 +14,7 @@ import SkeletonNavbar from '@/app/components/ui/SkeletonNavbar';
 import { PRODUCT_PAGE_BG } from '@/lib/productPageBg';
 import { useT } from '@/lib/i18n/useT';
 import { useWishlistStore } from '@/lib/store/wishlistStore';
-import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
+import { optimizeCloudinaryUrl, buildImageSrcSet, PRODUCT_SRCSET_WIDTHS, PRODUCT_IMG_SIZES } from '@/lib/cloudinaryUrl';
 import { hasWarranty } from '@/lib/warrantyData';
 import type { NavPreviewProduct } from '@/lib/productNavHint';
 import { GalleryBadge, PriceRow, StockLine, WarrantyBanner } from './ProductInfoBlocks';
@@ -84,9 +84,11 @@ export default function ProductDetailSkeleton({ imgCount, product }: ProductDeta
             {product && <GalleryBadge sold={sold} badge={product.badge} />}
             <div className="relative h-full w-full bg-brand-bg/30">
               {cardImgIsUrl && (
-                // কার্ড যে URL-এ ছবি এনেছে হুবহু সেটাই (width=380) — ব্রাউজার ক্যাশ থেকে সঙ্গে সঙ্গে আসে
+                // কার্ড যে URL-এ ছবি এনেছে হুবহু সেটাই — ব্রাউজার ক্যাশ থেকে সঙ্গে সঙ্গে আসে
                 <img
                   src={optimizeCloudinaryUrl(product!.img as string, 380)}
+                  srcSet={buildImageSrcSet(product!.img as string, PRODUCT_SRCSET_WIDTHS) || undefined}
+                  sizes={buildImageSrcSet(product!.img as string, PRODUCT_SRCSET_WIDTHS) ? PRODUCT_IMG_SIZES : undefined}
                   alt=""
                   aria-hidden
                   draggable={false}

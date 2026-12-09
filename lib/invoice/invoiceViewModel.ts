@@ -9,8 +9,9 @@ export interface InvoiceViewModel {
 }
 
 export function buildInvoiceViewModel(order: Order): InvoiceViewModel {
-  const ds = order.date
-    ? new Date(order.date).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const d = order.date ? new Date(order.date) : null;
+  const ds = d && !Number.isNaN(d.getTime())
+    ? d.toLocaleDateString('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: '2-digit', year: 'numeric' })
     : '';
   const advancePaid = order.advancePaid ?? 200;
   const balanceDue = Math.max(0, (order.total || 0) - advancePaid);
