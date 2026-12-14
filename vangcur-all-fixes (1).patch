@@ -1,0 +1,714 @@
+diff --git a/app/api/upload-review-image/route.ts b/app/api/upload-review-image/route.ts
+index ada0416..a90b816 100644
+--- a/app/api/upload-review-image/route.ts
++++ b/app/api/upload-review-image/route.ts
+@@ -9,7 +9,7 @@
+ import { NextRequest, NextResponse } from 'next/server';
+ import { createClient } from '@/lib/supabase/server';
+ import { slidingWindowLimit } from '@/lib/limiter';
+-import { validateImageUpload, MAX_UPLOAD_BYTES } from '@/lib/uploadValidation';
++import { validateImageUpload, MAX_UPLOAD_BYTES, MAGIC_BYTE_MISMATCH_MESSAGE } from '@/lib/uploadValidation';
+ import { uploadToR2 } from '@/lib/r2';
+ import { logWarn } from '@/lib/logger';
+ 
+@@ -62,7 +62,9 @@ export async function POST(req: NextRequest) {
+     // ৪. MIME + কাঠামো + সাইজ যাচাই
+     const validated = await validateImageUpload(file);
+     if (!validated.ok) {
+-      return NextResponse.json({ ok: false, message: validated.message }, { status: 400 });
++      // code: ক্লায়েন্ট সিগনেচার-মিসম্যাচে JPEG-এ আবার কম্প্রেস করে একবার চেষ্টা করতে পারে
++      const code = validated.message === MAGIC_BYTE_MISMATCH_MESSAGE ? 'bad_signature' : undefined;
++      return NextResponse.json({ ok: false, message: validated.message, code }, { status: 400 });
+     }
+ 
+     // ৫. R2-তে আপলোড, 'reviews' prefix দিয়ে
+diff --git a/app/checkout/page.tsx b/app/checkout/page.tsx
+index 7dcb093..4831f9e 100644
+--- a/app/checkout/page.tsx
++++ b/app/checkout/page.tsx
+@@ -58,7 +58,7 @@ import {
+ } from '@/lib/checkoutData';
+ import { BKASH_NUMBER } from '@/lib/siteContact';
+ import {
+-  sanitizePlainName, validateName, MAX_NAME_LEN,
++  sanitizePlainName, validateName, isReservedName, MAX_NAME_LEN,
+   sanitizeEmailInput, sanitizeAddressInput, MAX_ADDR_LEN, sanitizePhoneInput, bnDigitsToEn, PHONE_INPUT_MAX_CHARS,
+ } from '@/lib/security';
+ import { saveDraft, clearDraft, getDraft } from '@/lib/draftRecovery';
+@@ -504,16 +504,64 @@ export default function CheckoutPage() {
+     return () => window.removeEventListener(COUPON_CHANGE_EVENT, onCouponChange);
+   }, []);
+ 
+-  const updateStep = (n: number) => {
+-    setStepDirection(n >= step ? 1 : -1);
++  // 🔙 মোবাইল/ব্রাউজার ব্যাক বাটন = আগের ধাপ (পুরো চেকআউট থেকে বের হওয়া নয়)।
++  // প্রতিটি ধাপের জন্য একই URL-এ একটা করে history এন্ট্রি থাকে (state.vcStep)। URL বদলায় না, তাই
++  // GlobalOverlays/ScrollMemory-র মতো পাথ-ভিত্তিক popstate লিসেনারে প্রভাব নেই (useHistoryModal-ও একই কৌশল নেয়)।
++  const stepRef = useRef(1);
++  const maxReachedStepRef = useRef(1);
++  useEffect(() => {
++    stepRef.current = step;
++  }, [step]);
++
++  // শুধু স্টেট + sessionStorage বদলায় — history ছোঁয় না (popstate থেকেও এটাই চলে)
++  const applyStep = useCallback((n: number) => {
++    setStepDirection(n >= stepRef.current ? 1 : -1);
++    stepRef.current = n;
+     setStep(n);
+     try {
+       sessionStorage.setItem('vc_checkout_step', String(n));
+     } catch {
+       // ignore
+     }
++  }, []);
++
++  const updateStep = (n: number) => {
++    if (n > step) {
++      // সামনের ধাপ: বর্তমান এন্ট্রিতে ধাপ-চিহ্ন বসিয়ে নতুন এন্ট্রি পুশ
++      try {
++        const st = window.history.state || {};
++        if (typeof st.vcStep !== 'number') window.history.replaceState({ ...st, vcStep: step }, '');
++        window.history.pushState({ vcStep: n }, '');
++      } catch {
++        // ignore
++      }
++      if (n > maxReachedStepRef.current) maxReachedStepRef.current = n;
++    }
++    applyStep(n);
+   };
+ 
++  useEffect(() => {
++    const onPop = (e: PopStateEvent) => {
++      if (window.location.pathname !== '/checkout') return;
++      const st = e.state as { vcStep?: unknown; modalOpen?: unknown } | null;
++      let target: number | null = null;
++      if (st && typeof st.vcStep === 'number') {
++        target = st.vcStep;
++      } else if (st && st.modalOpen !== undefined) {
++        // মডাল বন্ধের অবশিষ্ট এন্ট্রি — ধাপ বদলাব না (মডাল নিজের লিসেনারে বন্ধ হয়)
++        return;
++      } else if (stepRef.current > 1) {
++        target = 1;
++      }
++      if (target === null || target === stepRef.current) return;
++      // অপ্রাপ্ত ধাপে ফরওয়ার্ড/পুরনো এন্ট্রি দিয়ে লাফ নয়
++      if (target > maxReachedStepRef.current) return;
++      applyStep(target);
++    };
++    window.addEventListener('popstate', onPop);
++    return () => window.removeEventListener('popstate', onPop);
++  }, [applyStep]);
++
+   useEffect(() => {
+     let hasItems = false;
+     let loadedItems: CartItem[] = [];
+@@ -661,6 +709,7 @@ export default function CheckoutPage() {
+     }
+     draftLoadedRef.current = draftLoaded;
+ 
++    let finalStep = 1;
+     try {
+       const savedStep = parseInt(sessionStorage.getItem('vc_checkout_step') || '1', 10);
+       if (savedStep === 2 || savedStep === 3) {
+@@ -672,6 +721,7 @@ export default function CheckoutPage() {
+ 
+         if (validateName(dName) && validatePhone(dPhone) && dDist && validateAddress(dAddr)) {
+           setStep(savedStep);
++          finalStep = savedStep;
+           // পেজ রিলোড/রিজিউমের পর ধাপ ২/৩ এ ফিরলে reachedStep2Ref-ও আবার true করা —
+           // নাহলে রিলোডের পরের প্রথম তথ্যের পরিবর্তনেও লিড-সিঙ্ক ভুলভাবে আটকে যাবে
+           reachedStep2Ref.current = true;
+@@ -684,6 +734,19 @@ export default function CheckoutPage() {
+       setStep(1);
+     }
+ 
++    // 🔙 history এন্ট্রি চূড়ান্ত ধাপের সাথে মেলানো (রিলোড/রিজিউমেও ব্যাক = আগের ধাপ)। আগে থেকেই মিললে কিছুই করে না।
++    try {
++      stepRef.current = finalStep;
++      maxReachedStepRef.current = Math.max(maxReachedStepRef.current, finalStep);
++      const hs = window.history.state || {};
++      if (hs.vcStep !== finalStep) {
++        window.history.replaceState({ ...hs, vcStep: 1 }, '');
++        for (let i = 2; i <= finalStep; i += 1) window.history.pushState({ vcStep: i }, '');
++      }
++    } catch {
++      // ignore
++    }
++
+     const savedShip = sessionStorage.getItem('vc_ship');
+     if (savedShip) setSelectedShip(savedShip);
+ 
+@@ -1091,7 +1154,14 @@ export default function CheckoutPage() {
+     }
+ 
+     const nextErrors: CheckoutErrors = {};
+-    if (!validateName(name)) nextErrors.eN = name.trim() ? t('নাম কমপক্ষে ৩ অক্ষরের হতে হবে') : t('নাম দিন');
++    if (!validateName(name)) {
++      // ব্র্যান্ড/সংরক্ষিত নামে আটকালে আসল কারণটাই বলি ("৩ অক্ষর" বললে কাস্টমার বিভ্রান্ত হয়)
++      nextErrors.eN = !name.trim()
++        ? t('নাম দিন')
++        : name.trim().length >= 3 && isReservedName(name.trim())
++          ? t('দুঃখিত, এই নামটি ব্যবহার করা যাবে না')
++          : t('নাম কমপক্ষে ৩ অক্ষরের হতে হবে');
++    }
+     if (!validatePhone(phone.trim())) nextErrors.eP = t('দয়া করে সঠিক মোবাইল নম্বর দিন');
+     if (!dist) nextErrors.eD = t('জেলা সিলেক্ট করুন');
+     if (!validateAddress(addr.trim())) nextErrors.eA = t('দয়া করে বিস্তারিত ঠিকানা দিন (যেমন: রোড বা বাসা নম্বর)');
+@@ -1151,7 +1221,19 @@ export default function CheckoutPage() {
+     updateStep(3);
+   };
+ 
+-  const goBack = (n: number) => updateStep(n);
++  const goBack = (n: number) => {
++    // আমাদের ধাপ-এন্ট্রি উপরে থাকলে ব্রাউজার-ব্যাকের মতোই history.back() — যাতে স্ট্যাক ও ধাপ সবসময় মিলে থাকে
++    const st = window.history.state as { vcStep?: unknown } | null;
++    if (n < step && st && st.vcStep === step) {
++      window.history.back();
++      // নিরাপত্তা: popstate না এলে নিজেই ধাপ বদলাই
++      window.setTimeout(() => {
++        if (stepRef.current === step) applyStep(n);
++      }, 400);
++      return;
++    }
++    updateStep(n);
++  };
+ 
+   const toggleTerms = () => {
+     setTermsChecked((v) => !v);
+diff --git a/app/components/GlobalOverlays.tsx b/app/components/GlobalOverlays.tsx
+index f796232..dfa506f 100644
+--- a/app/components/GlobalOverlays.tsx
++++ b/app/components/GlobalOverlays.tsx
+@@ -277,10 +277,10 @@ export default function GlobalOverlays() {
+         visible: true,
+       });
+ 
+-      // ত্রুটির বার্তা পড়ার জন্য বেশি সময় (৫ সেকেন্ড); বাকি সব ৩ সেকেন্ড
++      // ত্রুটির বার্তা পড়ার জন্য বেশি সময় (৩.৭ সেকেন্ড); সফল/ওয়ার্নিং/তথ্য — ২.৮ সেকেন্ড
+       toastTimerRef.current = setTimeout(() => {
+         setToast((prev) => (prev ? { ...prev, visible: false } : null));
+-      }, (detail.type || 'success') === 'error' ? 5000 : 3000);
++      }, (detail.type || 'success') === 'error' ? 3700 : 2800);
+     };
+ 
+     window.addEventListener(TOAST_EVENT, onShowToast);
+diff --git a/app/components/InAppBrowserNotice.tsx b/app/components/InAppBrowserNotice.tsx
+new file mode 100644
+index 0000000..4f83c17
+--- /dev/null
++++ b/app/components/InAppBrowserNotice.tsx
+@@ -0,0 +1,167 @@
++'use client';
++
++import { useCallback, useEffect, useState } from 'react';
++import { useT } from '@/lib/i18n/useT';
++
++/**
++ * InAppBrowserNotice
++ * ─────────────────────────────────────────────────────────────────────
++ * TikTok / Messenger / Facebook / Instagram / YouTube ইত্যাদির ইন-অ্যাপ ব্রাউজারে সাইট খুললে ছোট একটা
++ * পপআপ: "আপনি এখন ইন-অ্যাপ ব্রাউজারে আছেন, ক্রোমে খুলুন"। বাটনে সরাসরি ক্রোমে খোলে।
++ *
++ * ⚠️ নিরাপত্তা-নিয়ম:
++ *  - শুধু নিশ্চিতভাবে চেনা ইন-অ্যাপ ব্রাউজারে দেখায়। সাধারণ Chrome (Android/iOS), Safari, Samsung Internet,
++ *    Firefox, Edge — কোনোটাতেই দেখায় না। সন্দেহ হলে দেখায় না।
++ *  - একবার বন্ধ ("পরে") করলে sessionStorage-এ চিহ্ন থাকে — ব্রাউজার/ইন-অ্যাপ ট্যাব পুরো বন্ধ না করা পর্যন্ত আর দেখায় না।
++ *  - history/useHistoryModal ব্যবহার করে না, তাই ব্যাক-বাটন বা অন্য মডালের সাথে কোনো সংঘর্ষ নেই।
++ */
++
++const DISMISS_KEY = 'vc_iab_dismissed';
++const SHOW_DELAY_MS = 1200;
++
++type Platform = 'android' | 'ios';
++
++function detectInAppBrowser(): Platform | null {
++  if (typeof navigator === 'undefined') return null;
++  const ua = navigator.userAgent || '';
++
++  // আসল ব্রাউজারগুলো কখনোই নয়
++  if (/CriOS|FxiOS|EdgiOS|OPiOS|SamsungBrowser|EdgA\/|OPR\/|Firefox\//i.test(ua)) return null;
++
++  const isAndroid = /Android/i.test(ua);
++  const isIOS = /iPhone|iPad|iPod/i.test(ua);
++
++  // পরিচিত অ্যাপের নিজস্ব মার্কার
++  const appMarker =
++    /FBAN|FBAV|FB_IAB|FBIOS|FB4A|Instagram|Messenger|musical_ly|TikTok|Bytedance|Snapchat|Line\/|LinkedInApp|Twitter|Pinterest|MicroMessenger|Telegram|Viber|GSA\//i;
++
++  if (isAndroid) {
++    // "; wv)" = Android WebView (ইন-অ্যাপ ব্রাউজার, যেমন YouTube/TikTok)
++    if (/;\s*wv\)/i.test(ua) || appMarker.test(ua)) return 'android';
++    return null;
++  }
++  if (isIOS) {
++    if (appMarker.test(ua)) return 'ios';
++    // iOS WKWebView ইন-অ্যাপ ব্রাউজারে UA-তে "Safari/" থাকে না (আসল Safari-তে থাকে)
++    if (/Mobile\//.test(ua) && !/Safari\//.test(ua)) return 'ios';
++    return null;
++  }
++  return null;
++}
++
++function androidChromeIntent(): string {
++  const { host, pathname, search, hash, href } = window.location;
++  const fallback = encodeURIComponent(href);
++  return `intent://${host}${pathname}${search}${hash}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
++}
++
++function iosChromeUrl(): string {
++  const { host, pathname, search, hash } = window.location;
++  return `googlechromes://${host}${pathname}${search}${hash}`;
++}
++
++export default function InAppBrowserNotice() {
++  const { lang } = useT();
++  const en = lang === 'en';
++  const [platform, setPlatform] = useState<Platform | null>(null);
++  const [visible, setVisible] = useState(false);
++  const [copied, setCopied] = useState(false);
++
++  useEffect(() => {
++    let dismissed = false;
++    try {
++      dismissed = sessionStorage.getItem(DISMISS_KEY) === '1';
++    } catch {
++      dismissed = false;
++    }
++    if (dismissed) return undefined;
++    const found = detectInAppBrowser();
++    if (!found) return undefined;
++    const timer = window.setTimeout(() => {
++      setPlatform(found);
++      setVisible(true);
++    }, SHOW_DELAY_MS);
++    return () => window.clearTimeout(timer);
++  }, []);
++
++  const dismiss = useCallback(() => {
++    setVisible(false);
++    try {
++      sessionStorage.setItem(DISMISS_KEY, '1');
++    } catch {
++      // ignore
++    }
++  }, []);
++
++  const openInChrome = () => {
++    try {
++      window.location.href = platform === 'ios' ? iosChromeUrl() : androidChromeIntent();
++    } catch {
++      // ignore
++    }
++  };
++
++  const copyLink = async () => {
++    try {
++      await navigator.clipboard.writeText(window.location.href);
++      setCopied(true);
++      window.setTimeout(() => setCopied(false), 2000);
++    } catch {
++      // ক্লিপবোর্ড বন্ধ থাকলে চুপচাপ উপেক্ষা
++    }
++  };
++
++  if (!visible || !platform) return null;
++
++  return (
++    <div
++      role="dialog"
++      aria-live="polite"
++      aria-label={en ? 'Open in Chrome' : 'ক্রোমে খুলুন'}
++      className="fixed inset-x-3 bottom-3 z-[1250] mx-auto max-w-[460px] rounded-2xl border border-brand-light/30 bg-white p-4 font-body shadow-sh3 dark:bg-[#0F172A] dark:text-[#F8FAFC]"
++    >
++      <p className="text-[13.5px] font-bold leading-snug text-ink dark:text-[#F8FAFC]">
++        {en
++          ? 'You are viewing this site inside an app browser.'
++          : 'আপনি এখন একটি অ্যাপের ভেতরের ব্রাউজারে আছেন।'}
++      </p>
++      <p className="mt-1 text-[12.5px] leading-snug text-slate-600 dark:text-slate-300">
++        {en
++          ? 'For the best experience and a safe checkout, please open this site in your default browser (Chrome).'
++          : 'সবচেয়ে ভালো অভিজ্ঞতা ও নিরাপদ অর্ডারের জন্য দয়া করে আপনার ডিফল্ট ব্রাউজার ক্রোমে খুলুন।'}
++      </p>
++      <div className="mt-3 flex items-center gap-2">
++        <button
++          type="button"
++          onClick={openInChrome}
++          className="flex-1 rounded-full bg-brand-light px-4 py-2.5 text-[13px] font-extrabold text-white shadow-xs transition hover:bg-brand-light-hover active:scale-[0.98]"
++        >
++          {en ? 'Open in Chrome' : 'ক্রোমে খুলুন'}
++        </button>
++        {platform === 'ios' && (
++          <button
++            type="button"
++            onClick={copyLink}
++            className="rounded-full border border-brand-light/40 px-3.5 py-2.5 text-[12.5px] font-bold text-brand-light transition active:scale-[0.98]"
++          >
++            {copied ? (en ? 'Copied' : 'কপি হয়েছে') : en ? 'Copy link' : 'লিংক কপি'}
++          </button>
++        )}
++        <button
++          type="button"
++          onClick={dismiss}
++          className="rounded-full px-3 py-2.5 text-[12.5px] font-bold text-slate-500 transition hover:text-slate-700 active:scale-[0.98] dark:text-slate-300"
++        >
++          {en ? 'Later' : 'পরে'}
++        </button>
++      </div>
++      {platform === 'ios' && (
++        <p className="mt-2 text-[11.5px] leading-snug text-slate-500 dark:text-slate-400">
++          {en
++            ? 'If Chrome does not open, tap the menu (⋯ or share icon) and choose "Open in Safari", or paste the copied link in your browser.'
++            : 'ক্রোম না খুললে মেনু (⋯ বা শেয়ার আইকন) থেকে "Safari-তে খুলুন" বেছে নিন, অথবা কপি করা লিংক ব্রাউজারে পেস্ট করুন।'}
++        </p>
++      )}
++    </div>
++  );
++}
+diff --git a/app/components/checkout/WaitingGame.tsx b/app/components/checkout/WaitingGame.tsx
+index 6b2c0fa..3fd631f 100644
+--- a/app/components/checkout/WaitingGame.tsx
++++ b/app/components/checkout/WaitingGame.tsx
+@@ -81,7 +81,12 @@ export default function WaitingGame({ variant, active }: Props) {
+   // ইউজার নিজে (✕ / backdrop / Esc / ব্যাক) বন্ধ করলে ইনভাইট খোলা-বাটনে ফোকাস ফেরানোর ফ্ল্যাগ
+   const restoreFocusRef = useRef(false);
+   const phaseRef = useRef<Phase>('idle');
+-  useEffect(() => { phaseRef.current = phase; }, [phase]);
++  useEffect(() => {
++    phaseRef.current = phase;
++    // ইউজার নিজে (২৫ সেকেন্ডের আগেই) গেম/ইনভাইট খুলে ফেললে অটো-পপআপ আর দেখানো হবে না —
++    // নইলে ফিরে এসে আবার "গেম খেলুন" পপআপ আসত, যদিও সে আগেই খেলে এসেছে
++    if (phase !== 'idle') autoShownRef.current = true;
++  }, [phase]);
+   // বর্তমান খেলার "রান" আইডি (সার্ভার খেলা শুরুতে দেয়; স্কোর জমার সময় লাগে)। Promise, কারণ খুব দ্রুত শেষ হওয়া খেলায়
+   // স্কোর পাঠানোর সময় রান-রিকোয়েস্ট এখনো ফিরে নাও আসতে পারে — তখন অপেক্ষা করা হয়।
+   const runRef = useRef<Promise<string | null> | null>(null);
+diff --git a/app/components/checkout/WaitingOverlay.tsx b/app/components/checkout/WaitingOverlay.tsx
+index 86848bb..15fc262 100644
+--- a/app/components/checkout/WaitingOverlay.tsx
++++ b/app/components/checkout/WaitingOverlay.tsx
+@@ -426,7 +426,7 @@ export default function WaitingOverlay() {
+         whileTap={{ scale: 0.94 }}
+         transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+         onClick={() => setMinimized(false)}
+-        className="fixed bottom-44 right-4 z-[65] flex items-center gap-2 rounded-full border border-brand-light/35 bg-white/90 px-4 py-2.5 font-body text-[12.5px] font-bold text-ink shadow-sh2 backdrop-blur-md transition-all duration-brand hover:bg-white hover:border-brand-light animate-section-reveal"
++        className="fixed bottom-[232px] right-4 z-[65] flex items-center gap-2 rounded-full border border-brand-light/35 bg-white/90 px-4 py-2.5 font-body text-[12.5px] font-bold text-ink shadow-sh2 backdrop-blur-md transition-all duration-brand hover:bg-white hover:border-brand-light animate-section-reveal"
+       >
+         <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+diff --git a/app/components/layout/Footer.tsx b/app/components/layout/Footer.tsx
+index f15298f..f9a2a18 100644
+--- a/app/components/layout/Footer.tsx
++++ b/app/components/layout/Footer.tsx
+@@ -339,7 +339,7 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
+               />
+             </Link>
+ 
+-            <p className="font-body text-[12px] font-bold uppercase tracking-[1.5px] text-sky-800 dark:text-sky-300 mb-4">
++            <p className="font-body text-[12px] font-bold uppercase tracking-[1.5px] text-brand-light mb-4">
+               Your First Choice For Gadgets
+             </p>
+ 
+@@ -398,7 +398,7 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
+ 
+           {/* কলাম ২: গ্রাহক সেবা (Customer Care) */}
+           <div>
+-            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-sky-800 dark:text-sky-300">
++            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-brand-light">
+               {lang === 'en' ? 'Customer Care' : 'গ্রাহক সেবা'}
+             </h3>
+             <ul className="space-y-3 font-body text-[13.5px]">
+@@ -437,7 +437,7 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
+ 
+           {/* কলাম ৩: কুইক লিঙ্কস */}
+           <div>
+-            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-sky-800 dark:text-sky-300">
++            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-brand-light">
+               {t('কুইক লিঙ্কস')}
+             </h3>
+             <ul className="space-y-3 font-body text-[13.5px]">
+@@ -489,7 +489,7 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
+ 
+           {/* কলাম ৪: যোগাযোগ */}
+           <div className="col-span-2 sm:col-span-1">
+-            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-sky-800 dark:text-sky-300">
++            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-brand-light">
+               {lang === 'en' ? 'Contact Us' : 'যোগাযোগ'}
+             </h3>
+ 
+diff --git a/app/components/product/ProductQnA.tsx b/app/components/product/ProductQnA.tsx
+index 079cb19..50818f8 100644
+--- a/app/components/product/ProductQnA.tsx
++++ b/app/components/product/ProductQnA.tsx
+@@ -474,7 +474,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
+                       a.is_admin ? (
+                         <div
+                           key={a.id}
+-                          className="flex items-start gap-3 rounded-[14px] border border-[#BAE0FD] bg-[#EFF8FF] p-3.5 sm:ml-9"
++                          className="flex items-start gap-3 rounded-[14px] border border-[#BAE0FD] bg-[#EFF8FF] p-3.5 sm:ml-9 dark:border-brand-light/30 dark:bg-[#16233A]"
+                         >
+                           <UserAvatar name={a.author_name} size="sm" isAdmin />
+                           <div className="min-w-0 flex-1">
+diff --git a/app/components/product/ProductReviews.tsx b/app/components/product/ProductReviews.tsx
+index f398380..44ac365 100644
+--- a/app/components/product/ProductReviews.tsx
++++ b/app/components/product/ProductReviews.tsx
+@@ -544,6 +544,7 @@ export default function ProductReviews({
+       return;
+     }
+     const combined = [...selectedFiles, ...valid].slice(0, 3);
++    setErrorMessage(''); // নতুন ছবি বাছাই করলে আগের ছবির ভুল বার্তা থাকবে না
+     setSelectedFiles(combined);
+     previewsRef.current.forEach((u) => URL.revokeObjectURL(u));
+     setPreviews(combined.map((f) => URL.createObjectURL(f)));
+@@ -561,6 +562,7 @@ export default function ProductReviews({
+ 
+   const handleRemoveFile = (index: number) => {
+     const nextF = selectedFiles.filter((_, i) => i !== index);
++    setErrorMessage(''); // ছবি সরালে সেই ছবির আপলোড-ভুল বার্তাও সরে যাবে
+     setSelectedFiles(nextF);
+     previewsRef.current.forEach((u) => URL.revokeObjectURL(u));
+     setPreviews(nextF.map((f) => URL.createObjectURL(f)));
+@@ -1008,7 +1010,7 @@ export default function ProductReviews({
+                         </div>
+                       </div>
+                     ) : (
+-                      <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-br from-[#E0F2FE]/90 via-white to-[#F0F9FF]/95 p-5 backdrop-blur-md">
++                      <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-br from-[#E0F2FE]/90 via-white to-[#F0F9FF]/95 p-5 backdrop-blur-md dark:from-[#16233A]/95 dark:via-[#131D31] dark:to-[#16233A]/95">
+                         <div className="flex items-center justify-between">
+                           <div className="flex gap-0.5">
+                             {[1, 2, 3, 4, 5].map((star) => (
+diff --git a/app/globals.css b/app/globals.css
+index 69c4cd7..0c23eae 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -21,6 +21,13 @@
+   * {
+     -webkit-tap-highlight-color: transparent;
+   }
++  /* 📱 TikTok/Messenger/Facebook/YouTube-এর ইন-অ্যাপ ব্রাউজার (WebView) নিজে থেকে লেখা বড় করে দেয় (text autosizing /
++     সিস্টেম ফন্ট-স্কেল) — তাই ক্রোমের চেয়ে বড় দেখাত। এটা বন্ধ করলে সব ব্রাউজারে একই মাপ থাকে। */
++  html {
++    -webkit-text-size-adjust: 100%;
++    -moz-text-size-adjust: 100%;
++    text-size-adjust: 100%;
++  }
+   html, body {
+     touch-action: manipulation;
+     min-height: 100vh;
+diff --git a/app/layout.tsx b/app/layout.tsx
+index 1155743..07dfa00 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -4,6 +4,7 @@ import { preload, preconnect } from 'react-dom';
+ import './globals.css';
+ import { dmSans, hindSiliguri } from './fonts';
+ import GlobalOverlays from './components/GlobalOverlays';
++import InAppBrowserNotice from './components/InAppBrowserNotice';
+ import StaleTabReload from './components/StaleTabReload';
+ import StaleSessionReload from './components/StaleSessionReload';
+ import ProductNavOverlay from './components/ProductNavOverlay';
+@@ -147,6 +148,7 @@ export default async function RootLayout({
+         <StaleSessionReload />
+         <ProductNavOverlay />
+         <GlobalOverlays />
++        <InAppBrowserNotice />
+         <RegisterSW />
+       </body>
+     </html>
+diff --git a/app/product/[slug]/ProductDetailClient.tsx b/app/product/[slug]/ProductDetailClient.tsx
+index b1c3be5..8e92db6 100644
+--- a/app/product/[slug]/ProductDetailClient.tsx
++++ b/app/product/[slug]/ProductDetailClient.tsx
+@@ -444,14 +444,14 @@ function ThumbStrip({ imgs, cur, onSelect, altFor, lang, portrait }: {
+         ))}
+       </div>
+       {edge.left && (
+-        <div className={`${arrowCls} left-0 justify-start bg-gradient-to-r from-white via-white/80 to-transparent`}>
++        <div className={`${arrowCls} left-0 justify-start bg-gradient-to-r from-white via-white/80 to-transparent dark:from-[#0B111E] dark:via-[#0B111E]/80`}>
+           <button type="button" className={btnCls} aria-label={lang === 'en' ? 'Scroll thumbnails left' : 'থাম্বনেইল বামে'} onClick={() => scrollByDir(-1)}>
+             <GalleryArrowIcon dir="left" />
+           </button>
+         </div>
+       )}
+       {edge.right && (
+-        <div className={`${arrowCls} right-0 justify-end bg-gradient-to-l from-white via-white/80 to-transparent`}>
++        <div className={`${arrowCls} right-0 justify-end bg-gradient-to-l from-white via-white/80 to-transparent dark:from-[#0B111E] dark:via-[#0B111E]/80`}>
+           <button type="button" className={btnCls} aria-label={lang === 'en' ? 'Scroll thumbnails right' : 'থাম্বনেইল ডানে'} onClick={() => scrollByDir(1)}>
+             <GalleryArrowIcon dir="right" />
+           </button>
+@@ -487,8 +487,8 @@ function SpecCalloutBox({
+     <div
+       className={`mt-5 rounded-[18px] border p-4 sm:p-5 shadow-xs transition-all duration-brand ${
+         isAmber
+-          ? 'border-amber-200/90 bg-gradient-to-br from-amber-50/90 via-white to-amber-50/40 text-amber-950'
+-          : 'border-brand-light/35 bg-gradient-to-br from-[#F0F7FF] via-white to-[#EFF6FE]/75 text-ink'
++          ? 'border-amber-200/90 bg-gradient-to-br from-amber-50/90 via-white to-amber-50/40 text-amber-950 dark:border-amber-400/30 dark:from-amber-400/15 dark:via-[#131D31] dark:to-amber-400/10 dark:text-amber-100'
++          : 'border-brand-light/35 bg-gradient-to-br from-[#F0F7FF] via-white to-[#EFF6FE]/75 text-ink dark:from-[#16233A] dark:via-[#131D31] dark:to-[#16233A]'
+       }`}
+     >
+       <div className="mb-3 flex items-center gap-2.5">
+@@ -1427,7 +1427,7 @@ export default function ProductDetailClient({
+                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+                   className={`relative flex w-full items-center justify-center gap-2 rounded-[14px] border-[1.5px] py-3.5 font-body text-sm font-bold transition-all duration-200 outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent] overflow-visible select-none ${
+                     cartButtonState === 'added'
+-                      ? 'border-emerald-500 bg-emerald-50 text-emerald-600 shadow-xs'
++                      ? 'border-emerald-500 bg-emerald-50 text-emerald-600 shadow-xs dark:bg-emerald-500/15 dark:text-emerald-300'
+                       : 'border-brand-light/40 bg-brand-bg/35 text-brand-light hover:bg-brand-bg/55 hover:border-brand-light'
+                   }`}
+                   disabled={!sold && roomLeft === 0}
+@@ -1584,7 +1584,7 @@ export default function ProductDetailClient({
+               <tbody>-এর বর্ডার/স্টাইল অবিকল আগের মতোই অক্ষত রাখা হয়েছে, কোনো পরিবর্তন
+               হয়নি, তাই সেখানে নতুন কোনো রিগ্রেশনের ঝুঁকি নেই।
+             */}
+-            <div aria-hidden="true" className="flex border-b border-brand-light/35 bg-gradient-to-br from-[#F0F7FF] via-white to-[#EFF6FE]/75">
++            <div aria-hidden="true" className="flex border-b border-brand-light/35 bg-gradient-to-br from-[#F0F7FF] via-white to-[#EFF6FE]/75 dark:from-[#16233A] dark:via-[#131D31] dark:to-[#16233A]">
+               <div className="w-[38%] px-4 py-3 text-left font-body text-[13.5px] font-bold text-ink">{t('বিবরণ')}</div>
+               <div className="flex-1 px-4 py-3 text-left font-body text-[13.5px] font-bold text-ink">{lang === 'en' ? 'Details' : 'তথ্য'}</div>
+             </div>
+@@ -1666,7 +1666,7 @@ export default function ProductDetailClient({
+                       ref={(el) => { faqItemRefs.current[i] = el; }}
+                       className={`overflow-hidden rounded-[14px] border transition-colors duration-200 ${
+                         isOpen
+-                          ? 'border-brand-light/50 bg-gradient-to-br from-[#F0F7FF] to-white shadow-sh1 ring-1 ring-brand-light/20'
++                          ? 'border-brand-light/50 bg-gradient-to-br from-[#F0F7FF] to-white shadow-sh1 ring-1 ring-brand-light/20 dark:from-[#16233A] dark:to-[#131D31]'
+                           : 'border-border-base bg-white shadow-xs hover:border-brand-light/40 hover:bg-brand-bg/10'
+                       }`}
+                     >
+@@ -1799,7 +1799,7 @@ export default function ProductDetailClient({
+                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+                   className={`inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] px-4 text-[13px] font-bold transition-all duration-200 outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent] ${
+                     cartButtonState === 'added'
+-                      ? 'border-emerald-500 bg-emerald-50 text-emerald-600'
++                      ? 'border-emerald-500 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300'
+                       : 'border-brand-light/40 bg-brand-bg/35 text-brand-light hover:bg-brand-bg/55'
+                   }`}
+                   disabled={!sold && roomLeft === 0}
+diff --git a/lib/cloudinaryUpload.ts b/lib/cloudinaryUpload.ts
+index d0e19c4..c90745e 100644
+--- a/lib/cloudinaryUpload.ts
++++ b/lib/cloudinaryUpload.ts
+@@ -17,7 +17,7 @@ function encodeCanvas(canvas: HTMLCanvasElement, type: string, quality: number):
+  * ব্রাউজার ক্যানভাসে ছবি ড্র করে WebP ফরম্যাটে কম্প্রেস করে, যাতে ফাইলের সাইজ ৯০% কমে যায়
+  * এবং লুকানো যেকোনো ম্যালিশিয়াস কোড বা এক্সিফ/জিপিএস ট্র্যাকিং ডেটা ধ্বংস হয়ে যায়।
+  */
+-export async function compressImageToWebp(file: File, maxDim = 1000, quality = 0.82): Promise<Blob> {
++export async function compressImageToWebp(file: File, maxDim = 1000, quality = 0.82, forceJpeg = false): Promise<Blob> {
+   if (!ALLOWED_TYPES.includes(file.type)) {
+     throw new Error('শুধুমাত্র JPG, PNG অথবা WEBP ফরম্যাটের ছবি আপলোড করা যাবে');
+   }
+@@ -57,7 +57,7 @@ export async function compressImageToWebp(file: File, maxDim = 1000, quality = 0
+       ctx.drawImage(img, 0, 0, width, height);
+ 
+       try {
+-        let blob = await encodeCanvas(canvas, 'image/webp', quality);
++        let blob = forceJpeg ? null : await encodeCanvas(canvas, 'image/webp', quality);
+         // পুরনো ব্রাউজার WebP এনকোড না পারলে চুপচাপ PNG দেয় (অনেক বড়) — তখন JPEG-এ নামি
+         if (!blob || blob.type !== 'image/webp') {
+           blob = await encodeCanvas(canvas, 'image/jpeg', quality);
+diff --git a/lib/i18n/dictionary.ts b/lib/i18n/dictionary.ts
+index 269c8e4..2cfac57 100644
+--- a/lib/i18n/dictionary.ts
++++ b/lib/i18n/dictionary.ts
+@@ -149,6 +149,7 @@ export const staticDictionary: Record<string, string> = {
+   'লগইন সফল — অর্ডার সম্পন্ন হচ্ছে...': 'Login successful — placing your order...',
+   'নাম কমপক্ষে ৩ অক্ষরের হতে হবে': 'Name must be at least 3 characters',
+   'নাম দিন': 'Enter your name',
++  'দুঃখিত, এই নামটি ব্যবহার করা যাবে না': 'Sorry, this name cannot be used',
+   'দয়া করে সঠিক মোবাইল নম্বর দিন': 'Please enter a valid mobile number',
+   'জেলা সিলেক্ট করুন': 'Select a district',
+   'দয়া করে বিস্তারিত ঠিকানা দিন (যেমন: রোড বা বাসা নম্বর)': 'Please enter a detailed address (e.g. road or house number)',
+diff --git a/lib/productPageBg.ts b/lib/productPageBg.ts
+index 398dc69..c78a9f0 100644
+--- a/lib/productPageBg.ts
++++ b/lib/productPageBg.ts
+@@ -6,4 +6,7 @@
+ // এখন গ্রেডিয়েন্টের দৈর্ঘ্য স্থির px — পেজ যত লম্বাই হোক বা স্কেলেটন যত ছোটই, প্রথম স্ক্রিনের রং হুবহু এক।
+ // ২৬০০px = আগের গড় প্রোডাক্ট পেজের (≈৫২০০px) অর্ধেক, তাই আসল পেজের চেহারা প্রায় আগের মতোই থাকে।
+ // brand-bg = #C3DEFC = rgb(195 222 252); শুরুতে ২৫% স্বচ্ছতা → ২৬০০px-এ সাদা।
+-export const PRODUCT_PAGE_BG = 'bg-[linear-gradient(to_bottom,rgb(195_222_252/0.25)_0px,#fff_2600px)]';
++// 🌙 ডার্ক মোড: আগে এখানে শুধু সাদা গ্রেডিয়েন্ট ছিল, তাই ডার্ক মোডে হালকা লেখা সাদা জমির উপর পড়ে মিলিয়ে যেত।
++// এখন ডার্কে হালকা নীলচে আভা থেকে সাইটের ডার্ক ব্যাকগ্রাউন্ড (#0B111E) পর্যন্ত একই দৈর্ঘ্যের গ্রেডিয়েন্ট।
++export const PRODUCT_PAGE_BG =
++  'bg-[linear-gradient(to_bottom,rgb(195_222_252/0.25)_0px,#fff_2600px)] dark:bg-[linear-gradient(to_bottom,rgb(68_167_252/0.10)_0px,#0B111E_2600px)]';
+diff --git a/lib/reviewImageUpload.ts b/lib/reviewImageUpload.ts
+index 66b668f..2ab0a82 100644
+--- a/lib/reviewImageUpload.ts
++++ b/lib/reviewImageUpload.ts
+@@ -11,30 +11,40 @@ import { compressImageToWebp } from './cloudinaryUpload';
+  * রিটার্ন করে R2-তে সেভ হওয়া ছবির পাবলিক URL (https://img.vangcur.com/reviews/...)।
+  */
+ export async function uploadReviewImageToR2(file: File): Promise<string> {
++  const attempt = async (blob: Blob, name: string) => {
++    const formData = new FormData();
++    formData.append('file', blob, name);
++
++    let res: Response;
++    const controller = new AbortController();
++    const timer = setTimeout(() => controller.abort(), 15000);
++    try {
++      res = await fetch('/api/upload-review-image', {
++        method: 'POST',
++        body: formData,
++        signal: controller.signal,
++      });
++    } catch (netErr) {
++      console.error('[Review upload] R2 আপলোড রুটে পৌঁছানো যায়নি:', netErr);
++      const timedOut = netErr instanceof DOMException && (netErr.name === 'TimeoutError' || netErr.name === 'AbortError');
++      throw new Error(timedOut ? 'আপলোডে অনেক সময় লাগছে (১৫ সেকেন্ড পার)' : 'নেটওয়ার্ক সমস্যা, সংযোগ যাচাই করুন');
++    } finally {
++      clearTimeout(timer);
++    }
++    const data = await res.json().catch(() => null);
++    return { res, data };
++  };
++
+   const compressedBlob = await compressImageToWebp(file);
++  let { res, data } = await attempt(compressedBlob, 'review.webp');
+ 
+-  const formData = new FormData();
+-  formData.append('file', compressedBlob, 'review.webp');
+-
+-  let res: Response;
+-  const controller = new AbortController();
+-  const timer = setTimeout(() => controller.abort(), 15000);
+-  try {
+-    res = await fetch('/api/upload-review-image', {
+-      method: 'POST',
+-      body: formData,
+-      signal: controller.signal,
+-    });
+-  } catch (netErr) {
+-    console.error('[Review upload] R2 আপলোড রুটে পৌঁছানো যায়নি:', netErr);
+-    const timedOut = netErr instanceof DOMException && (netErr.name === 'TimeoutError' || netErr.name === 'AbortError');
+-    throw new Error(timedOut ? 'আপলোডে অনেক সময় লাগছে (১৫ সেকেন্ড পার)' : 'নেটওয়ার্ক সমস্যা, সংযোগ যাচাই করুন');
+-  } finally {
+-    clearTimeout(timer);
++  // সার্ভারের কাঠামো-যাচাইয়ে আটকালে (কোনো ব্রাউজারের ক্যানভাস-WebP অন্যরকম হলে) JPEG-এ আবার কম্প্রেস করে একবার চেষ্টা
++  if ((!res.ok || !data?.ok) && data?.code === 'bad_signature') {
++    console.warn('[Review upload] WebP সিগনেচার মেলেনি — JPEG দিয়ে আবার চেষ্টা');
++    const jpegBlob = await compressImageToWebp(file, 1000, 0.82, true);
++    ({ res, data } = await attempt(jpegBlob, 'review.jpg'));
+   }
+ 
+-  const data = await res.json().catch(() => null);
+-
+   if (!res.ok || !data?.ok) {
+     console.error('[Review upload] আপলোড ব্যর্থ:', res.status, data);
+     throw new Error(data?.message || `ছবি আপলোড ব্যর্থ হয়েছে (HTTP ${res.status})`);
+diff --git a/lib/uploadValidation.ts b/lib/uploadValidation.ts
+index 36f92b3..cca039c 100644
+--- a/lib/uploadValidation.ts
++++ b/lib/uploadValidation.ts
+@@ -60,7 +60,10 @@ export async function verifyImageMagicBytes(file: File, mime: string): Promise<b
+       const riffSize = (head[4] | (head[5] << 8) | (head[6] << 16) | (head[7] << 24)) >>> 0;
+       if (riffSize + 8 !== size) return false;
+       const chunk = str(12) + str(13) + str(14) + str(15);
+-      if (chunk === 'VP8X' && (head[20] & (0x20 | 0x08 | 0x04)) !== 0) return false;
++      // EXIF(0x08)/XMP(0x04) মেটাডেটা বন্ধ থাকতে হবে। ICC প্রোফাইল (0x20) অনুমোদিত — কিছু ফোনের ব্রাউজার
++      // ক্যানভাস-এনকোড করা WebP-তে রঙের প্রোফাইল জুড়ে দেয়, আগে সেটাকেই ভুল করে আসল ছবি বাতিল করা হতো।
++      // শেষে জোড়া-ডেটার সুরক্ষা (RIFF দৈর্ঘ্য == ফাইলের সাইজ) আগের মতোই বহাল।
++      if (chunk === 'VP8X' && (head[20] & (0x08 | 0x04)) !== 0) return false;
+       return true;
+     }
+     return false;
