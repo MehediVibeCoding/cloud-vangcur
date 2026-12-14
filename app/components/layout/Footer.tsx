@@ -339,7 +339,7 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
               />
             </Link>
 
-            <p className="font-body text-[12px] font-bold uppercase tracking-[1.5px] text-sky-800 dark:text-sky-300 mb-4">
+            <p className="font-body text-[12px] font-bold uppercase tracking-[1.5px] text-brand-light mb-4">
               Your First Choice For Gadgets
             </p>
 
@@ -398,7 +398,7 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
 
           {/* কলাম ২: গ্রাহক সেবা (Customer Care) */}
           <div>
-            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-sky-800 dark:text-sky-300">
+            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-brand-light">
               {lang === 'en' ? 'Customer Care' : 'গ্রাহক সেবা'}
             </h3>
             <ul className="space-y-3 font-body text-[13.5px]">
@@ -437,7 +437,7 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
 
           {/* কলাম ৩: কুইক লিঙ্কস */}
           <div>
-            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-sky-800 dark:text-sky-300">
+            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-brand-light">
               {t('কুইক লিঙ্কস')}
             </h3>
             <ul className="space-y-3 font-body text-[13.5px]">
@@ -489,7 +489,7 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
 
           {/* কলাম ৪: যোগাযোগ */}
           <div className="col-span-2 sm:col-span-1">
-            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-sky-800 dark:text-sky-300">
+            <h3 className="mb-4 font-body text-[13px] font-extrabold uppercase tracking-wider text-brand-light">
               {lang === 'en' ? 'Contact Us' : 'যোগাযোগ'}
             </h3>
 

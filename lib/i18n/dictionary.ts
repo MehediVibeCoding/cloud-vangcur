@@ -149,6 +149,7 @@ export const staticDictionary: Record<string, string> = {
   'লগইন সফল — অর্ডার সম্পন্ন হচ্ছে...': 'Login successful — placing your order...',
   'নাম কমপক্ষে ৩ অক্ষরের হতে হবে': 'Name must be at least 3 characters',
   'নাম দিন': 'Enter your name',
+  'দুঃখিত, এই নামটি ব্যবহার করা যাবে না': 'Sorry, this name cannot be used',
   'দয়া করে সঠিক মোবাইল নম্বর দিন': 'Please enter a valid mobile number',
   'জেলা সিলেক্ট করুন': 'Select a district',
   'দয়া করে বিস্তারিত ঠিকানা দিন (যেমন: রোড বা বাসা নম্বর)': 'Please enter a detailed address (e.g. road or house number)',

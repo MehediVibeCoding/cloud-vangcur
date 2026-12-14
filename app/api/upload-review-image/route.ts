@@ -9,7 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { slidingWindowLimit } from '@/lib/limiter';
-import { validateImageUpload, MAX_UPLOAD_BYTES } from '@/lib/uploadValidation';
+import { validateImageUpload, MAX_UPLOAD_BYTES, MAGIC_BYTE_MISMATCH_MESSAGE } from '@/lib/uploadValidation';
 import { uploadToR2 } from '@/lib/r2';
 import { logWarn } from '@/lib/logger';
 
@@ -62,7 +62,9 @@ export async function POST(req: NextRequest) {
     // ৪. MIME + কাঠামো + সাইজ যাচাই
     const validated = await validateImageUpload(file);
     if (!validated.ok) {
-      return NextResponse.json({ ok: false, message: validated.message }, { status: 400 });
+      // code: ক্লায়েন্ট সিগনেচার-মিসম্যাচে JPEG-এ আবার কম্প্রেস করে একবার চেষ্টা করতে পারে
+      const code = validated.message === MAGIC_BYTE_MISMATCH_MESSAGE ? 'bad_signature' : undefined;
+      return NextResponse.json({ ok: false, message: validated.message, code }, { status: 400 });
     }
 
     // ৫. R2-তে আপলোড, 'reviews' prefix দিয়ে

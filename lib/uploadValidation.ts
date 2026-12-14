@@ -60,7 +60,10 @@ export async function verifyImageMagicBytes(file: File, mime: string): Promise<b
       const riffSize = (head[4] | (head[5] << 8) | (head[6] << 16) | (head[7] << 24)) >>> 0;
       if (riffSize + 8 !== size) return false;
       const chunk = str(12) + str(13) + str(14) + str(15);
-      if (chunk === 'VP8X' && (head[20] & (0x20 | 0x08 | 0x04)) !== 0) return false;
+      // EXIF(0x08)/XMP(0x04) মেটাডেটা বন্ধ থাকতে হবে। ICC প্রোফাইল (0x20) অনুমোদিত — কিছু ফোনের ব্রাউজার
+      // ক্যানভাস-এনকোড করা WebP-তে রঙের প্রোফাইল জুড়ে দেয়, আগে সেটাকেই ভুল করে আসল ছবি বাতিল করা হতো।
+      // শেষে জোড়া-ডেটার সুরক্ষা (RIFF দৈর্ঘ্য == ফাইলের সাইজ) আগের মতোই বহাল।
+      if (chunk === 'VP8X' && (head[20] & (0x08 | 0x04)) !== 0) return false;
       return true;
     }
     return false;

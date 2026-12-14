@@ -81,7 +81,12 @@ export default function WaitingGame({ variant, active }: Props) {
   // ইউজার নিজে (✕ / backdrop / Esc / ব্যাক) বন্ধ করলে ইনভাইট খোলা-বাটনে ফোকাস ফেরানোর ফ্ল্যাগ
   const restoreFocusRef = useRef(false);
   const phaseRef = useRef<Phase>('idle');
-  useEffect(() => { phaseRef.current = phase; }, [phase]);
+  useEffect(() => {
+    phaseRef.current = phase;
+    // ইউজার নিজে (২৫ সেকেন্ডের আগেই) গেম/ইনভাইট খুলে ফেললে অটো-পপআপ আর দেখানো হবে না —
+    // নইলে ফিরে এসে আবার "গেম খেলুন" পপআপ আসত, যদিও সে আগেই খেলে এসেছে
+    if (phase !== 'idle') autoShownRef.current = true;
+  }, [phase]);
   // বর্তমান খেলার "রান" আইডি (সার্ভার খেলা শুরুতে দেয়; স্কোর জমার সময় লাগে)। Promise, কারণ খুব দ্রুত শেষ হওয়া খেলায়
   // স্কোর পাঠানোর সময় রান-রিকোয়েস্ট এখনো ফিরে নাও আসতে পারে — তখন অপেক্ষা করা হয়।
   const runRef = useRef<Promise<string | null> | null>(null);

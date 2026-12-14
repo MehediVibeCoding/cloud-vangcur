@@ -17,7 +17,7 @@ function encodeCanvas(canvas: HTMLCanvasElement, type: string, quality: number):
  * ব্রাউজার ক্যানভাসে ছবি ড্র করে WebP ফরম্যাটে কম্প্রেস করে, যাতে ফাইলের সাইজ ৯০% কমে যায়
  * এবং লুকানো যেকোনো ম্যালিশিয়াস কোড বা এক্সিফ/জিপিএস ট্র্যাকিং ডেটা ধ্বংস হয়ে যায়।
  */
-export async function compressImageToWebp(file: File, maxDim = 1000, quality = 0.82): Promise<Blob> {
+export async function compressImageToWebp(file: File, maxDim = 1000, quality = 0.82, forceJpeg = false): Promise<Blob> {
   if (!ALLOWED_TYPES.includes(file.type)) {
     throw new Error('শুধুমাত্র JPG, PNG অথবা WEBP ফরম্যাটের ছবি আপলোড করা যাবে');
   }
@@ -57,7 +57,7 @@ export async function compressImageToWebp(file: File, maxDim = 1000, quality = 0
       ctx.drawImage(img, 0, 0, width, height);
 
       try {
-        let blob = await encodeCanvas(canvas, 'image/webp', quality);
+        let blob = forceJpeg ? null : await encodeCanvas(canvas, 'image/webp', quality);
         // পুরনো ব্রাউজার WebP এনকোড না পারলে চুপচাপ PNG দেয় (অনেক বড়) — তখন JPEG-এ নামি
         if (!blob || blob.type !== 'image/webp') {
           blob = await encodeCanvas(canvas, 'image/jpeg', quality);

@@ -474,7 +474,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                       a.is_admin ? (
                         <div
                           key={a.id}
-                          className="flex items-start gap-3 rounded-[14px] border border-[#BAE0FD] bg-[#EFF8FF] p-3.5 sm:ml-9"
+                          className="flex items-start gap-3 rounded-[14px] border border-[#BAE0FD] bg-[#EFF8FF] p-3.5 sm:ml-9 dark:border-brand-light/30 dark:bg-[#16233A]"
                         >
                           <UserAvatar name={a.author_name} size="sm" isAdmin />
                           <div className="min-w-0 flex-1">
