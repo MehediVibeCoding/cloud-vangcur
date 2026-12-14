@@ -277,10 +277,10 @@ export default function GlobalOverlays() {
         visible: true,
       });
 
-      // ত্রুটির বার্তা পড়ার জন্য বেশি সময় (৫ সেকেন্ড); বাকি সব ৩ সেকেন্ড
+      // ত্রুটির বার্তা পড়ার জন্য বেশি সময় (৩.৭ সেকেন্ড); সফল/ওয়ার্নিং/তথ্য — ২.৮ সেকেন্ড
       toastTimerRef.current = setTimeout(() => {
         setToast((prev) => (prev ? { ...prev, visible: false } : null));
-      }, (detail.type || 'success') === 'error' ? 5000 : 3000);
+      }, (detail.type || 'success') === 'error' ? 3700 : 2800);
     };
 
     window.addEventListener(TOAST_EVENT, onShowToast);

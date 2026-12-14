@@ -58,7 +58,7 @@ import {
 } from '@/lib/checkoutData';
 import { BKASH_NUMBER } from '@/lib/siteContact';
 import {
-  sanitizePlainName, validateName, MAX_NAME_LEN,
+  sanitizePlainName, validateName, isReservedName, MAX_NAME_LEN,
   sanitizeEmailInput, sanitizeAddressInput, MAX_ADDR_LEN, sanitizePhoneInput, bnDigitsToEn, PHONE_INPUT_MAX_CHARS,
 } from '@/lib/security';
 import { saveDraft, clearDraft, getDraft } from '@/lib/draftRecovery';
@@ -504,15 +504,63 @@ export default function CheckoutPage() {
     return () => window.removeEventListener(COUPON_CHANGE_EVENT, onCouponChange);
   }, []);
 
-  const updateStep = (n: number) => {
-    setStepDirection(n >= step ? 1 : -1);
+  // 🔙 মোবাইল/ব্রাউজার ব্যাক বাটন = আগের ধাপ (পুরো চেকআউট থেকে বের হওয়া নয়)।
+  // প্রতিটি ধাপের জন্য একই URL-এ একটা করে history এন্ট্রি থাকে (state.vcStep)। URL বদলায় না, তাই
+  // GlobalOverlays/ScrollMemory-র মতো পাথ-ভিত্তিক popstate লিসেনারে প্রভাব নেই (useHistoryModal-ও একই কৌশল নেয়)।
+  const stepRef = useRef(1);
+  const maxReachedStepRef = useRef(1);
+  useEffect(() => {
+    stepRef.current = step;
+  }, [step]);
+
+  // শুধু স্টেট + sessionStorage বদলায় — history ছোঁয় না (popstate থেকেও এটাই চলে)
+  const applyStep = useCallback((n: number) => {
+    setStepDirection(n >= stepRef.current ? 1 : -1);
+    stepRef.current = n;
     setStep(n);
     try {
       sessionStorage.setItem('vc_checkout_step', String(n));
     } catch {
       // ignore
     }
+  }, []);
+
+  const updateStep = (n: number) => {
+    if (n > step) {
+      // সামনের ধাপ: বর্তমান এন্ট্রিতে ধাপ-চিহ্ন বসিয়ে নতুন এন্ট্রি পুশ
+      try {
+        const st = window.history.state || {};
+        if (typeof st.vcStep !== 'number') window.history.replaceState({ ...st, vcStep: step }, '');
+        window.history.pushState({ vcStep: n }, '');
+      } catch {
+        // ignore
+      }
+      if (n > maxReachedStepRef.current) maxReachedStepRef.current = n;
+    }
+    applyStep(n);
   };
+
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      if (window.location.pathname !== '/checkout') return;
+      const st = e.state as { vcStep?: unknown; modalOpen?: unknown } | null;
+      let target: number | null = null;
+      if (st && typeof st.vcStep === 'number') {
+        target = st.vcStep;
+      } else if (st && st.modalOpen !== undefined) {
+        // মডাল বন্ধের অবশিষ্ট এন্ট্রি — ধাপ বদলাব না (মডাল নিজের লিসেনারে বন্ধ হয়)
+        return;
+      } else if (stepRef.current > 1) {
+        target = 1;
+      }
+      if (target === null || target === stepRef.current) return;
+      // অপ্রাপ্ত ধাপে ফরওয়ার্ড/পুরনো এন্ট্রি দিয়ে লাফ নয়
+      if (target > maxReachedStepRef.current) return;
+      applyStep(target);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [applyStep]);
 
   useEffect(() => {
     let hasItems = false;
@@ -661,6 +709,7 @@ export default function CheckoutPage() {
     }
     draftLoadedRef.current = draftLoaded;
 
+    let finalStep = 1;
     try {
       const savedStep = parseInt(sessionStorage.getItem('vc_checkout_step') || '1', 10);
       if (savedStep === 2 || savedStep === 3) {
@@ -672,6 +721,7 @@ export default function CheckoutPage() {
 
         if (validateName(dName) && validatePhone(dPhone) && dDist && validateAddress(dAddr)) {
           setStep(savedStep);
+          finalStep = savedStep;
           // পেজ রিলোড/রিজিউমের পর ধাপ ২/৩ এ ফিরলে reachedStep2Ref-ও আবার true করা —
           // নাহলে রিলোডের পরের প্রথম তথ্যের পরিবর্তনেও লিড-সিঙ্ক ভুলভাবে আটকে যাবে
           reachedStep2Ref.current = true;
@@ -682,6 +732,19 @@ export default function CheckoutPage() {
       }
     } catch {
       setStep(1);
+    }
+
+    // 🔙 history এন্ট্রি চূড়ান্ত ধাপের সাথে মেলানো (রিলোড/রিজিউমেও ব্যাক = আগের ধাপ)। আগে থেকেই মিললে কিছুই করে না।
+    try {
+      stepRef.current = finalStep;
+      maxReachedStepRef.current = Math.max(maxReachedStepRef.current, finalStep);
+      const hs = window.history.state || {};
+      if (hs.vcStep !== finalStep) {
+        window.history.replaceState({ ...hs, vcStep: 1 }, '');
+        for (let i = 2; i <= finalStep; i += 1) window.history.pushState({ vcStep: i }, '');
+      }
+    } catch {
+      // ignore
     }
 
     const savedShip = sessionStorage.getItem('vc_ship');
@@ -1091,7 +1154,14 @@ export default function CheckoutPage() {
     }
 
     const nextErrors: CheckoutErrors = {};
-    if (!validateName(name)) nextErrors.eN = name.trim() ? t('নাম কমপক্ষে ৩ অক্ষরের হতে হবে') : t('নাম দিন');
+    if (!validateName(name)) {
+      // ব্র্যান্ড/সংরক্ষিত নামে আটকালে আসল কারণটাই বলি ("৩ অক্ষর" বললে কাস্টমার বিভ্রান্ত হয়)
+      nextErrors.eN = !name.trim()
+        ? t('নাম দিন')
+        : name.trim().length >= 3 && isReservedName(name.trim())
+          ? t('দুঃখিত, এই নামটি ব্যবহার করা যাবে না')
+          : t('নাম কমপক্ষে ৩ অক্ষরের হতে হবে');
+    }
     if (!validatePhone(phone.trim())) nextErrors.eP = t('দয়া করে সঠিক মোবাইল নম্বর দিন');
     if (!dist) nextErrors.eD = t('জেলা সিলেক্ট করুন');
     if (!validateAddress(addr.trim())) nextErrors.eA = t('দয়া করে বিস্তারিত ঠিকানা দিন (যেমন: রোড বা বাসা নম্বর)');
@@ -1151,7 +1221,19 @@ export default function CheckoutPage() {
     updateStep(3);
   };
 
-  const goBack = (n: number) => updateStep(n);
+  const goBack = (n: number) => {
+    // আমাদের ধাপ-এন্ট্রি উপরে থাকলে ব্রাউজার-ব্যাকের মতোই history.back() — যাতে স্ট্যাক ও ধাপ সবসময় মিলে থাকে
+    const st = window.history.state as { vcStep?: unknown } | null;
+    if (n < step && st && st.vcStep === step) {
+      window.history.back();
+      // নিরাপত্তা: popstate না এলে নিজেই ধাপ বদলাই
+      window.setTimeout(() => {
+        if (stepRef.current === step) applyStep(n);
+      }, 400);
+      return;
+    }
+    updateStep(n);
+  };
 
   const toggleTerms = () => {
     setTermsChecked((v) => !v);

@@ -21,6 +21,13 @@
   * {
     -webkit-tap-highlight-color: transparent;
   }
+  /* 📱 TikTok/Messenger/Facebook/YouTube-এর ইন-অ্যাপ ব্রাউজার (WebView) নিজে থেকে লেখা বড় করে দেয় (text autosizing /
+     সিস্টেম ফন্ট-স্কেল) — তাই ক্রোমের চেয়ে বড় দেখাত। এটা বন্ধ করলে সব ব্রাউজারে একই মাপ থাকে। */
+  html {
+    -webkit-text-size-adjust: 100%;
+    -moz-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
   html, body {
     touch-action: manipulation;
     min-height: 100vh;

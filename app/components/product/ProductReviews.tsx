@@ -544,6 +544,7 @@ export default function ProductReviews({
       return;
     }
     const combined = [...selectedFiles, ...valid].slice(0, 3);
+    setErrorMessage(''); // নতুন ছবি বাছাই করলে আগের ছবির ভুল বার্তা থাকবে না
     setSelectedFiles(combined);
     previewsRef.current.forEach((u) => URL.revokeObjectURL(u));
     setPreviews(combined.map((f) => URL.createObjectURL(f)));
@@ -561,6 +562,7 @@ export default function ProductReviews({
 
   const handleRemoveFile = (index: number) => {
     const nextF = selectedFiles.filter((_, i) => i !== index);
+    setErrorMessage(''); // ছবি সরালে সেই ছবির আপলোড-ভুল বার্তাও সরে যাবে
     setSelectedFiles(nextF);
     previewsRef.current.forEach((u) => URL.revokeObjectURL(u));
     setPreviews(nextF.map((f) => URL.createObjectURL(f)));
@@ -1008,7 +1010,7 @@ export default function ProductReviews({
                         </div>
                       </div>
                     ) : (
-                      <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-br from-[#E0F2FE]/90 via-white to-[#F0F9FF]/95 p-5 backdrop-blur-md">
+                      <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-br from-[#E0F2FE]/90 via-white to-[#F0F9FF]/95 p-5 backdrop-blur-md dark:from-[#16233A]/95 dark:via-[#131D31] dark:to-[#16233A]/95">
                         <div className="flex items-center justify-between">
                           <div className="flex gap-0.5">
                             {[1, 2, 3, 4, 5].map((star) => (

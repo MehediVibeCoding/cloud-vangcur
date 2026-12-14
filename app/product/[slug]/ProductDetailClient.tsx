@@ -444,14 +444,14 @@ function ThumbStrip({ imgs, cur, onSelect, altFor, lang, portrait }: {
         ))}
       </div>
       {edge.left && (
-        <div className={`${arrowCls} left-0 justify-start bg-gradient-to-r from-white via-white/80 to-transparent`}>
+        <div className={`${arrowCls} left-0 justify-start bg-gradient-to-r from-white via-white/80 to-transparent dark:from-[#0B111E] dark:via-[#0B111E]/80`}>
           <button type="button" className={btnCls} aria-label={lang === 'en' ? 'Scroll thumbnails left' : 'থাম্বনেইল বামে'} onClick={() => scrollByDir(-1)}>
             <GalleryArrowIcon dir="left" />
           </button>
         </div>
       )}
       {edge.right && (
-        <div className={`${arrowCls} right-0 justify-end bg-gradient-to-l from-white via-white/80 to-transparent`}>
+        <div className={`${arrowCls} right-0 justify-end bg-gradient-to-l from-white via-white/80 to-transparent dark:from-[#0B111E] dark:via-[#0B111E]/80`}>
           <button type="button" className={btnCls} aria-label={lang === 'en' ? 'Scroll thumbnails right' : 'থাম্বনেইল ডানে'} onClick={() => scrollByDir(1)}>
             <GalleryArrowIcon dir="right" />
           </button>
@@ -487,8 +487,8 @@ function SpecCalloutBox({
     <div
       className={`mt-5 rounded-[18px] border p-4 sm:p-5 shadow-xs transition-all duration-brand ${
         isAmber
-          ? 'border-amber-200/90 bg-gradient-to-br from-amber-50/90 via-white to-amber-50/40 text-amber-950'
-          : 'border-brand-light/35 bg-gradient-to-br from-[#F0F7FF] via-white to-[#EFF6FE]/75 text-ink'
+          ? 'border-amber-200/90 bg-gradient-to-br from-amber-50/90 via-white to-amber-50/40 text-amber-950 dark:border-amber-400/30 dark:from-amber-400/15 dark:via-[#131D31] dark:to-amber-400/10 dark:text-amber-100'
+          : 'border-brand-light/35 bg-gradient-to-br from-[#F0F7FF] via-white to-[#EFF6FE]/75 text-ink dark:from-[#16233A] dark:via-[#131D31] dark:to-[#16233A]'
       }`}
     >
       <div className="mb-3 flex items-center gap-2.5">
@@ -1427,7 +1427,7 @@ export default function ProductDetailClient({
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                   className={`relative flex w-full items-center justify-center gap-2 rounded-[14px] border-[1.5px] py-3.5 font-body text-sm font-bold transition-all duration-200 outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent] overflow-visible select-none ${
                     cartButtonState === 'added'
-                      ? 'border-emerald-500 bg-emerald-50 text-emerald-600 shadow-xs'
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-600 shadow-xs dark:bg-emerald-500/15 dark:text-emerald-300'
                       : 'border-brand-light/40 bg-brand-bg/35 text-brand-light hover:bg-brand-bg/55 hover:border-brand-light'
                   }`}
                   disabled={!sold && roomLeft === 0}
@@ -1584,7 +1584,7 @@ export default function ProductDetailClient({
               <tbody>-এর বর্ডার/স্টাইল অবিকল আগের মতোই অক্ষত রাখা হয়েছে, কোনো পরিবর্তন
               হয়নি, তাই সেখানে নতুন কোনো রিগ্রেশনের ঝুঁকি নেই।
             */}
-            <div aria-hidden="true" className="flex border-b border-brand-light/35 bg-gradient-to-br from-[#F0F7FF] via-white to-[#EFF6FE]/75">
+            <div aria-hidden="true" className="flex border-b border-brand-light/35 bg-gradient-to-br from-[#F0F7FF] via-white to-[#EFF6FE]/75 dark:from-[#16233A] dark:via-[#131D31] dark:to-[#16233A]">
               <div className="w-[38%] px-4 py-3 text-left font-body text-[13.5px] font-bold text-ink">{t('বিবরণ')}</div>
               <div className="flex-1 px-4 py-3 text-left font-body text-[13.5px] font-bold text-ink">{lang === 'en' ? 'Details' : 'তথ্য'}</div>
             </div>
@@ -1666,7 +1666,7 @@ export default function ProductDetailClient({
                       ref={(el) => { faqItemRefs.current[i] = el; }}
                       className={`overflow-hidden rounded-[14px] border transition-colors duration-200 ${
                         isOpen
-                          ? 'border-brand-light/50 bg-gradient-to-br from-[#F0F7FF] to-white shadow-sh1 ring-1 ring-brand-light/20'
+                          ? 'border-brand-light/50 bg-gradient-to-br from-[#F0F7FF] to-white shadow-sh1 ring-1 ring-brand-light/20 dark:from-[#16233A] dark:to-[#131D31]'
                           : 'border-border-base bg-white shadow-xs hover:border-brand-light/40 hover:bg-brand-bg/10'
                       }`}
                     >
@@ -1799,7 +1799,7 @@ export default function ProductDetailClient({
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                   className={`inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] px-4 text-[13px] font-bold transition-all duration-200 outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent] ${
                     cartButtonState === 'added'
-                      ? 'border-emerald-500 bg-emerald-50 text-emerald-600'
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300'
                       : 'border-brand-light/40 bg-brand-bg/35 text-brand-light hover:bg-brand-bg/55'
                   }`}
                   disabled={!sold && roomLeft === 0}
