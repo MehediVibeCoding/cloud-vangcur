@@ -5,6 +5,7 @@ import './globals.css';
 import { dmSans, hindSiliguri } from './fonts';
 import GlobalOverlays from './components/GlobalOverlays';
 import InAppBrowserNotice from './components/InAppBrowserNotice';
+import CleanTrackingUrl from './components/CleanTrackingUrl';
 import StaleTabReload from './components/StaleTabReload';
 import StaleSessionReload from './components/StaleSessionReload';
 import ProductNavOverlay from './components/ProductNavOverlay';
@@ -14,6 +15,54 @@ import { getServerLang } from '@/lib/i18n/getServerLang';
 import { STATIC_ORIGIN, staticUrl } from '@/lib/staticUrl';
 
 const SITE_URL = 'https://vangcur.com';
+
+// 📱 ইন-অ্যাপ ব্রাউজারের (TikTok/Facebook/Messenger … Android WebView) ফন্ট-স্কেল ঠিক করার স্ক্রিপ্ট।
+// সমস্যা: Android WebView ফোনের Settings → Font size অনুযায়ী সব লেখা বড়/ছোট করে দেয় (CSS text-size-adjust
+// এটা আটকায় না), Chrome করে না। ফলে TikTok-এ লেখা Chrome-এর চেয়ে বড় দেখাত।
+// সমাধান: শুরুতেই (প্রথম পেইন্টের আগে) একটা অদৃশ্য লেখা মেপে দেখি WebView কতটা বড়/ছোট করছে, তারপর
+// `--text-scale` (= ১ ÷ অনুপাত) বসাই। postcss-font-scale.js build-এ সব font-size কে `calc(মান * var(--text-scale, 1))`
+// করে রেখেছে, তাই শুধু লেখা Chrome-এর মাপে ফিরে আসে — padding/gap/ছবি/বাটন একটুও বদলায় না।
+//  - শুধু Android ইন-অ্যাপ ব্রাউজারে চলে। Chrome/Samsung Internet/Safari-তে কিছুই করে না (ইউজারের নিজের
+//    ফন্ট পছন্দ নষ্ট না করতে)। অনুপাত ১-এর কাছাকাছি (±৩%) হলেও কিছু করে না।
+//  - মাপ নেয় আসল রেন্ডার করা চওড়া (getBoundingClientRect) বনাম canvas.measureText (canvas WebView-এর
+//    text-zoom-এ প্রভাবিত হয় না) — computed font-size-এর ওপর ভরসা করে না।
+//  - বসানোর পর rem পথে আবার মেপে যাচাই করে (একবার সংশোধন)। তাও না মিললে ফিক্স তুলে নেয় → সাইট আগের মতোই।
+//  - যেকোনো গোলমালে (try/catch) চুপচাপ কিছু না করে ফিরে যায়।
+const WEBVIEW_TEXT_SCALE_SCRIPT = String.raw`(function(){try{
+var ua=navigator.userAgent||'';
+if(!/Android/i.test(ua))return;
+if(!(/;\s*wv\)/i.test(ua)||/FBAN|FBAV|FB_IAB|FB4A|Instagram|Messenger|musical_ly|TikTok|Bytedance|Snapchat|Line\/|LinkedInApp|Twitter|Pinterest|MicroMessenger|Telegram|Viber|GSA\//i.test(ua)))return;
+var root=document.documentElement;
+var ctx=document.createElement('canvas').getContext('2d');
+if(!ctx)return;
+var TXT='mmmmmmmmmmmmmmmm';
+ctx.font='100px sans-serif';
+var base=ctx.measureText(TXT).width;
+if(!base)return;
+function probe(size){
+var p=document.createElement('span');
+p.setAttribute('aria-hidden','true');
+p.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font-family:sans-serif;font-weight:400;font-style:normal;letter-spacing:0;font-kerning:none;line-height:1;font-size:'+size+';';
+p.textContent=TXT;
+root.appendChild(p);
+var w=p.getBoundingClientRect().width;
+root.removeChild(p);
+return w/base;
+}
+function clamp(v){return Math.min(Math.max(v,0.5),1.2);}
+var z=probe('100px');
+if(!isFinite(z)||z<=0||Math.abs(z-1)<0.03)return;
+var s=clamp(1/z);
+root.style.setProperty('--text-scale',String(s));
+var q=probe('calc(6.25rem * var(--text-scale, 1))');
+if(isFinite(q)&&q>0&&Math.abs(q-1)>0.03){
+s=clamp(s/q);
+root.style.setProperty('--text-scale',String(s));
+q=probe('calc(6.25rem * var(--text-scale, 1))');
+}
+if(!isFinite(q)||Math.abs(q-1)>0.1){root.style.removeProperty('--text-scale');return;}
+root.setAttribute('data-text-scale',s.toFixed(3));
+}catch(e){}})();`;
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getServerLang();
@@ -100,6 +149,7 @@ export default async function RootLayout({
       className={`${dmSans.variable} ${hindSiliguri.variable}`}
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: WEBVIEW_TEXT_SCALE_SCRIPT }} />
         <Script
           id="theme-flicker-guard"
           strategy="beforeInteractive"
@@ -126,7 +176,7 @@ export default async function RootLayout({
             হারায় না (GTM লোড হওয়ার সময় বিদ্যমান dataLayer array প্রসেস করে —
             standard lazy-GTM প্যাটার্ন)। */}
       </head>
-      <body className="min-h-screen bg-white font-body text-ink antialiased dark:bg-[#0B111E] dark:text-[#F8FAFC]">
+      <body className="min-h-screen bg-white font-body text-ink antialiased [font-size:1rem] dark:bg-[#0B111E] dark:text-[#F8FAFC]">
         {gtmId && (
           <noscript>
             <iframe
@@ -149,6 +199,7 @@ export default async function RootLayout({
         <ProductNavOverlay />
         <GlobalOverlays />
         <InAppBrowserNotice />
+        <CleanTrackingUrl />
         <RegisterSW />
       </body>
     </html>

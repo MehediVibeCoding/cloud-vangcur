@@ -2,12 +2,18 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n/useT';
+import { getHandoffHref } from '@/lib/trackingUrl';
 
 /**
  * InAppBrowserNotice
  * ─────────────────────────────────────────────────────────────────────
  * TikTok / Messenger / Facebook / Instagram / YouTube ইত্যাদির ইন-অ্যাপ ব্রাউজারে সাইট খুললে ছোট একটা
  * পপআপ: "আপনি এখন ইন-অ্যাপ ব্রাউজারে আছেন, ক্রোমে খুলুন"। বাটনে সরাসরি ক্রোমে খোলে।
+ *
+ * ⚠️ TikTok-এ এই পপআপ দেখানো হয় না (ইচ্ছাকৃত): TikTok-এর ভেতর থেকে Chrome-এ খোলার ইন্টেন্ট "Action can't be completed"
+ *    দেখায়, আর TikTok-এর ইউজাররা নিজেই "Open in browser" চেনে।
+ *  - "ক্রোমে খুলুন"/"লিংক কপি" ট্র্যাকিংসহ আসল URL পাঠায় (lib/trackingUrl.ts), কারণ ওই পেজের URL
+ *    CleanTrackingUrl পরিষ্কার করে ফেলে থাকতে পারে।
  *
  * ⚠️ নিরাপত্তা-নিয়ম:
  *  - শুধু নিশ্চিতভাবে চেনা ইন-অ্যাপ ব্রাউজারে দেখায়। সাধারণ Chrome (Android/iOS), Safari, Samsung Internet,
@@ -24,6 +30,9 @@ type Platform = 'android' | 'ios';
 function detectInAppBrowser(): Platform | null {
   if (typeof navigator === 'undefined') return null;
   const ua = navigator.userAgent || '';
+
+  // TikTok-এ পপআপ নয়
+  if (/musical_ly|TikTok|Bytedance|trill/i.test(ua)) return null;
 
   // আসল ব্রাউজারগুলো কখনোই নয়
   if (/CriOS|FxiOS|EdgiOS|OPiOS|SamsungBrowser|EdgA\/|OPR\/|Firefox\//i.test(ua)) return null;
@@ -50,13 +59,14 @@ function detectInAppBrowser(): Platform | null {
 }
 
 function androidChromeIntent(): string {
-  const { host, pathname, search, hash, href } = window.location;
+  const href = getHandoffHref();
+  const { host, pathname, search, hash } = new URL(href);
   const fallback = encodeURIComponent(href);
   return `intent://${host}${pathname}${search}${hash}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
 }
 
 function iosChromeUrl(): string {
-  const { host, pathname, search, hash } = window.location;
+  const { host, pathname, search, hash } = new URL(getHandoffHref());
   return `googlechromes://${host}${pathname}${search}${hash}`;
 }
 
@@ -103,7 +113,7 @@ export default function InAppBrowserNotice() {
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(getHandoffHref());
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
