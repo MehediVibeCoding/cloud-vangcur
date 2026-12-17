@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/serviceClient';
 import { sendTelegramPaymentAutoConfirm } from '@/lib/telegram';
 import { logWarn, logError } from '@/lib/logger';
 import { secretsMatch } from '@/lib/webhookAuth';
+import { parseBkashSms } from '@/lib/paymentSms';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,25 +37,11 @@ export async function POST(req: NextRequest) {
   const rawText = String(body.text ?? '').trim().slice(0, 1000);
   const fromSender = String(body.from ?? '').trim();
 
-  if (!fromSender.toLowerCase().includes('bkash') || !/received\s+Tk/i.test(rawText)) {
+  const sms = fromSender.toLowerCase().includes('bkash') ? parseBkashSms(rawText) : null;
+  if (!sms || sms.amount > MAX_AMOUNT) {
     return NextResponse.json({ ok: true, ignored: true });
   }
-
-  const amountMatch = rawText.match(/received\s+Tk\s*([\d,]+(?:\.\d+)?)/i);
-  const senderMatch = rawText.match(/from\s*(01\d{9})/i);
-  const trxMatch = rawText.match(/TrxID\s*:?\s*([A-Z0-9]{8,14})/i);
-  if (!amountMatch || !senderMatch) {
-    return NextResponse.json({ ok: true, ignored: true });
-  }
-
-  const amount = parseFloat(amountMatch[1].replace(/,/g, ''));
-  const senderNumber = senderMatch[1];
-  const senderLast4 = senderNumber.slice(-4);
-  const trxId = trxMatch ? trxMatch[1].toUpperCase() : null;
-
-  if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT) {
-    return NextResponse.json({ ok: true, ignored: true });
-  }
+  const { amount, senderNumber, senderLast4, trxId } = sms;
 
   try {
     const supabase = createServiceClient();
@@ -90,12 +77,15 @@ export async function POST(req: NextRequest) {
       if (txnErr) logWarn('[bkash-webhook] txn lookup error:', txnErr.message);
       if (data) candidates.push(...data);
     }
-    const { data: byLast4, error: last4Err } = await supabase
-      .from('orders').select(cols)
-      .eq('status', 'pending').eq('payment_verified', false)
-      .eq('payment_last4', senderLast4).gte('created_at', sinceLast4);
-    if (last4Err) logWarn('[bkash-webhook] last4 lookup error:', last4Err.message);
-    if (byLast4) candidates.push(...byLast4);
+    // ব্যাংকের টাকায় নাম্বার নেই — তখন শুধু TrxID দিয়ে খোঁজা হয়
+    if (senderLast4) {
+      const { data: byLast4, error: last4Err } = await supabase
+        .from('orders').select(cols)
+        .eq('status', 'pending').eq('payment_verified', false)
+        .eq('payment_last4', senderLast4).gte('created_at', sinceLast4);
+      if (last4Err) logWarn('[bkash-webhook] last4 lookup error:', last4Err.message);
+      if (byLast4) candidates.push(...byLast4);
+    }
 
     const seen = new Set<string>();
     const ordered = candidates
@@ -117,7 +107,7 @@ export async function POST(req: NextRequest) {
           receivedAmount: Number(res.amount) || amount,
           advanceRequired: Number(order.advance_paid) || 0,
           overpaid: Number(res.overpaid) || 0,
-          sender: String(res.sender ?? senderNumber),
+          sender: String(res.sender || senderNumber || sms.bankName || 'ব্যাংক'),
           trxId: res.trx_id ?? trxId,
           total: Number(order.total) || 0,
         });

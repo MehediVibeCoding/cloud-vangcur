@@ -159,3 +159,46 @@ test('game-score POST: খারাপ ইনপুট → 400; স্কোর-
   for (let i = 0; i < 61; i++) last = await handle(req('/api/game-score', { method: 'POST', headers: { 'cf-connecting-ip': '7.7.7.7' }, body: JSON.stringify({ ...ok, action: 'start' }) }), withMain(), ctxOf());
   assert.equal(last.status, 429);
 });
+
+// ── আসল SMS-এর চার ধরন (ব্যক্তিগত অংশ বদলানো) ──
+const REAL = {
+  wallet: 'You have received Tk 200.00 from 01712345678. Fee Tk 0.00. Balance Tk 200.65. TrxID DJ49ENRYB5 at 04/10/2026 15:30',
+  cash_in: 'Cash In Tk 2,400.00 from 01798765432 successful. Fee Tk 0.00. Balance Tk 2,580.65. TrxID DJ60HYZJW8 at 06/10/2026 16:56. Download App: https://bKa.sh/8app',
+  ibanking: 'You have received deposit from iBanking of Tk 1,800.00 from City Bank. Fee Tk 0.00. Balance Tk 1,961.19. TrxID DJF21PI3TG at 15/10/2026 16:57',
+  npsb: 'You have received Tk 50.00 from City Bank A/C 2304XXXXX4001 through NPSB. Fee Tk 0.00.\nBalance Tk 1,805.79. TrxID DKH1LMP48V at 17/11/2026 18:47.',
+};
+const PROFIT = 'You have received Tk 1,169.00 from BDSP IT-DM4637. Fee Tk 0.00. Balance Tk 2,764.79. TrxID DKJ5OAEWRX at 19/11/2026 16:28. DropShipping Profit from DropShop.com.bd';
+
+async function send(text) {
+  const log = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    log.push({ path: u.pathname, q: u.searchParams, body: init.body });
+    return new Response(u.pathname === '/rest/v1/orders' ? '[]' : '', { status: u.pathname === '/rest/v1/orders' ? 200 : 201 });
+  };
+  const res = await (await handle(bk({ from: 'bKash', text }), BK_ENV, ctxOf())).json();
+  const ins = log.find((l) => l.path === '/rest/v1/bkash_inbox');
+  return { res, row: ins && JSON.parse(ins.body), lookups: log.filter((l) => l.path === '/rest/v1/orders') };
+}
+
+test('bkash: চার ধরনের SMS সেভ হয়; ব্যাংকের টাকায় last4 দিয়ে অর্ডার খোঁজা হয় না', async () => {
+  for (const [kind, sender, amount, lookups] of [['wallet', '01712345678', 200, 2], ['cash_in', '01798765432', 2400, 2], ['ibanking', '', 1800, 1], ['npsb', '', 50, 1]]) {
+    const r = await send(REAL[kind]);
+    assert.deepEqual(r.res, { ok: true, recorded: true }, kind);
+    assert.equal(r.row.sender_number, sender, kind);
+    assert.equal(r.row.sender_last4, sender.slice(-4), kind);
+    assert.equal(r.row.amount, amount, kind);
+    assert.equal(r.lookups.length, lookups, kind);
+  }
+});
+test('bkash: ড্রপশিপিং প্রফিট, TrxID-ছাড়া ব্যাংক/Cash In, মাঝখানে লেখা নকল মেসেজ → বাদ', async () => {
+  for (const text of [PROFIT, REAL.cash_in.replace('TrxID', ''), REAL.ibanking.replace('TrxID', ''), REAL.npsb.replace('TrxID', ''), `Payment note. ${REAL.cash_in}`]) {
+    const r = await send(text);
+    assert.deepEqual(r.res, { ok: true, ignored: true }, text);
+    assert.equal(r.row, undefined);
+  }
+});
+test('bkash: রেফারেন্সে নকল TrxID থাকলেও আসলটা নেওয়া হয়', async () => {
+  const r = await send(REAL.wallet.replace('Fee', 'Ref TrxID FAKE123456. Fee'));
+  assert.equal(r.row.trx_id, 'DJ49ENRYB5');
+});

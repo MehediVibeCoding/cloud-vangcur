@@ -4,6 +4,7 @@
 //
 
 import { buildHtml, buildText, buildSubject } from '../../../lib/orderEmailTemplate.ts';
+import { parseBkashSms } from '../../../lib/paymentSms.ts';
 
 const NO_STORE = 'no-store';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -520,19 +521,11 @@ async function bkashWebhook(request, env) {
 
   const rawText = String(body.text ?? '').trim().slice(0, 1000);
   const fromSender = String(body.from ?? '').trim();
-  if (!fromSender.toLowerCase().includes('bkash') || !/received\s+Tk/i.test(rawText)) return json({ ok: true, ignored: true });
-
-  const amountMatch = rawText.match(/received\s+Tk\s*([\d,]+(?:\.\d+)?)/i);
-  const senderMatch = rawText.match(/from\s*(01\d{9})/i);
-  const trxMatch = rawText.match(/TrxID\s*:?\s*([A-Z0-9]{8,14})/i);
-  if (!amountMatch || !senderMatch) return json({ ok: true, ignored: true });
-
-  const maxAmount = Number(env.BKASH_MAX_AMOUNT) || 6000;
-  const amount = parseFloat(amountMatch[1].replace(/,/g, ''));
-  const senderNumber = senderMatch[1];
-  const senderLast4 = senderNumber.slice(-4);
-  const trxId = trxMatch ? trxMatch[1].toUpperCase() : null;
-  if (!Number.isFinite(amount) || amount <= 0 || amount > maxAmount) return json({ ok: true, ignored: true });
+  const sms = fromSender.toLowerCase().includes('bkash') ? parseBkashSms(rawText) : null;
+  if (!sms || sms.amount > (Number(env.BKASH_MAX_AMOUNT) || 6000)) {
+    return json({ ok: true, ignored: true });
+  }
+  const { amount, senderNumber, senderLast4, trxId } = sms;
 
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!env.SUPABASE_URL || !key) {
@@ -575,7 +568,8 @@ async function bkashWebhook(request, env) {
     };
     const candidates = [];
     if (trxId) candidates.push(...(await pending({ payment_txn: `ilike.${trxId}`, created_at: `gte.${sinceTrx}` })));
-    candidates.push(...(await pending({ payment_last4: `eq.${senderLast4}`, created_at: `gte.${sinceLast4}` })));
+    // ব্যাংকের টাকায় নাম্বার নেই — তখন শুধু TrxID দিয়ে খোঁজা হয়
+    if (senderLast4) candidates.push(...(await pending({ payment_last4: `eq.${senderLast4}`, created_at: `gte.${sinceLast4}` })));
 
     const seen = new Set();
     const ordered = candidates
@@ -597,7 +591,7 @@ async function bkashWebhook(request, env) {
           receivedAmount: Number(res.amount) || amount,
           advanceRequired: Number(order.advance_paid) || 0,
           overpaid: Number(res.overpaid) || 0,
-          sender: String(res.sender ?? senderNumber),
+          sender: String(res.sender || senderNumber || sms.bankName || 'ব্যাংক'),
           trxId: res.trx_id ?? trxId,
           total: Number(order.total) || 0,
         });
