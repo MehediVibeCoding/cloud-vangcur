@@ -18,6 +18,8 @@ interface UnsentOrderRow {
   shipping_cost: number | string | null;
   payment_txn: string | null;
   payment_last4: string | null;
+  payment_method?: string | null;
+  payment_bank?: string | null;
   payment_verified: boolean | null;
 }
 
@@ -61,6 +63,8 @@ export async function retryUnsentOrderNotifications(supabase: SupabaseClient): P
           shippingCost: Number(row.shipping_cost) || 0,
           paymentTxn: row.payment_txn || undefined,
           paymentLast4: row.payment_last4 || undefined,
+          paymentMethod: row.payment_method || undefined,
+          paymentBank: row.payment_bank || undefined,
           delayedNote: `বিলম্বে পাঠানো হলো · বর্তমান স্ট্যাটাস: ${row.status || 'pending'}${row.payment_verified ? ' (পেমেন্ট ভেরিফাইড)' : ''}`,
         });
         if (!ok) return false;

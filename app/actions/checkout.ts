@@ -25,6 +25,7 @@ import { topRiskReasons } from '@/lib/riskEngine';
 import { sendTelegramOrderNotification, sendTelegramPaymentAutoConfirm } from '@/lib/telegram';
 import { getClientIp } from '@/lib/limiter';
 import { sendLifeboatOrder, type LifeboatOrder } from '@/lib/lifeboat';
+import { parsePaymentMethod, normalizeBank, validateTxnForMethod } from '@/lib/paymentMethods';
 import { withTimeout } from '@/lib/withTimeout';
 import type { ActionResponse, CreateOrderResponse, CreateOrderResult, OrderPayload } from '@/types';
 
@@ -190,6 +191,8 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
   const shipping = String(payload.shipping || '').trim();
   const txn = String(payload.paymentTxn || '').trim().toUpperCase();
   const last4 = String(payload.paymentLast4 || '').trim();
+  const payMethod = parsePaymentMethod(payload.paymentMethod);
+  const payBank = payMethod === 'bank' ? normalizeBank(payload.paymentBank) : '';
   // (audit P2-B4) fingerprint ক্লায়েন্ট থেকে আসে, তাই এটা শুধু "সহায়ক সংকেত" — একমাত্র সুরক্ষা নয়
   // (আসল বাধা: ফোন + IP লিমিট)। তবু FingerprintJS v4 visitorId সবসময় ৩২ অক্ষরের hex;
   // এর বাইরের যেকোনো মান (আবর্জনা/অতিদীর্ঘ/ইনজেকশন) সার্ভার অগ্রাহ্য করে খালি ধরে —
@@ -249,8 +252,10 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
     items: clientItems,
     pricesVerified: false,
     couponCode: couponCode.slice(0, 40) || undefined,
-    txn: validateTxnId(txn) ? txn : undefined,
+    txn: validateTxnForMethod(payMethod, txn) ? txn : undefined,
     last4: /^\d{4}$/.test(last4) ? last4 : undefined,
+    paymentMethod: payMethod,
+    paymentBank: payBank || undefined,
     idempotencyKey: idempotencyKey || undefined,
     ip: clientIp,
   };
@@ -261,7 +266,7 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
   }
   // পেমেন্ট-তথ্যের যাচাই (নিচে ভাউচার-সাপেক্ষে) পাস করার মতো না হলে লাইফবোট চালু হয় না
   const paymentLooksValid =
-    (!!txn || !!last4) && (!txn || validateTxnId(txn)) && (!last4 || /^\d{4}$/.test(last4));
+    (!!txn || !!last4) && (!txn || validateTxnForMethod(payMethod, txn)) && (!last4 || /^\d{4}$/.test(last4));
   if (paymentLooksValid) ctx.order = rescueOrder;
 
   let service: SupabaseClient;
@@ -425,8 +430,11 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
     return rescue(ctx, 'ভাউচার যাচাই', t(GENERIC_RETRY_MSG));
   }
   if (!legendaryVoucherReserved) {
+    if (payMethod === 'bank' && !payBank) return fail(t('কোন ব্যাংক থেকে পাঠিয়েছেন সেটা বেছে নিন'));
     if (!hasTxn && !hasLast4) return fail(t('Transaction ID অথবা শেষ ৪ ডিজিট দিন'));
-    if (hasTxn && !validateTxnId(txn)) return fail(t('সঠিক বিকাশ ট্রানজেকশন আইডি দিন'));
+    if (hasTxn && !validateTxnForMethod(payMethod, txn)) {
+      return fail(t(payMethod === 'bank' ? 'সঠিক ট্রানজেকশন বা রেফারেন্স আইডি দিন' : payMethod === 'nagad' ? 'সঠিক নগদ ট্রানজেকশন আইডি দিন' : 'সঠিক বিকাশ ট্রানজেকশন আইডি দিন'));
+    }
     if (hasLast4 && !/^\d{4}$/.test(last4)) return fail(t('সঠিক শেষ ৪ ডিজিট দিন'));
   }
 
@@ -678,7 +686,7 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
     // fallback
   }
 
-  let safeTxn = validateTxnId(txn) ? txn : null;
+  let safeTxn = validateTxnForMethod(payMethod, txn) ? txn : null;
   const safeLast4 = /^\d{4}$/.test(last4) ? last4 : '';
   if (safeTxn && isPrivilegedUser) {
     const { data: existingTxn } = await service
@@ -710,6 +718,8 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
     advance_paid: advancePaidAmount,
     payment_txn: safeTxn,
     payment_last4: safeLast4,
+    payment_method: payMethod,
+    payment_bank: payBank || null,
     fingerprint_id: fingerprintId || null,
     client_ip: clientIp || null,
     idempotency_key: idemKeyForInsert,
@@ -822,7 +832,7 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
 
   // ⚡ বিকাশ এসএমএস আগেই জমা থাকলে (কাস্টমার আগে টাকা পাঠিয়েছে) এখনই অটো-কনফার্ম।
   // না মিললে বা এরর হলে অর্ডার pending-ই থাকে — পরে webhook বা অ্যাডমিন কনফার্ম করবে।
-  let autoConfirm: { method: 'auto_trxid' | 'auto_last4'; amount: number; overpaid: number; sender: string; trxId: string | null } | null = null;
+  let autoConfirm: { method: 'auto_trxid' | 'auto_last4' | 'auto_bank'; amount: number; overpaid: number; sender: string; trxId: string | null } | null = null;
   if (advancePaidAmount > 0 && (safeTxn || last4)) {
     try {
       const { data: matchRes } = await service.rpc('match_bkash_payment', { p_order_id: insResult.data.id });
@@ -884,6 +894,8 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
         shippingCost: sc,
         paymentTxn: safeTxn || undefined,
         paymentLast4: safeLast4 || undefined,
+        paymentMethod: payMethod,
+        paymentBank: payBank || undefined,
         risk: risk ? { level: risk.level, score: risk.score, reasons: topRiskReasons(risk) } : null,
       });
       // না গেলে telegram_sent_at ফাঁকা থাকে — /api/sla-alert ক্রন আবার পাঠায়
