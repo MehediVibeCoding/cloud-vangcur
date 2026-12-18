@@ -83,37 +83,42 @@ interface CheckoutErrors {
   eBank?: string;
 }
 
-// 💳 পেমেন্ট ট্যাবের রং — বিকাশ গোলাপি, নগদ কমলা, ব্যাংক নীল (ক্লাস পুরো লেখা, যাতে Tailwind ধরে)
+// 💳 পেমেন্ট ট্যাবের রং — বিকাশ গোলাপি, নগদ কমলা, ব্যাংক নীল (ভেতরের রং হালকা + সাদা gradient; টেক্সট/আইকন ব্র্যান্ডের মূল রঙে)
 const PM_THEME: Record<PaymentMethod, { label: string; card: string; box: string; accent: string; pill: string; note: string; dashed: string }> = {
   bkash: {
     label: 'বিকাশ',
-    card: 'border-[#E2136E]/40',
-    box: 'border-[#E2136E]/30 from-[#FFF1F7] to-[#FDE4EE]',
+    card: 'border-[#E2136E]/25',
+    box: 'border-[#E2136E]/20 from-[#FFF7FA] via-white to-[#FFEBF2]/75',
     accent: 'text-[#E2136E]',
-    pill: 'border-[#E2136E]/50 bg-[#FFF1F7] text-[#E2136E]',
-    note: 'border-[#E2136E] bg-[#FFF1F7]',
-    dashed: 'border-[#E2136E]/50 bg-[#FFF1F7]/60 text-[#E2136E]',
+    pill: 'border-[#E2136E]/35 bg-[#FFF6FA] text-[#E2136E]',
+    note: 'border-[#E2136E]/80 bg-gradient-to-r from-[#FFF6FA] to-white',
+    dashed: 'border-[#E2136E]/40 bg-white/80 text-[#E2136E]',
   },
   nagad: {
     label: 'নগদ',
-    card: 'border-[#EA6A12]/40',
-    box: 'border-[#EA6A12]/30 from-[#FFF4EB] to-[#FDE7D3]',
+    card: 'border-[#EA6A12]/25',
+    box: 'border-[#EA6A12]/20 from-[#FFF9F4] via-white to-[#FFEDE0]/75',
     accent: 'text-[#EA6A12]',
-    pill: 'border-[#EA6A12]/50 bg-[#FFF4EB] text-[#EA6A12]',
-    note: 'border-[#EA6A12] bg-[#FFF4EB]',
-    dashed: 'border-[#EA6A12]/50 bg-[#FFF4EB]/60 text-[#EA6A12]',
+    pill: 'border-[#EA6A12]/35 bg-[#FFF8F2] text-[#EA6A12]',
+    note: 'border-[#EA6A12]/80 bg-gradient-to-r from-[#FFF8F2] to-white',
+    dashed: 'border-[#EA6A12]/40 bg-white/80 text-[#EA6A12]',
   },
   bank: {
     label: 'ব্যাংক',
-    card: 'border-brand-light/40',
-    box: 'border-brand-light/30 from-[#EFF6FF] to-[#DCEBFD]/80',
+    card: 'border-brand-light/25',
+    box: 'border-brand-light/20 from-[#F5FAFF] via-white to-[#E6F1FE]/75',
     accent: 'text-brand-light',
-    pill: 'border-brand-light/50 bg-[#EFF6FF] text-brand-light',
-    note: 'border-brand-light bg-brand-bg/30',
-    dashed: 'border-brand-light/50 bg-brand-bg/20 text-brand-light',
+    pill: 'border-brand-light/35 bg-[#F4F9FF] text-brand-light',
+    note: 'border-brand-light/80 bg-gradient-to-r from-[#F4F9FF] to-white',
+    dashed: 'border-brand-light/40 bg-white/80 text-brand-light',
   },
 };
 const QR_IMAGE_URL = 'https://img.vangcur.com/hero-cards/BanglaQr.jpg.jpeg';
+// ব্যাংক ট্যাবের নীল QR (public/ থেকে — বাইরের CDN লাগে না; পিক্সেল অপরিবর্তিত, স্ক্যান করে যাচাই করা)
+const BANK_QR_IMAGE_URL = '/qr-bank-blue.png';
+// 🖼️ লোগো কোডের ভেতরেই (data URI) — আলাদা রিকোয়েস্ট নেই, ধাপ ২ খুললে ঝলক দেয় না
+const BKASH_LOGO_SRC = 'data:image/webp;base64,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';
+const NAGAD_LOGO_SRC = 'data:image/webp;base64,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';
 
 const checkoutStepVariants = {
   enter: (dir: number) => ({ opacity: 0, x: dir >= 0 ? 24 : -24 }),
@@ -1236,35 +1241,45 @@ export default function CheckoutPage() {
       updateStep(3);
       return;
     }
-    const txnUpper = txn.trim().toUpperCase();
-    const l4 = last4.trim();
+    const txnUpper = bnDigitsToEn(txn).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const l4 = bnDigitsToEn(last4).trim().replace(/\D/g, '');
+    const nextErrors: CheckoutErrors = {};
+
     if (payMethod === 'bank' && !bank) {
-      setErrors((e) => ({ ...e, eBank: t('কোন ব্যাংক থেকে পাঠিয়েছেন সেটা বেছে নিন') }));
-      scrollToFirstError({ eBank: 'x' }, ['eBank']);
-      return;
+      nextErrors.eBank = t('অনুগ্রহ করে ব্যাংক সিলেক্ট করুন');
     }
+
     if (!txnUpper && !l4) {
-      const idMsg = payMethod === 'bkash' ? t('ট্রানজেকশন আইডি অবশ্যই ১০ ক্যারেক্টার হতে হবে') : t('ট্রানজেকশন আইডি দিন');
-      setErrors((e) => ({ ...e, eTxn: idMsg, eL4: t('Transaction ID অথবা শেষ ৪ ডিজিট দিন') }));
-      scrollToFirstError(payMethod === 'bank' ? { eL4: 'x' } : { eTxn: 'x' }, [payMethod === 'bank' ? 'eL4' : 'eTxn']);
-      return;
-    }
-    if (txnUpper) {
-      if (!validateTxnForMethod(payMethod, txnUpper)) {
-        const badMsg = payMethod === 'bkash'
-          ? t('দয়া করে সঠিক ১০ সংখ্যার বিকাশ ট্রানজেকশন আইডি দিন')
-          : payMethod === 'nagad' ? t('দয়া করে সঠিক নগদ ট্রানজেকশন আইডি দিন') : t('দয়া করে সঠিক ট্রানজেকশন বা রেফারেন্স আইডি দিন');
-        setErrors((e) => ({ ...e, eTxn: badMsg }));
-        scrollToFirstError({ eTxn: 'x' }, ['eTxn']);
-        return;
+      nextErrors.eTxn =
+        payMethod === 'bkash'
+          ? t('ট্রানজেকশন আইডি অবশ্যই ১০ ক্যারেক্টার হতে হবে')
+          : payMethod === 'bank'
+            ? t('ব্যাংক, বিকাশ বা নগদের ট্রানজেকশন আইডি দিন')
+            : t('ট্রানজেকশন আইডি দিন');
+      nextErrors.eL4 = t('Transaction ID অথবা শেষ ৪ ডিজিট দিন');
+    } else {
+      if (txnUpper && !validateTxnForMethod(payMethod, txnUpper)) {
+        nextErrors.eTxn =
+          payMethod === 'bkash'
+            ? t('দয়া করে সঠিক ১০ অক্ষরের বিকাশ ট্রানজেকশন আইডি দিন')
+            : payMethod === 'nagad'
+              ? t('দয়া করে সঠিক নগদ ট্রানজেকশন আইডি দিন')
+              : t('দয়া করে সঠিক ব্যাংক, বিকাশ বা নগদ ট্রানজেকশন আইডি দিন');
       }
-      setTxn(txnUpper);
+      if (l4 && !/^\d{4}$/.test(l4)) {
+        nextErrors.eL4 = t('শেষ ৪ ডিজিট অবশ্যই ৪টি সংখ্যা হতে হবে');
+      }
     }
-    if (!txnUpper && l4 && l4.length !== 4) {
-      setErrors((e) => ({ ...e, eL4: t('Transaction ID অথবা শেষ ৪ ডিজিট দিন') }));
-      scrollToFirstError({ eL4: 'x' }, ['eL4']);
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors((e) => ({ ...e, eBank: nextErrors.eBank, eTxn: nextErrors.eTxn, eL4: nextErrors.eL4 }));
+      const order = payMethod === 'bank' ? ['eBank', 'eL4', 'eTxn'] : ['eTxn', 'eL4'];
+      scrollToFirstError(nextErrors as Record<string, string | undefined>, order);
       return;
     }
+
+    if (txnUpper) setTxn(txnUpper);
+    if (l4) setLast4(l4);
     setErrors((e) => ({ ...e, eTxn: undefined, eL4: undefined, eBank: undefined }));
     updateStep(3);
   };
@@ -1312,12 +1327,12 @@ export default function CheckoutPage() {
 
   const saveQrImage = async () => {
     try {
-      const res = await fetch(QR_IMAGE_URL, { mode: 'cors' });
+      const res = await fetch(BANK_QR_IMAGE_URL);
       if (!res.ok) throw new Error('qr fetch failed');
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'vangcur-qr.jpg';
+      a.download = 'vangcur-bank-qr.png';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1325,7 +1340,7 @@ export default function CheckoutPage() {
       showToast(t('QR সেভ হয়েছে'));
     } catch {
       // ইন-অ্যাপ ব্রাউজার/CORS-এ সরাসরি সেভ না হলে ছবিটা নতুন ট্যাবে খোলে — চেপে ধরে সেভ করা যায়
-      window.open(QR_IMAGE_URL, '_blank', 'noopener');
+      window.open(BANK_QR_IMAGE_URL, '_blank', 'noopener');
       showToast(t('ছবিটি চেপে ধরে সেভ করুন'));
     }
   };
@@ -2063,7 +2078,7 @@ export default function CheckoutPage() {
               animate="center"
               exit="exit"
               transition={{ duration: 0.32, ease: [0.4, 0, 0.2, 1] }}
-              className="px-6 py-4"
+              className="px-5 py-4 min-[400px]:px-6"
             >
               {svc === 'checking' ? (
                 <div className="flex items-center justify-center gap-2 py-14 font-body text-[13px] font-bold text-muted">
@@ -2127,26 +2142,35 @@ export default function CheckoutPage() {
                 const walletNum = payMethod === 'nagad' ? NAGAD_NUMBER : bkashNum;
                 const adv = advanceInfo.totalAdvance.toLocaleString('en-US');
                 const txnMax = payMethod === 'bkash' ? 10 : payMethod === 'nagad' ? 14 : 30;
-                const bkashPlaceholder = payMethod === 'bkash' ? 'bKash Transaction ID' : payMethod === 'nagad' ? 'Nagad Transaction ID' : t('ট্রানজেকশন বা রেফারেন্স আইডি');
+                const txnPlaceholder =
+                  payMethod === 'bkash'
+                    ? 'bKash Transaction ID'
+                    : payMethod === 'nagad'
+                      ? 'Nagad Transaction ID'
+                      : t('ব্যাংক, বিকাশ বা নগদের ট্রানজেকশন আইডি');
                 const txnField = (
                   <div className="mb-3.5" id="vc-f-eTxn">
                     <label htmlFor="vc-in-txn" className={fieldLabelClass}>
-                      {t('ট্রানজেকশন আইডি')}{' '}
-                      {payMethod === 'bkash' && <span className={optionalTagClass}>(10 ক্যারেক্টার, যেমন: 8N5O2A3BDE)</span>}
+                      {payMethod === 'bank' ? t('ব্যাংক, বিকাশ বা নগদের ট্রানজেকশন আইডি') : t('ট্রানজেকশন আইডি')}{' '}
+                      {payMethod === 'bkash' && <span className={optionalTagClass}>{t('(10 ক্যারেক্টার, যেমন: 8N5O2A3BDE)')}</span>}
                     </label>
                     <div className="relative">
                       <span className={fieldIconClass}><IconDoc /></span>
                       <input
                         id="vc-in-txn"
-                        className={fieldInputClass(!!errors.eTxn)}
+                        className={`${fieldInputClass(!!errors.eTxn)} placeholder:text-[13px] min-[400px]:placeholder:text-[14px]`}
                         value={txn}
                         maxLength={txnMax}
+                        inputMode="text"
                         autoComplete="off"
                         autoCapitalize="characters"
                         autoCorrect="off"
                         spellCheck={false}
-                        onChange={(e) => { setTxn(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, txnMax)); if (errors.eTxn) setErrors((err) => ({ ...err, eTxn: undefined })); }}
-                        placeholder={bkashPlaceholder}
+                        onChange={(e) => {
+                          setTxn(bnDigitsToEn(e.target.value).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, txnMax));
+                          if (errors.eTxn || errors.eL4) setErrors((err) => ({ ...err, eTxn: undefined, eL4: undefined }));
+                        }}
+                        placeholder={txnPlaceholder}
                       />
                     </div>
                     {errors.eTxn && <div className={fieldErrClass}><IconWarning />{errors.eTxn}</div>}
@@ -2155,7 +2179,11 @@ export default function CheckoutPage() {
                 const last4Field = (
                   <div className="mb-4" id="vc-f-eL4">
                     <label htmlFor="vc-in-l4" className={fieldLabelClass}>
-                      {payMethod === 'bank' ? t('ব্যাংক অ্যাকাউন্টের শেষ ৪ ডিজিট') : t(`Send Money করা ${walletName} নম্বরের শেষ ৪ ডিজিট`)}
+                      {payMethod === 'bank'
+                        ? t('ব্যাংক অ্যাকাউন্টের শেষ ৪ ডিজিট')
+                        : payMethod === 'nagad'
+                          ? t('Send Money করা Nagad নম্বরের শেষ ৪ ডিজিট')
+                          : t('Send Money করা bKash নম্বরের শেষ ৪ ডিজিট')}
                     </label>
                     <div className="relative">
                       <span className={fieldIconClass}><IconPhone /></span>
@@ -2166,7 +2194,11 @@ export default function CheckoutPage() {
                         maxLength={4}
                         inputMode="numeric"
                         pattern="[0-9]*"
-                        onChange={(e) => { setLast4(bnDigitsToEn(e.target.value).replace(/\D/g, '')); if (errors.eL4) setErrors((err) => ({ ...err, eL4: undefined })); }}
+                        autoComplete="off"
+                        onChange={(e) => {
+                          setLast4(bnDigitsToEn(e.target.value).replace(/\D/g, '').slice(0, 4));
+                          if (errors.eL4 || errors.eTxn) setErrors((err) => ({ ...err, eL4: undefined, eTxn: undefined }));
+                        }}
                         placeholder={payMethod === 'bank' ? t('যেমন: 4001') : t('যেমন: 5504')}
                       />
                     </div>
@@ -2178,7 +2210,7 @@ export default function CheckoutPage() {
                 );
                 return (
                   <>
-              <div className={`mb-4 rounded-[20px] border bg-white p-5 shadow-xs ${th.card}`}>
+              <div className={`mb-4 rounded-[20px] border bg-white p-4 shadow-xs min-[400px]:p-5 ${th.card}`}>
                 <div className="mb-2 flex items-start justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 font-body text-[15px] font-bold text-ink">
                     <span className={th.accent}><IconCard /></span>
@@ -2230,7 +2262,7 @@ export default function CheckoutPage() {
                     )
                   ) : (
                     lang === 'en' ? (
-                      <>To confirm your order, please {isWallet ? 'Send Money' : 'send'} <strong className="text-ink">{adv} BDT</strong> {isWallet ? `to the ${walletName} number below.` : 'by scanning the QR below from your bank app.'}</>
+                      <>To confirm your order, please {isWallet ? 'Send Money' : 'send'} <strong className="text-ink">৳{adv}</strong> {isWallet ? `to the ${walletName} number below.` : 'by scanning the QR below from your bank app.'}</>
                     ) : (
                       <>অর্ডার নিশ্চিত করতে {isWallet ? `নিচের ${walletName} নম্বরে ${adv} টাকা Send Money করুন।` : `নিচের QR স্ক্যান করে ব্যাংক থেকে ${adv} টাকা পাঠান।`}</>
                     )
@@ -2265,12 +2297,16 @@ export default function CheckoutPage() {
                 <div className={`mb-2.5 flex flex-col gap-3 rounded-[16px] border bg-gradient-to-br p-3.5 min-[400px]:p-4 ${th.box}`}>
                   <div className="flex items-center justify-between gap-2 min-[400px]:gap-3">
                     <div className="flex items-center gap-2.5 min-[400px]:gap-3 min-w-0">
-                      <div className="flex h-11 w-11 min-[400px]:h-[52px] min-[400px]:w-[52px] shrink-0 items-center justify-center rounded-full border border-white/80 bg-white/80 p-1 shadow-xs">
-                        {payMethod === 'bkash' ? (
-                          <img src="https://img.vangcur.com/hero-cards/bkash-logo.webp" alt="bKash" width={36} height={36} className="h-7 w-7 min-[400px]:h-9 min-[400px]:w-9 shrink-0 object-contain" />
-                        ) : (
-                          <span className={`font-body text-[20px] font-extrabold ${th.accent}`}>ন</span>
-                        )}
+                      <div className="flex h-11 w-11 min-[400px]:h-[52px] min-[400px]:w-[52px] shrink-0 items-center justify-center rounded-full border border-white/80 bg-white p-1.5 shadow-xs">
+                        <img
+                          src={payMethod === 'bkash' ? BKASH_LOGO_SRC : NAGAD_LOGO_SRC}
+                          alt={payMethod === 'bkash' ? 'bKash' : 'Nagad'}
+                          width={36}
+                          height={36}
+                          loading="eager"
+                          decoding="sync"
+                          className="h-7 w-7 min-[400px]:h-9 min-[400px]:w-9 shrink-0 object-contain"
+                        />
                       </div>
                       <div className="min-w-0">
                         <div className="mb-0.5 font-body text-[9.5px] min-[400px]:text-[10px] font-bold uppercase tracking-wide text-muted truncate">{walletName} Send Money</div>
@@ -2278,6 +2314,7 @@ export default function CheckoutPage() {
                       </div>
                     </div>
                     <button
+                      type="button"
                       className={`flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border bg-white/80 px-2.5 py-2 min-[400px]:px-4 min-[400px]:py-2 font-body text-xs font-bold transition-all ${th.pill}`}
                       onClick={copyBkash}
                       style={copyLabel !== 'Copy' ? { background: '#10B981', color: '#fff', borderColor: '#10B981' } : undefined}
@@ -2319,25 +2356,49 @@ export default function CheckoutPage() {
                   )}
                 </div>
                 ) : (
-                <div className={`mb-2.5 rounded-[16px] border bg-gradient-to-br p-3.5 ${th.box}`}>
-                  <div className="flex items-start gap-3">
-                    <img src={QR_IMAGE_URL} alt="QR" width={112} height={112} loading="lazy" decoding="async" className="h-[112px] w-[112px] shrink-0 rounded-xl border border-white/80 bg-white object-cover" />
-                    <div className="min-w-0 flex-1">
-                      <div className="font-body text-[11.5px] leading-[1.75] text-ink/85">
-                        {lang === 'en' ? (
-                          <>1. Open your bank app and tap QR scan<br />2. Send exactly ৳{adv}<br />3. Write your mobile number in the reference</>
-                        ) : (
-                          <>১. ব্যাংকের অ্যাপে QR স্ক্যান চাপুন<br />২. ঠিক ৳{adv} পাঠান<br />৩. রেফারেন্সে আপনার মোবাইল নম্বর লিখুন</>
-                        )}
-                      </div>
+                <div className={`mb-2.5 rounded-[16px] border bg-gradient-to-br p-3.5 min-[400px]:p-4 ${th.box}`}>
+                  <div className="flex flex-col items-center gap-3.5 min-[460px]:flex-row min-[460px]:items-start">
+                    <div className="flex shrink-0 flex-col items-center gap-2">
+                      <img
+                        src={BANK_QR_IMAGE_URL}
+                        alt={t('ব্যাংক QR কোড')}
+                        width={140}
+                        height={140}
+                        loading="eager"
+                        decoding="sync"
+                        className="h-[140px] w-[140px] min-[460px]:h-[124px] min-[460px]:w-[124px] shrink-0 rounded-xl border border-brand-light/20 bg-white p-1.5 object-contain shadow-xs"
+                      />
                       <button
                         type="button"
                         onClick={saveQrImage}
-                        className={`mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 font-body text-[11px] font-bold ${th.pill}`}
+                        className={`inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 font-body text-[11.5px] font-bold transition-opacity hover:opacity-85 ${th.pill}`}
                       >
-                        <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
-                        {t('QR সেভ করুন')}
+                        <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
+                        <span>{t('QR সেভ করুন')}</span>
                       </button>
+                    </div>
+                    <div className="w-full min-w-0 flex-1 rounded-[14px] border border-white/95 bg-white/90 p-3">
+                      <ol className="space-y-1 font-body text-[12px] leading-[1.75] text-ink/85">
+                        {lang === 'en' ? (
+                          <>
+                            <li>1. Open your bank app</li>
+                            <li>2. Go to the QR code option</li>
+                            <li>3. Scan this QR, or download and upload it in the app</li>
+                            <li>4. Enter the amount <strong className="font-bold text-ink">৳{adv}</strong></li>
+                            <li>5. Write your mobile number in the reference</li>
+                            <li>6. Complete the payment</li>
+                          </>
+                        ) : (
+                          <>
+                            <li>১. আপনার ব্যাংকের অ্যাপে ঢুকুন</li>
+                            <li>২. QR কোড অপশনে যান</li>
+                            <li>৩. এই QR স্ক্যান করুন, অথবা ছবিটা ডাউনলোড করে অ্যাপে আপলোড করুন</li>
+                            <li>৪. টাকার অঙ্ক <strong className="font-bold text-ink">৳{adv}</strong> দিন</li>
+                            <li>৫. রেফারেন্সে আপনার মোবাইল নম্বর লিখুন</li>
+                            <li>৬. পেমেন্ট সম্পূর্ণ করুন</li>
+                          </>
+                        )}
+                      </ol>
                     </div>
                   </div>
                 </div>
@@ -2351,7 +2412,7 @@ export default function CheckoutPage() {
 
               {payMethod === 'bank' && (
                 <div className="mb-3.5" id="vc-f-eBank">
-                  <label htmlFor="vc-in-bank" className={fieldLabelClass}>{t('কোন ব্যাংক থেকে পাঠালেন')}</label>
+                  <label htmlFor="vc-in-bank" className={fieldLabelClass}>{t('ব্যাংক সিলেক্ট করুন')}</label>
                   <select
                     id="vc-in-bank"
                     value={bank}
@@ -2360,7 +2421,7 @@ export default function CheckoutPage() {
                   >
                     <option value="">{t('ব্যাংক বেছে নিন')}</option>
                     {BANKS.map((b) => (
-                      <option key={b.name} value={b.name}>{b.bn}</option>
+                      <option key={b.name} value={b.name}>{lang === 'en' ? b.name : b.bn}</option>
                     ))}
                   </select>
                   {errors.eBank && <div className={fieldErrClass}><IconWarning />{errors.eBank}</div>}
