@@ -55,9 +55,9 @@ function toAmount(v: string): number {
 }
 
 // ── নগদ ──
-// ⚠️ ফরম্যাট এখনো আসল SMS দিয়ে যাচাই হয়নি (GitHub-এর SMS-পড়া প্রজেক্টের নমুনা থেকে):
-//   Money Received. Amount: Tk 500.00 Sender: 01XXXXXXXXX Ref: N/A TxnID: 73KD9QWE Balance: Tk ...
-// আসল SMS অন্যরকম হলে এটা শুধু "চিনবে না" (inbox-এ কিছু ঢুকবে না) — ভুল কনফার্ম হবে না; তখন নগদের অর্ডার হাতে কনফার্ম হবে।
+// ✅ আসল নগদ SMS দিয়ে যাচাই করা (২০২৬-১২-১৭):
+//   Money Received. Amount: Tk 922.00 Sender: 01875243033 Ref: N/A TxnID: 76HXKKNA Balance: Tk 972.00 17/12/2026 16:59
+// অন্যরকম এলে এটা শুধু "চিনবে না" (inbox-এ কিছু ঢুকবে না) — ভুল কনফার্ম হবে না; তখন নগদের অর্ডার হাতে কনফার্ম হবে।
 const NAGAD = new RegExp(`^Money Received\\.?\\s*Amount:\\s*Tk\\s*${AMT}\\s*Sender:\\s*(01\\d{9})`, 'i');
 
 export function parseNagadSms(raw: string): BkashSms | null {

@@ -234,7 +234,7 @@ test('bank: বাছাই-করা অর্ডার পেলে match RPC 
   assert.ok(msg.text.includes('Bank Confirm') && msg.text.includes('City Bank') && msg.text.includes('VC-9'));
 });
 test('nagad: নগদের প্রেরক-নাম হলে নগদ SMS পড়ে provider=nagad; নগদ অর্ডার ছাড়া অন্য মাধ্যমের অর্ডারে যায় না', async () => {
-  const NAGAD = 'Money Received.\nAmount: Tk 200.00\nSender: 01712345678\nRef: N/A\nTxnID: 73KD9QWE\nBalance: Tk 900.00';
+  const NAGAD = 'Money Received.\nAmount: Tk 922.00\nSender: 01875243033\nRef: N/A\nTxnID: 76HXKKNA\nBalance: Tk 972.00\n17/12/2026 16:59 '; // আসল নগদ SMS (২০২৬-১২-১৭)
   const log = [];
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(url);
@@ -244,7 +244,7 @@ test('nagad: নগদের প্রেরক-নাম হলে নগদ SM
   const res = await (await handle(bk({ from: 'NAGAD', text: NAGAD }), BK_ENV, ctxOf())).json();
   assert.deepEqual(res, { ok: true, recorded: true });
   const row = JSON.parse(log.find((l) => l.path === '/rest/v1/bkash_inbox').body);
-  assert.deepEqual({ p: row.provider, k: row.kind, t: row.trx_id, n: row.sender_number, a: row.amount }, { p: 'nagad', k: 'nagad', t: '73KD9QWE', n: '01712345678', a: 200 });
+  assert.deepEqual({ p: row.provider, k: row.kind, t: row.trx_id, n: row.sender_number, a: row.amount }, { p: 'nagad', k: 'nagad', t: '76HXKKNA', n: '01875243033', a: 922 });
   for (const l of log.filter((x) => x.path === '/rest/v1/orders')) assert.equal(l.q.get('payment_method'), 'eq.nagad');
   // বিকাশের নামে পাঠানো নগদ-ধাঁচের লেখা বিকাশ পার্সার চেনে না
   assert.deepEqual(await (await handle(bk({ from: 'bKash', text: NAGAD }), BK_ENV, ctxOf())).json(), { ok: true, ignored: true });
