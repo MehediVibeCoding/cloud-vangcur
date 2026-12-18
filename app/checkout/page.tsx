@@ -416,6 +416,9 @@ export default function CheckoutPage() {
   const [email, setEmail] = useState('');
   const [selectedShip, setSelectedShip] = useState('');
   const [errors, setErrors] = useState<CheckoutErrors>({});
+  // ব্যবহারকারী ঘরটা ঠিক করতে শুরু করলেই ওই ঘরের লাল ভুল সরে যায়
+  const clearErr = (key: keyof CheckoutErrors) =>
+    setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
 
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
   const [couponInput, setCouponInput] = useState('');
@@ -1906,7 +1909,10 @@ export default function CheckoutPage() {
                     autoComplete="name"
                     value={name}
                     maxLength={MAX_NAME_LEN}
-                    onChange={(e) => setName(sanitizePlainName(cleanTyping(e.target.value)))}
+                    onChange={(e) => {
+                      setName(sanitizePlainName(cleanTyping(e.target.value)));
+                      clearErr('eN');
+                    }}
                     placeholder={t('আপনার পূর্ণ নাম')}
                   />
                 </div>
@@ -1925,7 +1931,10 @@ export default function CheckoutPage() {
                     value={phone}
                     maxLength={PHONE_INPUT_MAX_CHARS}
                     inputMode="tel"
-                    onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
+                    onChange={(e) => {
+                      setPhone(sanitizePhoneInput(e.target.value));
+                      clearErr('eP');
+                    }}
                     placeholder="01XXXXXXXXX"
                   />
                 </div>
@@ -1961,7 +1970,10 @@ export default function CheckoutPage() {
                     rows={3}
                     value={addr}
                     maxLength={MAX_ADDR_LEN}
-                    onChange={(e) => setAddr(sanitizeAddressInput(cleanTyping(e.target.value)))}
+                    onChange={(e) => {
+                      setAddr(sanitizeAddressInput(cleanTyping(e.target.value)));
+                      clearErr('eA');
+                    }}
                     placeholder={t('গ্রাম/মহল্লা, রোড, বাসা নম্বর সহ বিস্তারিত লিখুন')}
                   />
                 </div>
@@ -1981,7 +1993,10 @@ export default function CheckoutPage() {
                     inputMode="email"
                     value={email}
                     maxLength={MAX_EMAIL_LEN}
-                    onChange={(e) => setEmail(sanitizeEmailInput(e.target.value))}
+                    onChange={(e) => {
+                      setEmail(sanitizeEmailInput(e.target.value));
+                      clearErr('eEmail');
+                    }}
                     placeholder="yourname@gmail.com"
                   />
                 </div>
