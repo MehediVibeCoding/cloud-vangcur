@@ -1253,9 +1253,7 @@ export default function CheckoutPage() {
       nextErrors.eTxn =
         payMethod === 'bkash'
           ? t('ট্রানজেকশন আইডি অবশ্যই ১০ ক্যারেক্টার হতে হবে')
-          : payMethod === 'bank'
-            ? t('ব্যাংক, বিকাশ বা নগদের ট্রানজেকশন আইডি দিন')
-            : t('ট্রানজেকশন আইডি দিন');
+          : t('ট্রানজেকশন আইডি দিন');
       nextErrors.eL4 = t('Transaction ID অথবা শেষ ৪ ডিজিট দিন');
     } else {
       if (txnUpper && !validateTxnForMethod(payMethod, txnUpper)) {
@@ -1264,7 +1262,7 @@ export default function CheckoutPage() {
             ? t('দয়া করে সঠিক ১০ অক্ষরের বিকাশ ট্রানজেকশন আইডি দিন')
             : payMethod === 'nagad'
               ? t('দয়া করে সঠিক নগদ ট্রানজেকশন আইডি দিন')
-              : t('দয়া করে সঠিক ব্যাংক, বিকাশ বা নগদ ট্রানজেকশন আইডি দিন');
+              : t('দয়া করে সঠিক ট্রানজেকশন বা রেফারেন্স আইডি দিন');
       }
       if (l4 && !/^\d{4}$/.test(l4)) {
         nextErrors.eL4 = t('শেষ ৪ ডিজিট অবশ্যই ৪টি সংখ্যা হতে হবে');
@@ -1945,10 +1943,10 @@ export default function CheckoutPage() {
                     options={DISTRICTS}
                     getLabel={(d) => getDistrictLabel(d, lang)}
                     placeholder={lang === 'en' ? 'Select District' : 'জেলা সিলেক্ট করুন'}
-                    hasError={!!errors.eD}
+                    hasError={!!errors.eD && !dist}
                   />
                 </div>
-                {errors.eD && <div className={fieldErrClass}><IconWarning />{errors.eD}</div>}
+                {errors.eD && !dist && <div className={fieldErrClass}><IconWarning />{errors.eD}</div>}
               </div>
 
               <div className="mb-3.5" id="vc-f-eA">
@@ -2036,7 +2034,7 @@ export default function CheckoutPage() {
                       </div>
                     ))}
                   </div>
-                  {errors.eShip && <div className={fieldErrClass}><IconWarning />{errors.eShip}</div>}
+                  {errors.eShip && !selectedShip && <div className={fieldErrClass}><IconWarning />{errors.eShip}</div>}
                 </div>
               )}
 
@@ -2147,11 +2145,11 @@ export default function CheckoutPage() {
                     ? 'bKash Transaction ID'
                     : payMethod === 'nagad'
                       ? 'Nagad Transaction ID'
-                      : t('ব্যাংক, বিকাশ বা নগদের ট্রানজেকশন আইডি');
+                      : t('ট্রানজেকশন বা রেফারেন্স আইডি');
                 const txnField = (
                   <div className="mb-3.5" id="vc-f-eTxn">
                     <label htmlFor="vc-in-txn" className={fieldLabelClass}>
-                      {payMethod === 'bank' ? t('ব্যাংক, বিকাশ বা নগদের ট্রানজেকশন আইডি') : t('ট্রানজেকশন আইডি')}{' '}
+                      {t('ট্রানজেকশন আইডি')}{' '}
                       {payMethod === 'bkash' && <span className={optionalTagClass}>{t('(10 ক্যারেক্টার, যেমন: 8N5O2A3BDE)')}</span>}
                     </label>
                     <div className="relative">
