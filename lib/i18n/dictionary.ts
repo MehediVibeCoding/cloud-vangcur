@@ -588,4 +588,13 @@ export const staticDictionary: Record<string, string> = {
   'প্রোফাইল ভেরিফায়েড কাস্টমার': 'Profile-verified customer',
   'কপি করা যায়নি — নম্বরটি চেপে ধরে কপি করুন': 'Could not copy — press and hold the number to copy it',
   'আপনার অর্ডারটি বাতিল করা হয়েছে। টাকা পাঠিয়ে থাকলে অনুগ্রহ করে WhatsApp-এ যোগাযোগ করুন, আমরা সাহায্য করব।': 'Your order has been cancelled. If you already sent a payment, please contact us on WhatsApp and we will help.',
+  // ── পেমেন্ট ধাপ (ধাপ ২) নতুন অনুবাদ ──
+  'ব্যাংক সিলেক্ট করুন': 'Select your bank',
+  'অনুগ্রহ করে ব্যাংক সিলেক্ট করুন': 'Please select your bank',
+  'ব্যাংক, বিকাশ বা নগদের ট্রানজেকশন আইডি': 'Bank, bKash, or Nagad Transaction ID',
+  'ব্যাংক, বিকাশ বা নগদের ট্রানজেকশন আইডি দিন': 'Enter your Bank, bKash, or Nagad Transaction ID',
+  'দয়া করে সঠিক ব্যাংক, বিকাশ বা নগদ ট্রানজেকশন আইডি দিন': 'Please enter a valid Bank, bKash, or Nagad Transaction ID',
+  '(10 ক্যারেক্টার, যেমন: 8N5O2A3BDE)': '(10 characters, e.g. 8N5O2A3BDE)',
+  'শেষ ৪ ডিজিট অবশ্যই ৪টি সংখ্যা হতে হবে': 'Last 4 digits must be exactly 4 digits',
+  'ব্যাংক QR কোড': 'Bank QR Code',
 };
