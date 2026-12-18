@@ -4,6 +4,7 @@
 //
 
 import { buildHtml, buildText, buildSubject } from '../../../lib/orderEmailTemplate.ts';
+import { parsePaymentSms } from '../../../lib/paymentSms.ts';
 
 const NO_STORE = 'no-store';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -474,6 +475,8 @@ async function sbRpc(env, name, args, key) {
 // ⚠️ SUPABASE_SERVICE_ROLE_KEY লাগে (সিক্রেট)। আচরণ app/api/bkash-webhook/route.ts-এর হুবহু; আসল ম্যাচিং-সুরক্ষা DB-র `match_bkash_payment`-এ।
 const TRXID_WINDOW_MS = 10 * 60 * 60 * 1000;
 const LAST4_WINDOW_MS = 6 * 60 * 60 * 1000;
+// ব্যাংকের টাকা: অঙ্ক + ব্যাংকের নাম + সময় — অর্ডার আর টাকার সময়ের ফারাক সর্বোচ্চ ৩০ মিনিট (DB-র match_bank_payment-এর সাথে মিল)
+const BANK_WINDOW_MS = 30 * 60 * 1000;
 const escHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 async function sendTelegramAutoConfirm(env, info) {
@@ -481,7 +484,7 @@ async function sendTelegramAutoConfirm(env, info) {
   const chatId = env.TELEGRAM_CHAT_ID;
   if (!token || !chatId) return;
   const e = escHtml;
-  const tag = info.method === 'auto_trxid' ? 'Tnx Confirm' : 'LD Confirm';
+  const tag = info.method === 'auto_trxid' ? 'Tnx Confirm' : info.method === 'auto_bank' ? 'Bank Confirm' : 'LD Confirm';
   const dueCod = Math.max(0, (info.total || 0) - info.advanceRequired);
   const fmt = (n) => `৳${Number(n || 0).toLocaleString('en-US')}`;
   const message = `<b>অটো কনফার্ম (${e(tag)})</b>\n` +
@@ -520,19 +523,11 @@ async function bkashWebhook(request, env) {
 
   const rawText = String(body.text ?? '').trim().slice(0, 1000);
   const fromSender = String(body.from ?? '').trim();
-  if (!fromSender.toLowerCase().includes('bkash') || !/received\s+Tk/i.test(rawText)) return json({ ok: true, ignored: true });
-
-  const amountMatch = rawText.match(/received\s+Tk\s*([\d,]+(?:\.\d+)?)/i);
-  const senderMatch = rawText.match(/from\s*(01\d{9})/i);
-  const trxMatch = rawText.match(/TrxID\s*:?\s*([A-Z0-9]{8,14})/i);
-  if (!amountMatch || !senderMatch) return json({ ok: true, ignored: true });
-
-  const maxAmount = Number(env.BKASH_MAX_AMOUNT) || 6000;
-  const amount = parseFloat(amountMatch[1].replace(/,/g, ''));
-  const senderNumber = senderMatch[1];
-  const senderLast4 = senderNumber.slice(-4);
-  const trxId = trxMatch ? trxMatch[1].toUpperCase() : null;
-  if (!Number.isFinite(amount) || amount <= 0 || amount > maxAmount) return json({ ok: true, ignored: true });
+  const sms = parsePaymentSms(fromSender, rawText);
+  if (!sms || sms.amount > (Number(env.BKASH_MAX_AMOUNT) || 6000)) {
+    return json({ ok: true, ignored: true });
+  }
+  const { amount, senderNumber, senderLast4, trxId } = sms;
 
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!env.SUPABASE_URL || !key) {
@@ -544,7 +539,7 @@ async function bkashWebhook(request, env) {
     const ins = await fetch(`${env.SUPABASE_URL}/rest/v1/bkash_inbox`, {
       method: 'POST',
       headers: { ...H, prefer: 'return=minimal' },
-      body: JSON.stringify({ trx_id: trxId, sender_number: senderNumber, sender_last4: senderLast4, amount, raw_sms: rawText, is_used: false }),
+      body: JSON.stringify({ trx_id: trxId, sender_number: senderNumber, sender_last4: senderLast4, amount, raw_sms: rawText, is_used: false, provider: sms.provider, kind: sms.kind, bank_name: sms.bankName, account_last4: sms.accountLast4 }),
       signal: AbortSignal.timeout(5000),
     });
     if (!ins.ok) {
@@ -574,8 +569,12 @@ async function bkashWebhook(request, env) {
       }
     };
     const candidates = [];
-    if (trxId) candidates.push(...(await pending({ payment_txn: `ilike.${trxId}`, created_at: `gte.${sinceTrx}` })));
-    candidates.push(...(await pending({ payment_last4: `eq.${senderLast4}`, created_at: `gte.${sinceLast4}` })));
+    const isBankSms = sms.kind === 'npsb' || sms.kind === 'ibanking';
+    if (trxId) candidates.push(...(await pending({ payment_txn: `ilike.${trxId}`, created_at: `gte.${sinceTrx}`, ...(sms.provider === 'nagad' ? { payment_method: 'eq.nagad' } : {}) })));
+    // ওয়ালেটের টাকায় ফোন নাম্বার থাকে — শেষ ৪ ডিজিট দিয়ে নিজের মাধ্যমের অর্ডার খোঁজা হয়
+    if (senderLast4) candidates.push(...(await pending({ payment_last4: `eq.${senderLast4}`, payment_method: `eq.${sms.provider}`, created_at: `gte.${sinceLast4}` })));
+    // ব্যাংকের টাকায় নাম্বার নেই — গত ৩০ মিনিটের পেন্ডিং ব্যাংক-অর্ডার; আসল মেলানো (ব্যাংকের নাম/অঙ্ক/একজনই দাবিদার) DB করে
+    if (isBankSms) candidates.push(...(await pending({ payment_method: 'eq.bank', created_at: `gte.${new Date(Date.now() - BANK_WINDOW_MS).toISOString()}` })));
 
     const seen = new Set();
     const ordered = candidates
@@ -597,7 +596,7 @@ async function bkashWebhook(request, env) {
           receivedAmount: Number(res.amount) || amount,
           advanceRequired: Number(order.advance_paid) || 0,
           overpaid: Number(res.overpaid) || 0,
-          sender: String(res.sender ?? senderNumber),
+          sender: String(res.sender || senderNumber || sms.bankName || 'ব্যাংক'),
           trxId: res.trx_id ?? trxId,
           total: Number(order.total) || 0,
         });

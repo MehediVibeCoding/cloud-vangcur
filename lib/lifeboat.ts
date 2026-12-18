@@ -25,6 +25,8 @@ export interface LifeboatOrder {
   couponCode?: string;
   txn?: string;
   last4?: string;
+  paymentMethod?: string;
+  paymentBank?: string;
   idempotencyKey?: string;
   voucherNote?: boolean; // কুপন/ভাউচার রিজার্ভ হয়ে থাকতে পারে
   ip: string;
@@ -53,6 +55,7 @@ export function formatLifeboatMessage(o: LifeboatOrder): string {
     o.email ? `ইমেইল: ${o.email}` : '',
     `শিপিং: ${o.shipping}`,
     '',
+    `পেমেন্টের মাধ্যম: ${o.paymentMethod === 'bank' ? `ব্যাংক${o.paymentBank ? ` (${o.paymentBank})` : ''}` : o.paymentMethod === 'nagad' ? 'নগদ' : 'বিকাশ'}`,
     `TrxID: ${o.txn || 'দেওয়া হয়নি'}`,
     `শেষ ৪ ডিজিট: ${o.last4 || 'দেওয়া হয়নি'}`,
     '',

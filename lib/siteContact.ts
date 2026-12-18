@@ -13,5 +13,7 @@ export const SUPPORT_PHONE_INTL = `+88${SUPPORT_PHONE}`;
 export const SUPPORT_WA_LINK = `https://wa.me/88${SUPPORT_PHONE}`;
 /** বিকাশ পেমেন্ট নম্বর */
 export const BKASH_NUMBER = '01816365504';
+/** নগদ পেমেন্ট নম্বর — ⚠️ আপাতত বিকাশের নম্বরই ধরা; আলাদা হলে শুধু এই লাইন বদলান */
+export const NAGAD_NUMBER = '01816365504';
 /** বিকাশ দেখানোর ফরম্যাট */
 export const BKASH_NUMBER_LABEL = '01816-365504';

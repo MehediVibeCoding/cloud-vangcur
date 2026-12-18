@@ -47,7 +47,6 @@ import {
   validatePhone,
   validateAddress,
   validateEmail,
-  validateTxnId,
   fetchBkashNumber,
   fetchShipConfig,
   checkOrderServiceUp,
@@ -56,7 +55,8 @@ import {
   checkIsPrivilegedClient,
   type ShipConfig,
 } from '@/lib/checkoutData';
-import { BKASH_NUMBER } from '@/lib/siteContact';
+import { BKASH_NUMBER, NAGAD_NUMBER } from '@/lib/siteContact';
+import { PAYMENT_METHODS, BANKS, validateTxnForMethod, type PaymentMethod } from '@/lib/paymentMethods';
 import {
   sanitizePlainName, validateName, isReservedName, MAX_NAME_LEN,
   sanitizeEmailInput, sanitizeAddressInput, MAX_ADDR_LEN, sanitizePhoneInput, bnDigitsToEn, PHONE_INPUT_MAX_CHARS,
@@ -80,7 +80,40 @@ interface CheckoutErrors {
   eShip?: string;
   eTxn?: string;
   eL4?: string;
+  eBank?: string;
 }
+
+// 💳 পেমেন্ট ট্যাবের রং — বিকাশ গোলাপি, নগদ কমলা, ব্যাংক নীল (ক্লাস পুরো লেখা, যাতে Tailwind ধরে)
+const PM_THEME: Record<PaymentMethod, { label: string; card: string; box: string; accent: string; pill: string; note: string; dashed: string }> = {
+  bkash: {
+    label: 'বিকাশ',
+    card: 'border-[#E2136E]/40',
+    box: 'border-[#E2136E]/30 from-[#FFF1F7] to-[#FDE4EE]',
+    accent: 'text-[#E2136E]',
+    pill: 'border-[#E2136E]/50 bg-[#FFF1F7] text-[#E2136E]',
+    note: 'border-[#E2136E] bg-[#FFF1F7]',
+    dashed: 'border-[#E2136E]/50 bg-[#FFF1F7]/60 text-[#E2136E]',
+  },
+  nagad: {
+    label: 'নগদ',
+    card: 'border-[#EA6A12]/40',
+    box: 'border-[#EA6A12]/30 from-[#FFF4EB] to-[#FDE7D3]',
+    accent: 'text-[#EA6A12]',
+    pill: 'border-[#EA6A12]/50 bg-[#FFF4EB] text-[#EA6A12]',
+    note: 'border-[#EA6A12] bg-[#FFF4EB]',
+    dashed: 'border-[#EA6A12]/50 bg-[#FFF4EB]/60 text-[#EA6A12]',
+  },
+  bank: {
+    label: 'ব্যাংক',
+    card: 'border-brand-light/40',
+    box: 'border-brand-light/30 from-[#EFF6FF] to-[#DCEBFD]/80',
+    accent: 'text-brand-light',
+    pill: 'border-brand-light/50 bg-[#EFF6FF] text-brand-light',
+    note: 'border-brand-light bg-brand-bg/30',
+    dashed: 'border-brand-light/50 bg-brand-bg/20 text-brand-light',
+  },
+};
+const QR_IMAGE_URL = 'https://img.vangcur.com/hero-cards/BanglaQr.jpg.jpeg';
 
 const checkoutStepVariants = {
   enter: (dir: number) => ({ opacity: 0, x: dir >= 0 ? 24 : -24 }),
@@ -397,6 +430,8 @@ export default function CheckoutPage() {
 
   const [txn, setTxn] = useState('');
   const [last4, setLast4] = useState('');
+  const [payMethod, setPayMethod] = useState<PaymentMethod>('bkash');
+  const [bank, setBank] = useState('');
   const [qrOpen, setQrOpen] = useState(false);
   const [bkashNum, setBkashNum] = useState(BKASH_NUMBER);
   const [copyLabel, setCopyLabel] = useState('Copy');
@@ -702,6 +737,8 @@ export default function CheckoutPage() {
         if (activeDraft.email) setEmail(activeDraft.email);
         if (activeDraft.txn) setTxn(activeDraft.txn);
         if (activeDraft.l4) setLast4(activeDraft.l4);
+        if (activeDraft.pm && PAYMENT_METHODS.includes(activeDraft.pm)) setPayMethod(activeDraft.pm);
+        if (activeDraft.pb) setBank(String(activeDraft.pb));
         if (activeDraft.ship) setSelectedShip(activeDraft.ship);
       }
     } catch {
@@ -854,6 +891,8 @@ export default function CheckoutPage() {
         if (pending.email !== undefined) setEmail(pending.email as string);
         if (pending.txn) setTxn(pending.txn as string);
         if (pending.l4) setLast4(pending.l4 as string);
+        if (typeof pending.pm === 'string' && (PAYMENT_METHODS as string[]).includes(pending.pm)) setPayMethod(pending.pm as PaymentMethod);
+        if (pending.pb) setBank(String(pending.pb));
         if (pending.ship) setSelectedShip(pending.ship as string);
       }
 
@@ -865,7 +904,7 @@ export default function CheckoutPage() {
   const leadIdRef = useRef<string | null>(null);
   const orderDoneRef = useRef(false);
   const lastLeadFiredTime = useRef<number>(0);
-  const latestDraftRef = useRef({ name, phone, dist, addr, email, txn, last4, cartItems, selectedShip });
+  const latestDraftRef = useRef({ name, phone, dist, addr, email, txn, last4, payMethod, bank, cartItems, selectedShip });
 
   const flushDraft = useCallback(() => {
     if (orderDoneRef.current) return;
@@ -873,7 +912,7 @@ export default function CheckoutPage() {
     try {
       sessionStorage.setItem(
         'vc_form_draft',
-        JSON.stringify({ name: d.name, phone: d.phone, dist: d.dist, addr: d.addr, email: d.email, txn: d.txn, l4: d.last4 }),
+        JSON.stringify({ name: d.name, phone: d.phone, dist: d.dist, addr: d.addr, email: d.email, txn: d.txn, l4: d.last4, pm: d.payMethod, pb: d.bank }),
       );
     } catch {
       // ignore
@@ -882,10 +921,10 @@ export default function CheckoutPage() {
   }, []);
 
   useEffect(() => {
-    latestDraftRef.current = { name, phone, dist, addr, email, txn, last4, cartItems, selectedShip };
+    latestDraftRef.current = { name, phone, dist, addr, email, txn, last4, payMethod, bank, cartItems, selectedShip };
     const timer = setTimeout(flushDraft, 350);
     return () => clearTimeout(timer);
-  }, [name, phone, dist, addr, email, txn, last4, cartItems, selectedShip, flushDraft]);
+  }, [name, phone, dist, addr, email, txn, last4, payMethod, bank, cartItems, selectedShip, flushDraft]);
   // 🛡️ ফিক্স: ধাপ ১ সম্পূর্ণ/যাচাই হয়ে ধাপ ২-এ পৌঁছানোর আগে এই ফ্ল্যাগ false-ই থাকে।
   // তাই ট্যাব মিনিমাইজ/বন্ধ করার সময়কার ব্যাকআপ-ট্রিগার (নিচের pagehide/visibilitychange)
   // শুধু ফোন নম্বরের দৈর্ঘ্য দেখে অসম্পূর্ণ (ধাপ ১-এই আটকে থাকা) তথ্য গুগল শিটে পাঠাবে না —
@@ -1199,14 +1238,23 @@ export default function CheckoutPage() {
     }
     const txnUpper = txn.trim().toUpperCase();
     const l4 = last4.trim();
+    if (payMethod === 'bank' && !bank) {
+      setErrors((e) => ({ ...e, eBank: t('কোন ব্যাংক থেকে পাঠিয়েছেন সেটা বেছে নিন') }));
+      scrollToFirstError({ eBank: 'x' }, ['eBank']);
+      return;
+    }
     if (!txnUpper && !l4) {
-      setErrors((e) => ({ ...e, eTxn: t('ট্রানজেকশন আইডি অবশ্যই ১০ ক্যারেক্টার হতে হবে'), eL4: t('Transaction ID অথবা শেষ ৪ ডিজিট দিন') }));
-      scrollToFirstError({ eTxn: 'x' }, ['eTxn']);
+      const idMsg = payMethod === 'bkash' ? t('ট্রানজেকশন আইডি অবশ্যই ১০ ক্যারেক্টার হতে হবে') : t('ট্রানজেকশন আইডি দিন');
+      setErrors((e) => ({ ...e, eTxn: idMsg, eL4: t('Transaction ID অথবা শেষ ৪ ডিজিট দিন') }));
+      scrollToFirstError(payMethod === 'bank' ? { eL4: 'x' } : { eTxn: 'x' }, [payMethod === 'bank' ? 'eL4' : 'eTxn']);
       return;
     }
     if (txnUpper) {
-      if (!validateTxnId(txnUpper)) {
-        setErrors((e) => ({ ...e, eTxn: t('দয়া করে সঠিক ১০ সংখ্যার বিকাশ ট্রানজেকশন আইডি দিন') }));
+      if (!validateTxnForMethod(payMethod, txnUpper)) {
+        const badMsg = payMethod === 'bkash'
+          ? t('দয়া করে সঠিক ১০ সংখ্যার বিকাশ ট্রানজেকশন আইডি দিন')
+          : payMethod === 'nagad' ? t('দয়া করে সঠিক নগদ ট্রানজেকশন আইডি দিন') : t('দয়া করে সঠিক ট্রানজেকশন বা রেফারেন্স আইডি দিন');
+        setErrors((e) => ({ ...e, eTxn: badMsg }));
         scrollToFirstError({ eTxn: 'x' }, ['eTxn']);
         return;
       }
@@ -1217,7 +1265,7 @@ export default function CheckoutPage() {
       scrollToFirstError({ eL4: 'x' }, ['eL4']);
       return;
     }
-    setErrors((e) => ({ ...e, eTxn: undefined, eL4: undefined }));
+    setErrors((e) => ({ ...e, eTxn: undefined, eL4: undefined, eBank: undefined }));
     updateStep(3);
   };
 
@@ -1252,8 +1300,38 @@ export default function CheckoutPage() {
     submitOrderNow();
   };
 
+  const switchPayMethod = (m: PaymentMethod) => {
+    if (m === payMethod) return;
+    // মাধ্যম বদলালে আগের মাধ্যমের আইডি/ডিজিট সরে যায় — ভুল মাধ্যমের তথ্য জমা পড়া আটকাতে
+    setPayMethod(m);
+    setTxn('');
+    setLast4('');
+    setQrOpen(false);
+    setErrors((e) => ({ ...e, eTxn: undefined, eL4: undefined, eBank: undefined }));
+  };
+
+  const saveQrImage = async () => {
+    try {
+      const res = await fetch(QR_IMAGE_URL, { mode: 'cors' });
+      if (!res.ok) throw new Error('qr fetch failed');
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vangcur-qr.jpg';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast(t('QR সেভ হয়েছে'));
+    } catch {
+      // ইন-অ্যাপ ব্রাউজার/CORS-এ সরাসরি সেভ না হলে ছবিটা নতুন ট্যাবে খোলে — চেপে ধরে সেভ করা যায়
+      window.open(QR_IMAGE_URL, '_blank', 'noopener');
+      showToast(t('ছবিটি চেপে ধরে সেভ করুন'));
+    }
+  };
+
   const copyBkash = async () => {
-    const num = bkashNum.replace(/\D/g, '');
+    const num = (payMethod === 'nagad' ? NAGAD_NUMBER : bkashNum).replace(/\D/g, '');
     let copied = false;
     try {
       await navigator.clipboard.writeText(num);
@@ -1383,6 +1461,8 @@ export default function CheckoutPage() {
         items: cartItems.map((i) => ({ id: String(i.id), qty: i.qty, name: i.name, price: i.price })),
         paymentTxn: txn.trim(),
         paymentLast4: last4.trim(),
+        paymentMethod: payMethod,
+        paymentBank: payMethod === 'bank' ? bank : '',
         fingerprintId: fingerprintIdRef.current,
         idempotencyKey: idempotencyKeyRef.current,
         couponCode: appliedCoupon ? appliedCoupon.code : undefined,
@@ -1525,7 +1605,7 @@ export default function CheckoutPage() {
     }
   // NOTE (audit): এই react-hooks/exhaustive-deps warning ইচ্ছা করেই ঠিক করা হয়নি — dependency আন্দাজে যোগ করলে অসীম লুপ বা অপ্রত্যাশিত রি-রান হতে পারে।
   // বদলানোর আগে আচরণ ভালো করে যাচাই করুন (এই hook-এর জন্য আলাদা করে ইচ্ছাকৃত কিনা যাচাই হয়নি)।
-  }, [total, name, phone, dist, addr, email, selectedShip, cartItems, txn, last4, appliedCoupon, lang, effectiveShippingCost, router, supabase, t, confirmFails]);
+  }, [total, name, phone, dist, addr, email, selectedShip, cartItems, txn, last4, payMethod, bank, appliedCoupon, lang, effectiveShippingCost, router, supabase, t, confirmFails]);
 
   useEffect(() => { submitOrderNowRef.current = submitOrderNow; }, [submitOrderNow]);
 
@@ -1546,7 +1626,7 @@ export default function CheckoutPage() {
     if (preConfirmGoogleLoading) return;
     setPreConfirmGoogleLoading(true);
     const pendingData = {
-      items: cartItems, ship: selectedShip, name, phone, dist, addr, email, txn, l4: last4, savedAt: Date.now(),
+      items: cartItems, ship: selectedShip, name, phone, dist, addr, email, txn, l4: last4, pm: payMethod, pb: bank, savedAt: Date.now(),
     };
     try {
       localStorage.setItem('vc_pending_order_data', JSON.stringify(pendingData));
@@ -2040,21 +2120,93 @@ export default function CheckoutPage() {
                 </>
               ) : (
                 <>
-              <div className="mb-4 rounded-[20px] border border-border-base bg-white p-5 shadow-xs">
-                <div className="mb-2 flex items-center gap-2 font-body text-[15px] font-bold text-ink">
-                  <span className="text-brand-light"><IconCard /></span>
-                  <span>{t('এডভান্স পেমেন্ট')}</span>
-                  <span className="font-body text-[17px] font-extrabold text-brand-light">
-                    ৳{advanceInfo.totalAdvance.toLocaleString('en-US')}
-                  </span>
+              {(() => {
+                const th = PM_THEME[payMethod];
+                const isWallet = payMethod !== 'bank';
+                const walletName = payMethod === 'nagad' ? 'Nagad' : 'bKash';
+                const walletNum = payMethod === 'nagad' ? NAGAD_NUMBER : bkashNum;
+                const adv = advanceInfo.totalAdvance.toLocaleString('en-US');
+                const txnMax = payMethod === 'bkash' ? 10 : payMethod === 'nagad' ? 14 : 30;
+                const bkashPlaceholder = payMethod === 'bkash' ? 'bKash Transaction ID' : payMethod === 'nagad' ? 'Nagad Transaction ID' : t('ট্রানজেকশন বা রেফারেন্স আইডি');
+                const txnField = (
+                  <div className="mb-3.5" id="vc-f-eTxn">
+                    <label htmlFor="vc-in-txn" className={fieldLabelClass}>
+                      {t('ট্রানজেকশন আইডি')}{' '}
+                      {payMethod === 'bkash' && <span className={optionalTagClass}>(10 ক্যারেক্টার, যেমন: 8N5O2A3BDE)</span>}
+                    </label>
+                    <div className="relative">
+                      <span className={fieldIconClass}><IconDoc /></span>
+                      <input
+                        id="vc-in-txn"
+                        className={fieldInputClass(!!errors.eTxn)}
+                        value={txn}
+                        maxLength={txnMax}
+                        autoComplete="off"
+                        autoCapitalize="characters"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        onChange={(e) => { setTxn(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, txnMax)); if (errors.eTxn) setErrors((err) => ({ ...err, eTxn: undefined })); }}
+                        placeholder={bkashPlaceholder}
+                      />
+                    </div>
+                    {errors.eTxn && <div className={fieldErrClass}><IconWarning />{errors.eTxn}</div>}
+                  </div>
+                );
+                const last4Field = (
+                  <div className="mb-4" id="vc-f-eL4">
+                    <label htmlFor="vc-in-l4" className={fieldLabelClass}>
+                      {payMethod === 'bank' ? t('ব্যাংক অ্যাকাউন্টের শেষ ৪ ডিজিট') : t(`Send Money করা ${walletName} নম্বরের শেষ ৪ ডিজিট`)}
+                    </label>
+                    <div className="relative">
+                      <span className={fieldIconClass}><IconPhone /></span>
+                      <input
+                        id="vc-in-l4"
+                        className={fieldInputClass(!!errors.eL4)}
+                        value={last4}
+                        maxLength={4}
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        onChange={(e) => { setLast4(bnDigitsToEn(e.target.value).replace(/\D/g, '')); if (errors.eL4) setErrors((err) => ({ ...err, eL4: undefined })); }}
+                        placeholder={payMethod === 'bank' ? t('যেমন: 4001') : t('যেমন: 5504')}
+                      />
+                    </div>
+                    {errors.eL4 && <div className={fieldErrClass}><IconWarning />{errors.eL4}</div>}
+                  </div>
+                );
+                const orDivider = (
+                  <div className="my-3.5 flex items-center gap-3 font-body text-[11px] font-bold tracking-wide text-muted before:h-[1.5px] before:flex-1 before:bg-border-base after:h-[1.5px] after:flex-1 after:bg-border-base">{t('অথবা')}</div>
+                );
+                return (
+                  <>
+              <div className={`mb-4 rounded-[20px] border bg-white p-5 shadow-xs ${th.card}`}>
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 font-body text-[15px] font-bold text-ink">
+                    <span className={th.accent}><IconCard /></span>
+                    <span>{t('এডভান্স পেমেন্ট')}</span>
+                    <span className={`font-body text-[17px] font-extrabold ${th.accent}`}>৳{adv}</span>
+                  </div>
+                  <div className="flex shrink-0 gap-1.5" role="tablist" aria-label={t('পেমেন্টের মাধ্যম')}>
+                    {PAYMENT_METHODS.filter((m) => m !== payMethod).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        role="tab"
+                        aria-selected={false}
+                        onClick={() => switchPayMethod(m)}
+                        className={`cursor-pointer rounded-full border px-2.5 py-1 font-body text-[11px] font-bold transition-opacity hover:opacity-80 ${PM_THEME[m].pill}`}
+                      >
+                        {t(PM_THEME[m].label)}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                
+
                 <p className="mb-3.5 font-body text-[12.5px] leading-[1.7] text-muted">
                   {advanceInfo.isHighValue ? (
                     lang === 'en' ? (
                       <>
-                        To confirm your order, please Send Money{' '}
-                        <strong className="text-ink">৳{advanceInfo.totalAdvance.toLocaleString('en-US')}</strong> (5% advance on total bill) to the bKash number below.{' '}
+                        To confirm your order, please {isWallet ? 'Send Money' : 'send'}{' '}
+                        <strong className="text-ink">৳{adv}</strong> (5% advance on total bill) {isWallet ? `to the ${walletName} number below.` : 'by scanning the QR below from your bank app.'}{' '}
                         <button
                           type="button"
                           onClick={() => setShowBreakdown((v) => !v)}
@@ -2066,7 +2218,7 @@ export default function CheckoutPage() {
                     ) : (
                       <>
                         আপনার অর্ডারটি নিশ্চিত করতে সর্বমোট বিলের ৫% অগ্রিম সহ মোট{' '}
-                        <strong className="text-ink">{advanceInfo.totalAdvance.toLocaleString('en-US')} টাকা</strong> নিচের bKash নম্বরে Send Money করুন।{' '}
+                        <strong className="text-ink">{adv} টাকা</strong> {isWallet ? `নিচের ${walletName} নম্বরে Send Money করুন।` : 'নিচের QR স্ক্যান করে ব্যাংক থেকে পাঠান।'}{' '}
                         <button
                           type="button"
                           onClick={() => setShowBreakdown((v) => !v)}
@@ -2078,9 +2230,9 @@ export default function CheckoutPage() {
                     )
                   ) : (
                     lang === 'en' ? (
-                      <>To confirm your order, please Send Money <strong className="text-ink">200 BDT</strong> to the bKash number below.</>
+                      <>To confirm your order, please {isWallet ? 'Send Money' : 'send'} <strong className="text-ink">{adv} BDT</strong> {isWallet ? `to the ${walletName} number below.` : 'by scanning the QR below from your bank app.'}</>
                     ) : (
-                      <>অর্ডার নিশ্চিত করতে নিচের bKash নম্বরে ২০০ টাকা Send Money করুন।</>
+                      <>অর্ডার নিশ্চিত করতে {isWallet ? `নিচের ${walletName} নম্বরে ${adv} টাকা Send Money করুন।` : `নিচের QR স্ক্যান করে ব্যাংক থেকে ${adv} টাকা পাঠান।`}</>
                     )
                   )}
                 </p>
@@ -2109,19 +2261,24 @@ export default function CheckoutPage() {
                   </div>
                 )}
 
-                <div className="mb-2.5 flex flex-col gap-3 rounded-[16px] border border-brand-light/30 bg-gradient-to-br from-[#EFF6FF] to-[#DCEBFD]/80 p-3.5 min-[400px]:p-4">
+                {isWallet ? (
+                <div className={`mb-2.5 flex flex-col gap-3 rounded-[16px] border bg-gradient-to-br p-3.5 min-[400px]:p-4 ${th.box}`}>
                   <div className="flex items-center justify-between gap-2 min-[400px]:gap-3">
                     <div className="flex items-center gap-2.5 min-[400px]:gap-3 min-w-0">
                       <div className="flex h-11 w-11 min-[400px]:h-[52px] min-[400px]:w-[52px] shrink-0 items-center justify-center rounded-full border border-white/80 bg-white/80 p-1 shadow-xs">
-                        <img src="https://img.vangcur.com/hero-cards/bkash-logo.webp" alt="bKash" width={36} height={36} className="h-7 w-7 min-[400px]:h-9 min-[400px]:w-9 shrink-0 object-contain" />
+                        {payMethod === 'bkash' ? (
+                          <img src="https://img.vangcur.com/hero-cards/bkash-logo.webp" alt="bKash" width={36} height={36} className="h-7 w-7 min-[400px]:h-9 min-[400px]:w-9 shrink-0 object-contain" />
+                        ) : (
+                          <span className={`font-body text-[20px] font-extrabold ${th.accent}`}>ন</span>
+                        )}
                       </div>
                       <div className="min-w-0">
-                        <div className="mb-0.5 font-body text-[9.5px] min-[400px]:text-[10px] font-bold uppercase tracking-wide text-muted truncate">bKash Send Money</div>
-                        <div className="font-body text-[17px] min-[400px]:text-[19px] font-extrabold leading-none tracking-tight min-[400px]:tracking-wide text-brand-light">{bkashNum}</div>
+                        <div className="mb-0.5 font-body text-[9.5px] min-[400px]:text-[10px] font-bold uppercase tracking-wide text-muted truncate">{walletName} Send Money</div>
+                        <div className={`font-body text-[17px] min-[400px]:text-[19px] font-extrabold leading-none tracking-tight min-[400px]:tracking-wide ${th.accent}`}>{walletNum}</div>
                       </div>
                     </div>
                     <button
-                      className="flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-brand-light/40 bg-white/80 px-2.5 py-2 min-[400px]:px-4 min-[400px]:py-2 font-body text-xs font-bold text-brand-light transition-colors duration-200 hover:bg-brand-light hover:text-white active:scale-95 shadow-xs cursor-pointer"
+                      className={`flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border bg-white/80 px-2.5 py-2 min-[400px]:px-4 min-[400px]:py-2 font-body text-xs font-bold transition-all ${th.pill}`}
                       onClick={copyBkash}
                       style={copyLabel !== 'Copy' ? { background: '#10B981', color: '#fff', borderColor: '#10B981' } : undefined}
                       title={copyLabel === 'Copy' ? t('কপি করুন') : t('কপি হয়েছে!')}
@@ -2134,79 +2291,90 @@ export default function CheckoutPage() {
                       <span className="hidden min-[400px]:inline">{copyLabel}</span>
                     </button>
                   </div>
-                  
-                  <button className="mt-2 flex items-center justify-center gap-2 rounded-[12px] border border-dashed border-brand-light/50 bg-brand-bg/20 px-3.5 py-2.5 font-body text-[12.5px] font-bold text-brand-light transition-colors hover:bg-brand-bg/35 active:scale-98 cursor-pointer" onClick={() => setQrOpen((v) => !v)}>
-                    <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="3" height="3" /></svg>
-                    <span>{qrOpen ? t('QR কোড বন্ধ করুন') : t('QR কোড দিয়ে পেমেন্ট করুন')}</span>
-                    <IconChevronDown open={qrOpen} />
-                  </button>
 
-                  <div className={`overflow-hidden transition-[max-height,opacity] duration-[400ms] ${qrOpen ? 'mt-2 max-h-[400px] opacity-100' : 'max-h-0 opacity-0'}`}>
-                    <div className="flex items-start gap-3.5 rounded-[14px] border border-white/80 bg-white/90 p-3.5">
-                      <img src="https://img.vangcur.com/hero-cards/BanglaQr.jpg.jpeg" alt="bKash QR" width={130} height={130} loading="lazy" decoding="async" className="h-[130px] w-[130px] shrink-0 rounded-xl border border-border-base object-cover shadow-xs" />
-                      <div className="pt-0.5">
-                        <div className="mb-1.5 font-body text-[12.5px] font-bold text-brand-light">{t('বিকাশ অ্যাপ দিয়ে স্ক্যান করুন')}</div>
-                        <div className="font-body text-[11.5px] leading-[1.85] text-ink/80">
-                          {lang === 'en' ? (
-                            <>1. Open the bKash app<br />2. Tap the QR Scan button<br />3. Scan this QR code<br />4. Enter amount ৳{advanceInfo.totalAdvance.toLocaleString('en-US')}<br />5. Complete payment</>
-                          ) : (
-                            <>১. বিকাশ অ্যাপ খুলুন<br />২. QR স্ক্যান বাটনে ট্যাপ করুন<br />৩. এই QR টি স্ক্যান করুন<br />৪. পরিমাণ ৳{advanceInfo.totalAdvance.toLocaleString('en-US')} দিন<br />৫. পেমেন্ট সম্পন্ন করুন</>
-                          )}
+                  {payMethod === 'bkash' && (
+                    <>
+                      <button type="button" onClick={() => setQrOpen((v) => !v)} className={`mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-[12px] border border-dashed px-3.5 py-2.5 font-body text-[12.5px] font-bold ${th.dashed}`}>
+                        <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1" /></svg>
+                        <span>{qrOpen ? t('QR কোড বন্ধ করুন') : t('QR কোড দিয়ে পেমেন্ট করুন')}</span>
+                        <IconChevronDown open={qrOpen} />
+                      </button>
+
+                      <div className={`overflow-hidden transition-[max-height,opacity] duration-[400ms] ${qrOpen ? 'mt-2 max-h-[400px] opacity-100' : 'max-h-0 opacity-0'}`}>
+                        <div className="flex items-start gap-3.5 rounded-[14px] border border-white/80 bg-white/90 p-3.5">
+                          <img src={QR_IMAGE_URL} alt="bKash QR" width={130} height={130} loading="lazy" decoding="async" className="h-[130px] w-[130px] shrink-0 rounded-xl border border-border-base object-cover" />
+                          <div className="pt-0.5">
+                            <div className={`mb-1.5 font-body text-[12.5px] font-bold ${th.accent}`}>{t('বিকাশ অ্যাপ দিয়ে স্ক্যান করুন')}</div>
+                            <div className="font-body text-[11.5px] leading-[1.85] text-ink/80">
+                              {lang === 'en' ? (
+                                <>1. Open the bKash app<br />2. Tap the QR Scan button<br />3. Scan this QR code<br />4. Enter amount ৳{adv}<br />5. Complete payment</>
+                              ) : (
+                                <>১. বিকাশ অ্যাপ খুলুন<br />২. QR স্ক্যান বাটনে ট্যাপ করুন<br />৩. এই QR টি স্ক্যান করুন<br />৪. পরিমাণ ৳{adv} দিন<br />৫. পেমেন্ট সম্পন্ন করুন</>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       </div>
+                    </>
+                  )}
+                </div>
+                ) : (
+                <div className={`mb-2.5 rounded-[16px] border bg-gradient-to-br p-3.5 ${th.box}`}>
+                  <div className="flex items-start gap-3">
+                    <img src={QR_IMAGE_URL} alt="QR" width={112} height={112} loading="lazy" decoding="async" className="h-[112px] w-[112px] shrink-0 rounded-xl border border-white/80 bg-white object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-body text-[11.5px] leading-[1.75] text-ink/85">
+                        {lang === 'en' ? (
+                          <>1. Open your bank app and tap QR scan<br />2. Send exactly ৳{adv}<br />3. Write your mobile number in the reference</>
+                        ) : (
+                          <>১. ব্যাংকের অ্যাপে QR স্ক্যান চাপুন<br />২. ঠিক ৳{adv} পাঠান<br />৩. রেফারেন্সে আপনার মোবাইল নম্বর লিখুন</>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={saveQrImage}
+                        className={`mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 font-body text-[11px] font-bold ${th.pill}`}
+                      >
+                        <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
+                        {t('QR সেভ করুন')}
+                      </button>
                     </div>
                   </div>
                 </div>
+                )}
 
-                <div className="mt-3 flex items-start gap-2.5 rounded-r-xl border-l-[3px] border-brand-light bg-brand-bg/30 px-3.5 py-2.5 font-body text-xs leading-[1.6] text-ink">
-                  <span className="mt-0.5 text-brand-light"><IconInfo /></span>
+                <div className={`mt-3 flex items-start gap-2.5 rounded-r-xl border-l-[3px] px-3.5 py-2.5 font-body text-xs leading-[1.6] text-ink ${th.note}`}>
+                  <span className={`mt-0.5 ${th.accent}`}><IconInfo /></span>
                   <span>{t('ভুল তথ্য দিলে পেমেন্ট যাচাই সম্ভব হবে না এবং অর্ডার বাতিল হবে।')}</span>
                 </div>
               </div>
+
+              {payMethod === 'bank' && (
+                <div className="mb-3.5" id="vc-f-eBank">
+                  <label htmlFor="vc-in-bank" className={fieldLabelClass}>{t('কোন ব্যাংক থেকে পাঠালেন')}</label>
+                  <select
+                    id="vc-in-bank"
+                    value={bank}
+                    onChange={(e) => { setBank(e.target.value); if (errors.eBank) setErrors((err) => ({ ...err, eBank: undefined })); }}
+                    className={`w-full cursor-pointer rounded-[14px] border-[1.5px] bg-white px-3.5 py-2.5 font-body text-base outline-none ${errors.eBank ? 'border-red-400' : 'border-border-base'} ${bank ? 'text-ink' : 'text-muted'}`}
+                  >
+                    <option value="">{t('ব্যাংক বেছে নিন')}</option>
+                    {BANKS.map((b) => (
+                      <option key={b.name} value={b.name}>{b.bn}</option>
+                    ))}
+                  </select>
+                  {errors.eBank && <div className={fieldErrClass}><IconWarning />{errors.eBank}</div>}
+                </div>
+              )}
 
               <div className="mb-3 text-center font-body text-[12.5px] font-bold text-ink">
                 {t('নিচের যেকোনো একটি দেওয়া বাধ্যতামূলক')}
               </div>
 
-              <div className="mb-3.5" id="vc-f-eTxn">
-                <label htmlFor="vc-in-txn" className={fieldLabelClass}>{t('ট্রানজেকশন আইডি')} <span className={optionalTagClass}>(10 ক্যারেক্টার, যেমন: 8N5O2A3BDE)</span></label>
-                <div className="relative">
-                  <span className={fieldIconClass}><IconDoc /></span>
-                  <input
-                    id="vc-in-txn"
-                    className={fieldInputClass(!!errors.eTxn)}
-                    value={txn}
-                    maxLength={10}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    onChange={(e) => { setTxn(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)); if (errors.eTxn) setErrors((err) => ({ ...err, eTxn: undefined })); }}
-                    placeholder="bKash Transaction ID"
-                  />
-                </div>
-                {errors.eTxn && <div className={fieldErrClass}><IconWarning />{errors.eTxn}</div>}
-              </div>
-
-              <div className="my-3.5 flex items-center gap-3 font-body text-[11px] font-bold tracking-wide text-muted before:h-[1.5px] before:flex-1 before:bg-border-base after:h-[1.5px] after:flex-1 after:bg-border-base">{t('অথবা')}</div>
-
-              <div className="mb-4" id="vc-f-eL4">
-                <label htmlFor="vc-in-l4" className={fieldLabelClass}>{t('Send Money করা bKash নম্বরের শেষ ৪ ডিজিট')}</label>
-                <div className="relative">
-                  <span className={fieldIconClass}><IconPhone /></span>
-                  <input
-                    id="vc-in-l4"
-                    className={fieldInputClass(!!errors.eL4)}
-                    value={last4}
-                    maxLength={4}
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    onChange={(e) => { setLast4(bnDigitsToEn(e.target.value).replace(/\D/g, '')); if (errors.eL4) setErrors((err) => ({ ...err, eL4: undefined })); }}
-                    placeholder={t('যেমন: 5504')}
-                  />
-                </div>
-                {errors.eL4 && <div className={fieldErrClass}><IconWarning />{errors.eL4}</div>}
-              </div>
+              {payMethod === 'bank' ? (<>{last4Field}{orDivider}{txnField}</>) : (<>{txnField}{orDivider}{last4Field}</>)}
+                  </>
+                );
+              })()}
 
               <div className="pt-2">
                 <motion.button

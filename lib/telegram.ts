@@ -15,6 +15,9 @@ interface TelegramOrderNotification {
   shippingCost: number;
   paymentTxn?: string;
   paymentLast4?: string;
+  /** পেমেন্টের মাধ্যম: bkash / nagad / bank (না দিলে বিকাশ ধরা হয়) */
+  paymentMethod?: string;
+  paymentBank?: string;
   // অর্ডার ট্রাস্ট স্কোর (lib/riskEngine.ts) — হিসাব না পেলে বা সময়মতো না এলে undefined, তখন মেসেজে এই লাইন থাকে না
   risk?: { level: 'green' | 'yellow' | 'red'; score: number; reasons: string[] } | null;
   /** পুনঃচেষ্টার মেসেজে ওপরে বাড়তি লাইন (সাধারণ টেক্সট, escape হয়ে যায়) */
@@ -52,6 +55,10 @@ export async function sendTelegramOrderNotification(order: TelegramOrderNotifica
     ? `Last 4 digits: <code>${e(order.paymentLast4)}</code>`
     : 'N/A';
 
+  const methodLine = order.paymentMethod === 'bank'
+    ? `ব্যাংক${order.paymentBank ? ` — ${e(order.paymentBank)}` : ''}`
+    : order.paymentMethod === 'nagad' ? 'নগদ' : 'বিকাশ';
+
   const advance = Number(order.advancePaid ?? 200);
   const dueCod = Math.max(0, (order.total || 0) - advance);
 
@@ -82,7 +89,8 @@ export async function sendTelegramOrderNotification(order: TelegramOrderNotifica
     `${DIVIDER}\n` +
     `<b>শিপিং চার্জ:</b> ৳${order.shippingCost.toLocaleString('en-US')}\n` +
     `<b>সর্বমোট বিল:</b> ৳${order.total.toLocaleString('en-US')}\n` +
-    `<b>বিকাশ তথ্য:</b> ${paymentInfo}\n` +
+    `<b>পেমেন্ট:</b> ${methodLine}\n` +
+    `<b>প্রদত্ত তথ্য:</b> ${paymentInfo}\n` +
     `<b>অগ্রিম প্রদেয়:</b> ৳${advance.toLocaleString('en-US')}\n` +
     `<b>বাকি বিল (COD):</b> ৳${dueCod.toLocaleString('en-US')}\n` +
     `${DIVIDER}`;
@@ -154,7 +162,7 @@ export interface TelegramAutoConfirm {
   orderNum: string;
   name: string;
   phone: string;
-  method: 'auto_trxid' | 'auto_last4';
+  method: 'auto_trxid' | 'auto_last4' | 'auto_bank';
   receivedAmount: number;
   advanceRequired: number;
   overpaid: number;
@@ -169,7 +177,7 @@ export async function sendTelegramPaymentAutoConfirm(info: TelegramAutoConfirm):
   if (!token || !chatId) return;
 
   const e = escapeTelegramHtml;
-  const tag = info.method === 'auto_trxid' ? 'Tnx Confirm' : 'LD Confirm';
+  const tag = info.method === 'auto_trxid' ? 'Tnx Confirm' : info.method === 'auto_bank' ? 'Bank Confirm' : 'LD Confirm';
   const dueCod = Math.max(0, (info.total || 0) - info.advanceRequired);
   const fmt = (n: number) => `৳${Number(n || 0).toLocaleString('en-US')}`;
 
@@ -202,6 +210,8 @@ export interface TelegramSlaAlert {
   phone: string;
   paymentTxn?: string | null;
   paymentLast4?: string | null;
+  paymentMethod?: string | null;
+  paymentBank?: string | null;
   advance: number;
   waitedMinutes: number;
 }
@@ -222,6 +232,7 @@ export async function sendTelegramSlaAlert(info: TelegramSlaAlert): Promise<bool
     `<b>অর্ডার নং:</b> ${e(info.orderNum)}\n` +
     `<b>কাস্টমার:</b> ${e(info.name)} (<code>${e(info.phone)}</code>)\n` +
     `কাস্টমার গত ${info.waitedMinutes} মিনিট ধরে পেমেন্ট ভেরিফিকেশনের জন্য অপেক্ষা করছেন!\n` +
+    `<b>পেমেন্ট:</b> ${info.paymentMethod === 'bank' ? `ব্যাংক${info.paymentBank ? ` — ${e(info.paymentBank)}` : ''}` : info.paymentMethod === 'nagad' ? 'নগদ' : 'বিকাশ'}\n` +
     `<b>প্রদত্ত তথ্য:</b> ${payment}\n` +
     `<b>টাকার অংক:</b> ৳${Number(info.advance || 0).toLocaleString('en-US')}\n` +
     `অনুগ্রহ করে দ্রুত অ্যাডমিন প্যানেল চেক করে অর্ডারটি কনফার্ম বা রিজেক্ট করুন।`;

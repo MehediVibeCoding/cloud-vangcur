@@ -45,6 +45,17 @@ export async function POST(req: NextRequest) {
     }
 
     const rows = (Array.isArray(data) ? data : []) as SlaOrderRow[];
+
+    // পেমেন্টের মাধ্যম/ব্যাংকের নাম আলাদা কোয়েরিতে (claim ফাংশনের আকার না বদলে); ব্যর্থ হলে অ্যালার্ট আগের মতোই যাবে
+    const methodById = new Map<string, { payment_method: string | null; payment_bank: string | null }>();
+    if (rows.length > 0) {
+      const { data: extra, error: extraErr } = await supabase
+        .from('orders').select('id, payment_method, payment_bank').in('id', rows.map((r) => r.id));
+      if (extraErr) logWarn('[sla-alert] payment method lookup failed:', extraErr.message);
+      for (const x of (extra ?? []) as { id: string; payment_method: string | null; payment_bank: string | null }[]) {
+        methodById.set(String(x.id), x);
+      }
+    }
     const results = await Promise.all(
       rows.map(async (row) => {
         const waitedMinutes = Math.max(5, Math.floor((Date.now() - new Date(row.created_at).getTime()) / 60000));
@@ -54,6 +65,8 @@ export async function POST(req: NextRequest) {
           phone: String(row.customer_phone ?? ''),
           paymentTxn: row.payment_txn,
           paymentLast4: row.payment_last4,
+          paymentMethod: methodById.get(String(row.id))?.payment_method ?? null,
+          paymentBank: methodById.get(String(row.id))?.payment_bank ?? null,
           advance: Number(row.advance_paid) || 0,
           waitedMinutes,
         });

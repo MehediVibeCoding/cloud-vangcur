@@ -244,6 +244,10 @@ export interface OrderPayload {
   items: OrderPayloadItem[];
   paymentTxn: string;
   paymentLast4: string;
+  /** পেমেন্টের মাধ্যম: 'bkash' | 'nagad' | 'bank' (না এলে বিকাশ) */
+  paymentMethod?: string;
+  /** ব্যাংক ট্যাবে বেছে নেওয়া ব্যাংক (lib/paymentMethods.ts-এর BANKS-এর নাম) */
+  paymentBank?: string;
   fingerprintId: string;
   /** (audit P2-B1) একই চেকআউট-চেষ্টার ডাবল-সাবমিট শনাক্ত করার ক্লায়েন্ট-জেনারেটেড কী (ঐচ্ছিক) */
   idempotencyKey?: string;
