@@ -1162,16 +1162,6 @@ export default function ProductDetailClient({
   const techRows = getTechSpecRows(prod.specs);
   const pkg = getPackagingContent(prod.packagingContent, prod.specs);
   const features = Array.isArray(prod.features) ? prod.features : [];
-  // খালি সেকশন ও তার ট্যাব দেখানো হয় না
-  const hasDesc = !!(prod.longDesc || prod.desc);
-  const hasSpecs = techRows.length > 0 || !!prod.powerInfo || !!pkg;
-  const hasExtra = !!(prod.infoBoxes && prod.infoBoxes.length);
-  const hiddenTabs: Record<string, boolean> = {
-    ppSecDesc: !hasDesc,
-    ppSecFeatures: !features.length,
-    ppSecSpecs: !hasSpecs,
-    ppSecExtra: !hasExtra,
-  };
 
   const discountPct = prod.old && prod.old > prod.price ? Math.round((1 - prod.price / prod.old) * 100) : 0;
 
@@ -1528,7 +1518,7 @@ export default function ProductDetailClient({
           style={{ WebkitOverflowScrolling: 'touch' }}
           role="tablist"
         >
-          {TABS.filter((tab) => !hiddenTabs[tab.id]).map((tab) => (
+          {TABS.map((tab) => (
             <button
               type="button"
               role="tab"
@@ -1544,130 +1534,122 @@ export default function ProductDetailClient({
       </div>
 
       <div className={`mx-auto max-w-[1100px] px-4 md:px-8 ${related.length > 0 ? 'pb-10' : 'pb-20 sm:pb-24'}`}>
-        {hasDesc && (
-          <div className="border-b border-border-base py-8" id="ppSecDesc" ref={(el) => { sectionRefs.current.ppSecDesc = el; }}>
-            <SectionHeading icon={<SolidDocIcon />}>
-              {t('প্রোডাক্টের')} <span className="text-brand-light">{t('বিস্তারিত বিবরণ')}</span>
-            </SectionHeading>
-            <div className="font-body text-[16px] leading-[1.9] text-ink/85">
-              {(prod.longDesc || prod.desc) ? (
-                (prod.longDesc || prod.desc)!.split('\n\n').map((p, i) => (
-                  <p key={i} className="mb-3.5">
-                    {p.split('\n').map((line, j) => (j === 0 ? renderLinkedText(line) : [<br key={j} />, renderLinkedText(line)]))}
-                  </p>
-                ))
-              ) : (
-                <p className="text-muted">{t('এই প্রোডাক্টের বিস্তারিত বিবরণ শীঘ্রই যোগ করা হবে।')}</p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {features.length > 0 && (
-          <div className="border-b border-border-base py-8" id="ppSecFeatures" ref={(el) => { sectionRefs.current.ppSecFeatures = el; }}>
-            <SectionHeading icon={<SolidSparkIcon />}>
-              {t('প্রধান')} <span className="text-brand-light">{t('ফিচারস')}</span>
-            </SectionHeading>
-            {features.length ? (
-              <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-                {features.map((f, i) => <FeatureItem key={i} text={f} />)}
-              </div>
+        <div className="border-b border-border-base py-8" id="ppSecDesc" ref={(el) => { sectionRefs.current.ppSecDesc = el; }}>
+          <SectionHeading icon={<SolidDocIcon />}>
+            {t('প্রোডাক্টের')} <span className="text-brand-light">{t('বিস্তারিত বিবরণ')}</span>
+          </SectionHeading>
+          <div className="font-body text-[16px] leading-[1.9] text-ink/85">
+            {(prod.longDesc || prod.desc) ? (
+              (prod.longDesc || prod.desc)!.split('\n\n').map((p, i) => (
+                <p key={i} className="mb-3.5">
+                  {p.split('\n').map((line, j) => (j === 0 ? renderLinkedText(line) : [<br key={j} />, renderLinkedText(line)]))}
+                </p>
+              ))
             ) : (
-              <div className="font-body text-[13.5px] text-muted">{t('এই প্রোডাক্টের features এখনো যোগ হয়নি।')}</div>
+              <p className="text-muted">{t('এই প্রোডাক্টের বিস্তারিত বিবরণ শীঘ্রই যোগ করা হবে।')}</p>
             )}
           </div>
-        )}
+        </div>
 
-        {hasSpecs && (
-          <div className="border-b border-border-base py-8" id="ppSecSpecs" ref={(el) => { sectionRefs.current.ppSecSpecs = el; }}>
-            <SectionHeading icon={<SolidWrenchIcon />}>
-              {t('কারিগরি')} <span className="text-brand-light">{t('স্পেসিফিকেশন')}</span>
-            </SectionHeading>
-            <div className="w-full overflow-hidden rounded-[18px] border border-border-base/80 bg-white shadow-xs">
-              {/*
-                🛡️ Safari/WebKit ফিক্স (ভার্সন ২): মূল কারণ ছিল `border-collapse: collapse`
-                মোডে `<tr>`/`<th>`-এর ব্যাকগ্রাউন্ড গ্র্যাডিয়েন্ট Safari প্রতিটা সেল আলাদা করে
-                পেইন্ট করে (মাঝে সিম দেখায়)। আগে এটা ঠিক করতে গ্র্যাডিয়েন্ট প্রতিটা <th>-এ
-                আলাদা করে বসানো হয়েছিল — কিন্তু তাতে Android/Chrome-এ উল্টো দুই টুকরার
-                মতো দেখাচ্ছিল (দুটো আলাদা গ্র্যাডিয়েন্ট কলামের সীমানায় টোন মেলে না)।
-
-                এবারের সমাধান: হেডারটা পুরোপুরি <table>-এর বাইরে একটা সাধারণ flex div
-                দিয়ে বানানো (একটামাত্র ব্যাকগ্রাউন্ড — কোনো table/border-collapse পেইন্টিং
-                কোয়ার্কই নেই, তাই দুই ব্রাউজারেই নিশ্চিতভাবে অভিন্ন দেখাবে), আর নিচের আসল
-                <table>-এ `<colgroup>` দিয়ে কলাম-width স্পষ্টভাবে বেঁধে দেওয়া হলো (৩৮%/৬২%) —
-                এতে header-এর flex split আর নিচের ডেটা-রো-এর কলাম ঠিক একই জায়গায় মিলবে।
-                <tbody>-এর বর্ডার/স্টাইল অবিকল আগের মতোই অক্ষত রাখা হয়েছে, কোনো পরিবর্তন
-                হয়নি, তাই সেখানে নতুন কোনো রিগ্রেশনের ঝুঁকি নেই।
-              */}
-              <div aria-hidden="true" className="flex border-b border-brand-light/35 bg-gradient-to-br from-[#F0F7FF] via-white to-[#EFF6FE]/75 dark:from-[#16233A] dark:via-[#131D31] dark:to-[#16233A]">
-                <div className="w-[38%] px-4 py-3 text-left font-body text-[13.5px] font-bold text-ink">{t('বিবরণ')}</div>
-                <div className="flex-1 px-4 py-3 text-left font-body text-[13.5px] font-bold text-ink">{lang === 'en' ? 'Details' : 'তথ্য'}</div>
-              </div>
-              {/* table-fixed: colgroup-এর width-কে জোরপূর্বক মানতে বাধ্য করে (content অনুযায়ী
-                  অটো-অ্যাডজাস্ট না করে), যাতে উপরের flex হেডারের সাথে কলাম ঠিক মিলে যায় */}
-              <table className="w-full table-fixed border-collapse text-[14px]">
-                <colgroup>
-                  <col className="w-[38%]" />
-                  <col />
-                </colgroup>
-                <thead className="sr-only">
-                  <tr>
-                    <th scope="col">{lang === 'en' ? 'Specification' : 'স্পেসিফিকেশন'}</th>
-                    <th scope="col">{lang === 'en' ? 'Details' : 'বিবরণ'}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {techRows.length === 0 ? (
-                    <tr><td colSpan={2} className="p-4 text-center text-muted font-body text-xs">{t('স্পেসিফিকেশন শীঘ্রই যোগ করা হবে।')}</td></tr>
-                  ) : (
-                    techRows.map(([k, v]) => (
-                      <tr key={k} className="border-b border-border-base/50 last:border-b-0 transition-colors hover:bg-brand-bg/10">
-                        <td className="px-4 py-3 font-body text-[14.5px] font-semibold text-ink/90">{k}</td>
-                        <td className="px-4 py-3 font-body text-[14.5px] font-medium text-ink/80">{v}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+        <div className="border-b border-border-base py-8" id="ppSecFeatures" ref={(el) => { sectionRefs.current.ppSecFeatures = el; }}>
+          <SectionHeading icon={<SolidSparkIcon />}>
+            {t('প্রধান')} <span className="text-brand-light">{t('ফিচারস')}</span>
+          </SectionHeading>
+          {features.length ? (
+            <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+              {features.map((f, i) => <FeatureItem key={i} text={f} />)}
             </div>
+          ) : (
+            <div className="font-body text-[13.5px] text-muted">{t('এই প্রোডাক্টের features এখনো যোগ হয়নি।')}</div>
+          )}
+        </div>
 
-            {prod.powerInfo && (
-              <SpecCalloutBox icon={<PlugIcon />} title={t('পাওয়ার / কানেকশন তথ্য')} tone="amber">
-                {prod.powerInfo.split('\n').filter((l) => l.trim()).map((l, i) => (
-                  <div key={i}>{renderLinkedText(l.trim())}</div>
-                ))}
-              </SpecCalloutBox>
-            )}
+        <div className="border-b border-border-base py-8" id="ppSecSpecs" ref={(el) => { sectionRefs.current.ppSecSpecs = el; }}>
+          <SectionHeading icon={<SolidWrenchIcon />}>
+            {t('কারিগরি')} <span className="text-brand-light">{t('স্পেসিফিকেশন')}</span>
+          </SectionHeading>
+          <div className="w-full overflow-hidden rounded-[18px] border border-border-base/80 bg-white shadow-xs">
+            {/*
+              🛡️ Safari/WebKit ফিক্স (ভার্সন ২): মূল কারণ ছিল `border-collapse: collapse`
+              মোডে `<tr>`/`<th>`-এর ব্যাকগ্রাউন্ড গ্র্যাডিয়েন্ট Safari প্রতিটা সেল আলাদা করে
+              পেইন্ট করে (মাঝে সিম দেখায়)। আগে এটা ঠিক করতে গ্র্যাডিয়েন্ট প্রতিটা <th>-এ
+              আলাদা করে বসানো হয়েছিল — কিন্তু তাতে Android/Chrome-এ উল্টো দুই টুকরার
+              মতো দেখাচ্ছিল (দুটো আলাদা গ্র্যাডিয়েন্ট কলামের সীমানায় টোন মেলে না)।
 
-            {pkg && (
-              <SpecCalloutBox icon={<BoxIcon />} title={lang === 'en' ? 'Packaging Content' : 'প্যাকেজিং কন্টেন্ট'} tone="blue">
-                {pkg.split('\n').filter((l) => l.trim()).map((l, i) => (
-                  <div key={i}>{renderLinkedText(l.trim())}</div>
-                ))}
-              </SpecCalloutBox>
-            )}
+              এবারের সমাধান: হেডারটা পুরোপুরি <table>-এর বাইরে একটা সাধারণ flex div
+              দিয়ে বানানো (একটামাত্র ব্যাকগ্রাউন্ড — কোনো table/border-collapse পেইন্টিং
+              কোয়ার্কই নেই, তাই দুই ব্রাউজারেই নিশ্চিতভাবে অভিন্ন দেখাবে), আর নিচের আসল
+              <table>-এ `<colgroup>` দিয়ে কলাম-width স্পষ্টভাবে বেঁধে দেওয়া হলো (৩৮%/৬২%) —
+              এতে header-এর flex split আর নিচের ডেটা-রো-এর কলাম ঠিক একই জায়গায় মিলবে।
+              <tbody>-এর বর্ডার/স্টাইল অবিকল আগের মতোই অক্ষত রাখা হয়েছে, কোনো পরিবর্তন
+              হয়নি, তাই সেখানে নতুন কোনো রিগ্রেশনের ঝুঁকি নেই।
+            */}
+            <div aria-hidden="true" className="flex border-b border-brand-light/35 bg-gradient-to-br from-[#F0F7FF] via-white to-[#EFF6FE]/75 dark:from-[#16233A] dark:via-[#131D31] dark:to-[#16233A]">
+              <div className="w-[38%] px-4 py-3 text-left font-body text-[13.5px] font-bold text-ink">{t('বিবরণ')}</div>
+              <div className="flex-1 px-4 py-3 text-left font-body text-[13.5px] font-bold text-ink">{lang === 'en' ? 'Details' : 'তথ্য'}</div>
+            </div>
+            {/* table-fixed: colgroup-এর width-কে জোরপূর্বক মানতে বাধ্য করে (content অনুযায়ী
+                অটো-অ্যাডজাস্ট না করে), যাতে উপরের flex হেডারের সাথে কলাম ঠিক মিলে যায় */}
+            <table className="w-full table-fixed border-collapse text-[14px]">
+              <colgroup>
+                <col className="w-[38%]" />
+                <col />
+              </colgroup>
+              <thead className="sr-only">
+                <tr>
+                  <th scope="col">{lang === 'en' ? 'Specification' : 'স্পেসিফিকেশন'}</th>
+                  <th scope="col">{lang === 'en' ? 'Details' : 'বিবরণ'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {techRows.length === 0 ? (
+                  <tr><td colSpan={2} className="p-4 text-center text-muted font-body text-xs">{t('স্পেসিফিকেশন শীঘ্রই যোগ করা হবে।')}</td></tr>
+                ) : (
+                  techRows.map(([k, v]) => (
+                    <tr key={k} className="border-b border-border-base/50 last:border-b-0 transition-colors hover:bg-brand-bg/10">
+                      <td className="px-4 py-3 font-body text-[14.5px] font-semibold text-ink/90">{k}</td>
+                      <td className="px-4 py-3 font-body text-[14.5px] font-medium text-ink/80">{v}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
-        )}
 
-        {hasExtra && (
-          <div className="border-b border-border-base py-8" id="ppSecExtra" ref={(el) => { sectionRefs.current.ppSecExtra = el; }}>
-            <SectionHeading icon={<SolidDocIcon />}>
-              {t('অতিরিক্ত')} <span className="text-brand-light">{t('তথ্য')}</span>
-            </SectionHeading>
-            {(prod.infoBoxes && prod.infoBoxes.length) ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {prod.infoBoxes.map((box, i) => (
-                  <div key={i} className="rounded-brand border border-border-base bg-white p-4 shadow-sh1">
-                    <div className="mb-2 text-[15.5px] font-bold text-ink">{box.title}</div>
-                    <div className="whitespace-pre-line font-body text-[15px] leading-[1.85] text-ink/85">{renderLinkedText(box.body)}</div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="font-body text-[13.5px] text-muted">{t('এই প্রোডাক্টের জন্য অতিরিক্ত তথ্য এখনো যোগ হয়নি।')}</div>
-            )}
-          </div>
-        )}
+          {prod.powerInfo && (
+            <SpecCalloutBox icon={<PlugIcon />} title={t('পাওয়ার / কানেকশন তথ্য')} tone="amber">
+              {prod.powerInfo.split('\n').filter((l) => l.trim()).map((l, i) => (
+                <div key={i}>{renderLinkedText(l.trim())}</div>
+              ))}
+            </SpecCalloutBox>
+          )}
+
+          {pkg && (
+            <SpecCalloutBox icon={<BoxIcon />} title={lang === 'en' ? 'Packaging Content' : 'প্যাকেজিং কন্টেন্ট'} tone="blue">
+              {pkg.split('\n').filter((l) => l.trim()).map((l, i) => (
+                <div key={i}>{renderLinkedText(l.trim())}</div>
+              ))}
+            </SpecCalloutBox>
+          )}
+        </div>
+
+        <div className="border-b border-border-base py-8" id="ppSecExtra" ref={(el) => { sectionRefs.current.ppSecExtra = el; }}>
+          <SectionHeading icon={<SolidDocIcon />}>
+            {t('অতিরিক্ত')} <span className="text-brand-light">{t('তথ্য')}</span>
+          </SectionHeading>
+          {(prod.infoBoxes && prod.infoBoxes.length) ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {prod.infoBoxes.map((box, i) => (
+                <div key={i} className="rounded-brand border border-border-base bg-white p-4 shadow-sh1">
+                  <div className="mb-2 text-[15.5px] font-bold text-ink">{box.title}</div>
+                  <div className="whitespace-pre-line font-body text-[15px] leading-[1.85] text-ink/85">{renderLinkedText(box.body)}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="font-body text-[13.5px] text-muted">{t('এই প্রোডাক্টের জন্য অতিরিক্ত তথ্য এখনো যোগ হয়নি।')}</div>
+          )}
+        </div>
 
         <div className="border-b border-border-base py-8" id="ppSecFaq" ref={(el) => { sectionRefs.current.ppSecFaq = el; }}>
           {faqs.length > 0 && (
