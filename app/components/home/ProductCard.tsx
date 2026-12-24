@@ -80,25 +80,19 @@ function ProdImg({ imgVal, name, lazy }: { imgVal?: string; name: string; lazy?:
   // একবার ব্যর্থ হলে ১.৫s পর আবার চেষ্টা; দ্বিতীয়বারও ব্যর্থ হলে তবেই 📦
   const { attempt, waiting, failed, onError } = useImageRetry(1);
   const isUrl = typeof imgVal === 'string' && (imgVal.startsWith('http://') || imgVal.startsWith('https://'));
-  // ১:১ (বা চওড়া) ছবি লম্বা কার্ডে cover করলে ~৪৩% কাটা যায়। তাই মাপ দেখে: পুরো ছবি উপরে, পেছনে ওই ছবিরই ঝাপসা রূপ।
-  // লম্বা ছবি আগের মতোই cover। ঝাপসা স্তর currentSrc ব্যবহার করে, তাই নতুন কোনো রিকোয়েস্ট নেই।
-  const [squareSrc, setSquareSrc] = useState<string | null>(null);
+  // ১:১ (বা চওড়া) ছবি লম্বা কার্ডে cover করলে ~৪৩% কাটা যায়। তাই মাপ দেখে: পুরো ছবি উপরে, নিচের বাকি অংশ সাদা।
+  // লম্বা ছবি আগের মতোই cover।
+  const [squareSrc, setSquareSrc] = useState(false);
   const measure = (el: HTMLImageElement | null) => {
     if (!el || !el.complete || !el.naturalHeight) return;
-    if (el.naturalWidth / el.naturalHeight >= 0.9) setSquareSrc(el.currentSrc || el.src);
+    if (el.naturalWidth / el.naturalHeight >= 0.9) setSquareSrc(true);
   };
   if (!imgVal) return <span className="text-[52px]">📦</span>;
   if (isUrl && !failed) {
     const productSrcSet = buildImageSrcSet(imgVal, PRODUCT_SRCSET_WIDTHS);
     return (
       <>
-      {squareSrc && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 scale-125 bg-cover bg-bottom blur-xl"
-          style={{ backgroundImage: `url("${squareSrc}")` }}
-        />
-      )}
+      {squareSrc && <span aria-hidden="true" className="absolute inset-0 bg-white" />}
       <img
         ref={measure}
         onLoad={(e) => measure(e.currentTarget)}
