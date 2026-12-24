@@ -104,8 +104,8 @@ export default function ShippingClient() {
         <ul className={policyUlClass}>
           <PolicyBulletPoint>
             {lang === 'en'
-              ? 'Orders below ৳4,000: A nominal advance of ৳200 is verified via bKash Send Money to confirm customer intent.'
-              : '৪,০০০ টাকার নিচে অর্ডার: ফিক্সড ২০০ টাকা বিকাশ সেন্ড মানির মাধ্যমে অগ্রিম যাচাই করে অর্ডার কনফার্ম করা হয়।'}
+              ? 'Orders below ৳4,000: A nominal advance of ৳200 is verified via bKash or Nagad Send Money to confirm customer intent.'
+              : '৪,০০০ টাকার নিচে অর্ডার: ফিক্সড ২০০ টাকা বিকাশ বা নগদ সেন্ড মানির মাধ্যমে অগ্রিম যাচাই করে অর্ডার কনফার্ম করা হয়।'}
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {lang === 'en'

@@ -26,6 +26,7 @@ export interface Order {
   shippingCost?: number;
   shipping?: string;
   advancePaid?: number;
+  paymentMethod?: string;
   couponCode?: string;
   discountAmount?: number;
 }

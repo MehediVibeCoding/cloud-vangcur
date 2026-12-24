@@ -111,6 +111,7 @@ export interface Order {
   shippingCost?: number;
   shipping?: string;
   advancePaid?: number;
+  paymentMethod?: string;
   payment?: OrderPayment;
   userId?: string;
   custEmail?: string;

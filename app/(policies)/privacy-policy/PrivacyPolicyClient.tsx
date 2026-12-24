@@ -119,8 +119,8 @@ export default function PrivacyPolicyClient() {
         <ul className={policyUlClass}>
           <PolicyBulletPoint>
             {lang === 'en'
-              ? 'Order Fulfillment Details: Customer full name, mobile number, district, detailed home delivery address, optional email address, and bKash transaction references for payment verification.'
-              : 'অর্ডার সংক্রান্ত তথ্য: গ্রাহকের পূর্ণ নাম, মোবাইল নম্বর, জেলা, বিস্তারিত ঠিকানা, ঐচ্ছিক ইমেইল এবং পেমেন্ট যাচাইয়ের জন্য বিকাশ ট্রানজেকশন রেফারেন্স বা শেষ ৪ ডিজিট।'}
+              ? 'Order Fulfillment Details: Customer full name, mobile number, district, detailed home delivery address, optional email address, and bKash or Nagad transaction references for payment verification.'
+              : 'অর্ডার সংক্রান্ত তথ্য: গ্রাহকের পূর্ণ নাম, মোবাইল নম্বর, জেলা, বিস্তারিত ঠিকানা, ঐচ্ছিক ইমেইল এবং পেমেন্ট যাচাইয়ের জন্য বিকাশ বা নগদ ট্রানজেকশন রেফারেন্স বা শেষ ৪ ডিজিট।'}
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {lang === 'en'
@@ -191,8 +191,8 @@ export default function PrivacyPolicyClient() {
         <ul className={policyUlClass}>
           <PolicyBulletPoint>
             {lang === 'en'
-              ? 'Processing customer orders, verifying bKash advance payments, and generating official sales invoices.'
-              : 'অর্ডার প্রসেস করা, বিকাশ অগ্রিম পেমেন্ট যাচাই করা এবং মেমো/ইনভয়েস তৈরি করার জন্য।'}
+              ? 'Processing customer orders, verifying bKash or Nagad advance payments, and generating official sales invoices.'
+              : 'অর্ডার প্রসেস করা, বিকাশ বা নগদ অগ্রিম পেমেন্ট যাচাই করা এবং মেমো/ইনভয়েস তৈরি করার জন্য।'}
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {lang === 'en'
@@ -230,8 +230,8 @@ export default function PrivacyPolicyClient() {
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {lang === 'en'
-              ? 'bKash Payment Verification: Verified via transaction ID and reference digits. We never capture or access your personal bKash PIN.'
-              : 'বিকাশ ভেরিফিকেশন: পেমেন্ট রেফারেন্স মিলিয়ে নিশ্চিত করা হয়; কোনো পিন বা ওটিপি সংগ্রহ করা হয় না।'}
+              ? 'Payment Verification: Verified via transaction ID and reference digits. We never capture or access your personal bKash or Nagad PIN.'
+              : 'পেমেন্ট ভেরিফিকেশন: পেমেন্ট রেফারেন্স মিলিয়ে নিশ্চিত করা হয়; কোনো পিন বা ওটিপি সংগ্রহ করা হয় না।'}
           </PolicyBulletPoint>
         </ul>
       </PolicySection>

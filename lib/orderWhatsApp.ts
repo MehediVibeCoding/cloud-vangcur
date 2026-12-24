@@ -43,7 +43,7 @@ export function buildWhatsAppOrderUrl(o: WhatsAppOrder, lang: 'bn' | 'en'): stri
     o.shippingLabel ? `${l('শিপিং', 'Shipping')}: ${o.shippingLabel}` : null,
     '',
     o.txn ? `TrxID: ${o.txn}` : null,
-    o.last4 ? `${l('বিকাশ নম্বরের শেষ ৪ ডিজিট', 'Last 4 digits of bKash number')}: ${o.last4}` : null,
+    o.last4 ? `${l('পেমেন্ট নম্বরের শেষ ৪ ডিজিট', 'Last 4 digits of payment number')}: ${o.last4}` : null,
     !paid && o.advance > 0 ? l('অগ্রিম এখনো পাঠাইনি।', 'I have not sent the advance yet.') : null,
   ];
   const text = lines.filter((line): line is string => line !== null).join('\n');

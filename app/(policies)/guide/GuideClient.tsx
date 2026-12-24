@@ -237,7 +237,7 @@ export default function GuideClient() {
 
       <PolicySection
         icon={<StepsCheckIcon />}
-        title={lang === 'en' ? '5. 3-Step Simple Checkout & Tiered bKash Advance' : '৫. ৩-ধাপের সহজ চেকআউট ও ৩-টায়ার বিকাশ অগ্রিম পেমেন্ট'}
+        title={lang === 'en' ? '5. 3-Step Simple Checkout & Tiered bKash/Nagad Advance' : '৫. ৩-ধাপের সহজ চেকআউট ও ৩-টায়ার বিকাশ/নগদ অগ্রিম পেমেন্ট'}
       >
         <p className={policyPClass}>
           {lang === 'en'
@@ -257,13 +257,13 @@ export default function GuideClient() {
         </ul>
 
         <div className={policySubheadingClass}>
-          {lang === 'en' ? 'Step 2: Tiered Advance Payment via bKash Send Money' : 'ধাপ ২: ৩-টায়ার বিকাশ অগ্রিম পেমেন্ট'}
+          {lang === 'en' ? 'Step 2: Tiered Advance Payment via bKash or Nagad Send Money' : 'ধাপ ২: ৩-টায়ার বিকাশ/নগদ অগ্রিম পেমেন্ট'}
         </div>
         <ul className={policyUlClass}>
           <PolicyBulletPoint>
             {lang === 'en'
-              ? `Orders below ৳4,000: Send Money a fixed ৳200 advance to our official bKash number (${BKASH_NUMBER_LABEL}) or scan the on-screen QR code.`
-              : `৪,০০০ টাকার নিচে অর্ডার: ফিক্সড ২০০ টাকা বিকাশ সেন্ড মানি করুন (${BKASH_NUMBER_LABEL}) অথবা স্ক্রিনের কিউআর কোড স্ক্যান করুন।`}
+              ? `Orders below ৳4,000: Send Money a fixed ৳200 advance to our official bKash or Nagad number (${BKASH_NUMBER_LABEL}) or scan the on-screen QR code.`
+              : `৪,০০০ টাকার নিচে অর্ডার: ফিক্সড ২০০ টাকা বিকাশ বা নগদ সেন্ড মানি করুন (${BKASH_NUMBER_LABEL}) অথবা স্ক্রিনের কিউআর কোড স্ক্যান করুন।`}
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {lang === 'en'
@@ -277,8 +277,8 @@ export default function GuideClient() {
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {lang === 'en'
-              ? 'Enter either the 10-character bKash Transaction ID (TxnID) or the Last 4 Digits of your payment number.'
-              : 'বিকাশ সেন্ড মানি করে ১০ ডিজিটের TxnID অথবা যে নম্বর থেকে টাকা পাঠিয়েছেন তার শেষ ৪ ডিজিট বক্সে লিখুন।'}
+              ? 'Enter either the bKash or Nagad Transaction ID (TxnID) or the Last 4 Digits of your payment number.'
+              : 'বিকাশ বা নগদ সেন্ড মানি করে TxnID অথবা যে নম্বর থেকে টাকা পাঠিয়েছেন তার শেষ ৪ ডিজিট বক্সে লিখুন।'}
           </PolicyBulletPoint>
         </ul>
 
@@ -302,7 +302,7 @@ export default function GuideClient() {
           <PolicyBulletPoint>
             {lang === 'en'
               ? 'Fast Verification: After submitting, our support team matches your payment details within 5 to 10 minutes (maximum 30 minutes).'
-              : 'দ্রুত ভেরিফিকেশন: অর্ডার সাবমিটের পর আমাদের সাপোর্ট টিম ৫–১০ মিনিটের মধ্যে বিকাশ পেমেন্ট নিশ্চিত করে অর্ডার কনফার্ম করে।'}
+              : 'দ্রুত ভেরিফিকেশন: অর্ডার সাবমিটের পর আমাদের সাপোর্ট টিম ৫–১০ মিনিটের মধ্যে বিকাশ বা নগদ পেমেন্ট নিশ্চিত করে অর্ডার কনফার্ম করে।'}
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {lang === 'en'
