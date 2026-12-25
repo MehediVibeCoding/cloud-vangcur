@@ -97,7 +97,7 @@ export function readLatestGuestOrder(): { id: string; orderNum: string; phone: s
 const ORDER_PUBLIC_COLUMNS =
   'id, order_num, date, customer_name, customer_phone, customer_district, customer_address, customer_email, ' +
   'items, shipping, shipping_cost, subtotal, total, payment_txn, payment_last4, status, user_id, ' +
-  'created_at, coupon_code, discount_amount, advance_paid';
+  'created_at, coupon_code, discount_amount, advance_paid, payment_method';
 
 export async function fetchFullOrder(
   supabase: SupabaseClient,

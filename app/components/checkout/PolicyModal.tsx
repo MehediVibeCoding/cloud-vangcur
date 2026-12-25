@@ -204,8 +204,8 @@ export default function PolicyModal({ open, onClose, onAgreeAndConfirm }: Policy
                     <span className="mt-1.5 block h-1.5 w-1.5 shrink-0 rounded-full bg-brand-light" />
                     <span>
                       {lang === 'en'
-                        ? 'Ensure that your Full Name, 11-digit mobile number, district, detailed delivery address, and bKash transaction details are 100% accurate before confirming.'
-                        : 'অর্ডার সম্পন্ন করার পূর্বে আপনার পূর্ণ নাম, ১১ ডিজিটের সচল মোবাইল নম্বর, জেলা, বিস্তারিত ঠিকানা এবং বিকাশ ট্রানজেকশন তথ্য সঠিকভাবে প্রদান করুন।'}
+                        ? 'Ensure that your Full Name, 11-digit mobile number, district, detailed delivery address, and bKash or Nagad transaction details are 100% accurate before confirming.'
+                        : 'অর্ডার সম্পন্ন করার পূর্বে আপনার পূর্ণ নাম, ১১ ডিজিটের সচল মোবাইল নম্বর, জেলা, বিস্তারিত ঠিকানা এবং বিকাশ বা নগদ ট্রানজেকশন তথ্য সঠিকভাবে প্রদান করুন।'}
                     </span>
                   </li>
                   <li className={liClass}>

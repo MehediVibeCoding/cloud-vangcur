@@ -495,7 +495,8 @@ async function placeOrder(payload: OrderPayload, ctx: RescueContext): Promise<Cr
       service
         .from('custom_products')
         .select('id, cat, name, price, stock, imgs')
-        .in('id', targetProductIds),
+        .in('id', targetProductIds)
+        .eq('is_hidden', false), // অনুমোদন বাকি (লুকানো) পণ্যে অর্ডার নয়
       service.from('product_costs').select('product_id, unit_profit').in('product_id', targetProductIds),
       fetchShipConfig(service),
     ]);

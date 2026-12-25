@@ -39,6 +39,7 @@ export function mapSupabaseOrderRow(row: Record<string, unknown>): Order {
     advancePaid: Number(row.advance_paid ?? row.advancePaid ?? 200),
     items,
     customer,
+    paymentMethod: (row.payment_method as string) || undefined,
     couponCode: (row.coupon_code as string) || (row.couponCode as string) || undefined,
     discountAmount: Number(row.discount_amount ?? row.discountAmount ?? 0),
     payment: (row.payment as Order['payment']) || {

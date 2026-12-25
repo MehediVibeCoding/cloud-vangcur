@@ -591,7 +591,7 @@ export default function StatusClient() {
                   </span>
                   <div>
                     <strong className="block font-body text-[12.5px] font-bold text-ink">{t('পেমেন্ট ভেরিফিকেশন')}</strong>
-                    <span className="font-body text-[11px] text-muted">{t('বিকাশ ট্রানজেকশন যাচাই করা হচ্ছে')}</span>
+                    <span className="font-body text-[11px] text-muted">{t('পেমেন্ট যাচাই করা হচ্ছে')}</span>
                   </div>
                 </div>
 

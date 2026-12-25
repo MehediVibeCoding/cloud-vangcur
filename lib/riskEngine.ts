@@ -404,7 +404,7 @@ const TXN_ID_RE = /^[A-Z0-9]{6,12}$/;
 const FAKE_TXN_SERIES_SET = new Set(FAKE_TXN_NUMBER_SERIES);
 
 function gradeAdvance(advance: RiskAdvance, phone: string): { value: number | null; note: string } {
-  if (advance.verified) return { value: 1, note: 'বিকাশ পেমেন্ট স্বয়ংক্রিয়ভাবে যাচাই হয়েছে' };
+  if (advance.verified) return { value: 1, note: 'পেমেন্ট স্বয়ংক্রিয়ভাবে যাচাই হয়েছে' };
   if (!advance.senderNumber && !advance.transactionId) return { value: null, note: 'অগ্রিম পেমেন্টের তথ্য নেই' };
 
   let value = 0.5;
@@ -437,9 +437,9 @@ function gradeAdvance(advance: RiskAdvance, phone: string): { value: number | nu
     else if (senderTail.length >= 4) matched = phoneDigits.endsWith(senderTail);
 
     if (matched) {
-      value = 1; note = 'বিকাশ প্রেরকের নম্বর অর্ডারের ফোনের সাথে মিলেছে';
+      value = 1; note = 'পেমেন্ট প্রেরকের নম্বর অর্ডারের ফোনের সাথে মিলেছে';
     } else if (senderTail.length >= 4) {
-      value = Math.min(value, 0.4); note = 'বিকাশ প্রেরকের নম্বর অর্ডারের ফোনের সাথে মিলছে না';
+      value = Math.min(value, 0.4); note = 'পেমেন্ট প্রেরকের নম্বর অর্ডারের ফোনের সাথে মিলছে না';
     }
   }
 

@@ -428,7 +428,7 @@ export const staticDictionary: Record<string, string> = {
   'অর্ডার রিসিভড': 'Order Received',
   'সিস্টেমে সফলভাবে জমা হয়েছে': 'Successfully submitted to the system',
   'পেমেন্ট ভেরিফিকেশন': 'Payment Verification',
-  'বিকাশ ট্রানজেকশন যাচাই করা হচ্ছে': 'Verifying bKash transaction',
+  'পেমেন্ট যাচাই করা হচ্ছে': 'Verifying payment',
   'অর্ডার কনফার্ম': 'Order Confirmation',
   'পেমেন্ট সঠিক হলে কনফার্ম হবে': 'Will be confirmed once payment is verified',
   'আপনি চাইলে এখন ওয়েবসাইট ব্রাউজ করতে পারেন।': 'You can browse the website in the meantime.',

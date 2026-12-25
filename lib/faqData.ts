@@ -16,9 +16,9 @@ export interface Faq {
 export const DEFAULT_FAQS: Faq[] = [
   {
     q: 'আপনারা কি ক্যাশ অন ডেলিভারিতে প্রোডাক্ট দেন?',
-    a: 'হ্যাঁ, ক্যাশ অন ডেলিভারিতে (COD) পণ্য দিই। তবে অর্ডার নিশ্চিত করতে আগে বিকাশ সেন্ড মানিতে সামান্য অগ্রিম দিতে হয়। ডেলিভারি চার্জসহ মোট বিল ৪,০০০ টাকার নিচে হলে অগ্রিম ফিক্সড ২০০ টাকা, আর ৪,০০০ থেকে ২০,০০০ টাকার মধ্যে হলে মোট বিলের ৫%। বাকি টাকা পার্সেল হাতে পেয়ে ডেলিভারিম্যানকে দেবেন। বিস্তারিত [শিপিং নীতিমালা](/shipping) পেজে আছে।',
+    a: 'হ্যাঁ, ক্যাশ অন ডেলিভারিতে (COD) পণ্য দিই। তবে অর্ডার নিশ্চিত করতে আগে বিকাশ বা নগদ সেন্ড মানিতে সামান্য অগ্রিম দিতে হয়। ডেলিভারি চার্জসহ মোট বিল ৪,০০০ টাকার নিচে হলে অগ্রিম ফিক্সড ২০০ টাকা, আর ৪,০০০ থেকে ২০,০০০ টাকার মধ্যে হলে মোট বিলের ৫%। বাকি টাকা পার্সেল হাতে পেয়ে ডেলিভারিম্যানকে দেবেন। বিস্তারিত [শিপিং নীতিমালা](/shipping) পেজে আছে।',
     qEn: 'Do you offer Cash on Delivery?',
-    aEn: 'Yes, we offer Cash on Delivery (COD). To confirm your order you first pay a small advance via bKash Send Money: a fixed ৳200 if your total bill (including delivery charge) is below ৳4,000, or 5% of the total bill if it is between ৳4,000 and ৳20,000. You pay the remaining amount to the delivery man when you receive the parcel. See our [Shipping Policy](/shipping) for details.',
+    aEn: 'Yes, we offer Cash on Delivery (COD). To confirm your order you first pay a small advance via bKash or Nagad Send Money: a fixed ৳200 if your total bill (including delivery charge) is below ৳4,000, or 5% of the total bill if it is between ৳4,000 and ৳20,000. You pay the remaining amount to the delivery man when you receive the parcel. See our [Shipping Policy](/shipping) for details.',
   },
   {
     q: 'আপনারা কি ঢাকার বাইরে ডেলিভারি করেন? ডেলিভারি চার্জ কত?',

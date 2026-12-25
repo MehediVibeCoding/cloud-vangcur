@@ -100,6 +100,10 @@ export async function GET(req: NextRequest) {
     const remaining = Number(claimRow.remaining);
 
     const order = mapSupabaseOrderRow(row);
+    if (!order.paymentMethod) {
+      const { data: pm } = await service.from('orders').select('payment_method').eq('id', verifiedId).maybeSingle();
+      order.paymentMethod = (pm?.payment_method as string) || undefined;
+    }
     const contact = {
       phoneLabel: DEFAULT_FOOTER.contact.phoneLabel,
       email: DEFAULT_FOOTER.contact.email,

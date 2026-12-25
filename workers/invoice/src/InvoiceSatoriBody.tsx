@@ -353,7 +353,7 @@ export function InvoiceSatoriBody({
               <rect x="2" y="5" width="20" height="14" rx="2" />
               <line x1="2" y1="10" x2="22" y2="10" />
             </svg>
-          <span>Payment: {advancePaid > 0 ? 'bKash (Verified)' : 'Cash on Delivery'}</span>
+          <span>Payment: {advancePaid > 0 ? `${order.paymentMethod === 'nagad' ? 'Nagad' : order.paymentMethod === 'bank' ? 'Bank' : order.paymentMethod === 'bkash' ? 'bKash' : 'Advance'} (Verified)` : 'Cash on Delivery'}</span>
           </div>
           <span style={{ color: '#BAE0FD', marginRight: 10 }}>|</span>
           <div style={{ display: 'flex', alignItems: 'center' }}>

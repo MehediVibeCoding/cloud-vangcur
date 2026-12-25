@@ -39,10 +39,17 @@ export async function POST(req: NextRequest) {
     }
 
     const rows = (Array.isArray(data) ? data : []) as UnmatchedRow[];
+    // কোন মাধ্যমের টাকা (বিকাশ/নগদ) — অ্যালার্টে ঠিক নাম দেখানোর জন্য
+    const providerById = new Map<string, string>();
+    if (rows.length) {
+      const { data: extra } = await supabase.from('bkash_inbox').select('id, provider').in('id', rows.map((r) => r.id));
+      for (const x of (extra ?? []) as { id: number | string; provider: string | null }[]) providerById.set(String(x.id), x.provider || 'bkash');
+    }
     const results = await Promise.all(
       rows.map(async (row) => {
         const waitedMinutes = Math.max(120, Math.floor((Date.now() - new Date(row.created_at).getTime()) / 60000));
         const ok = await sendTelegramUnmatchedBkashAlert({
+          provider: providerById.get(String(row.id)),
           trxId: row.trx_id,
           senderNumber: row.sender_number,
           senderLast4: row.sender_last4,

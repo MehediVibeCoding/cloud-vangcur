@@ -147,8 +147,8 @@ export default function TermsClient() {
         <ul className={policyUlClass}>
           <PolicyBulletPoint>
             {lang === 'en'
-              ? 'Before confirming an order, ensure that your full name, active mobile number, district, detailed delivery address, and payment verification details (bKash TxnID or last 4 digits) are 100% accurate.'
-              : 'অর্ডার সম্পন্ন করার পূর্বে অবশ্যই আপনার পূর্ণ নাম, সচল মোবাইল নম্বর, জেলা, বিস্তারিত ঠিকানা এবং পেমেন্ট ভেরিফিকেশন তথ্য (বিকাশ ট্রানজেকশন আইডি বা শেষ ৪ ডিজিট) সঠিকভাবে প্রদান করুন।'}
+              ? 'Before confirming an order, ensure that your full name, active mobile number, district, detailed delivery address, and payment verification details (bKash or Nagad TxnID, or last 4 digits) are 100% accurate.'
+              : 'অর্ডার সম্পন্ন করার পূর্বে অবশ্যই আপনার পূর্ণ নাম, সচল মোবাইল নম্বর, জেলা, বিস্তারিত ঠিকানা এবং পেমেন্ট ভেরিফিকেশন তথ্য (বিকাশ বা নগদ ট্রানজেকশন আইডি, অথবা শেষ ৪ ডিজিট) সঠিকভাবে প্রদান করুন।'}
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {lang === 'en'
@@ -175,7 +175,7 @@ export default function TermsClient() {
         <ul className={policyUlClass}>
           <PolicyBulletPoint>
             {lang === 'en'
-              ? 'Tiered Advance Policy: To prevent fake bookings, orders below ৳4,000 require a fixed ৳200 advance. Orders between ৳4,000–৳20,000 require a 5% advance (on the total bill, including delivery charge) via bKash Send Money.'
+              ? 'Tiered Advance Policy: To prevent fake bookings, orders below ৳4,000 require a fixed ৳200 advance. Orders between ৳4,000–৳20,000 require a 5% advance (on the total bill, including delivery charge) via bKash or Nagad Send Money.'
               : 'অগ্রিম পেমেন্ট নীতিমালা: ফেক অর্ডার ও পার্সেল রিটার্ন রোধে ৪,০০০ টাকার নিচের অর্ডারে ফিক্সড ২০০ টাকা এবং ডেলিভারি চার্জসহ ৪,০০০ থেকে ২০,০০০ টাকার মোট বিলের অর্ডারে ৫% অগ্রিম পরিশোধ করতে হবে।'}
           </PolicyBulletPoint>
           <PolicyBulletPoint>
@@ -185,8 +185,8 @@ export default function TermsClient() {
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {lang === 'en'
-              ? 'Security Guarantee: Vangcur will never ask for your bKash PIN, OTP, or card passwords. Verification is done solely via transaction reference.'
-              : 'নিরাপত্তা নিশ্চয়তা: Vangcur কখনো গ্রাহকের বিকাশ পিন, ওটিপি বা কার্ড পাসওয়ার্ড চায় না বা সংরক্ষণ করে না।'}
+              ? 'Security Guarantee: Vangcur will never ask for your bKash or Nagad PIN, OTP, or card passwords. Verification is done solely via transaction reference.'
+              : 'নিরাপত্তা নিশ্চয়তা: Vangcur কখনো গ্রাহকের বিকাশ বা নগদ পিন, ওটিপি বা কার্ড পাসওয়ার্ড চায় না বা সংরক্ষণ করে না।'}
           </PolicyBulletPoint>
         </ul>
       </PolicySection>

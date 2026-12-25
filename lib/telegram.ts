@@ -256,6 +256,7 @@ export async function sendTelegramSlaAlert(info: TelegramSlaAlert): Promise<bool
 }
 
 interface TelegramUnmatchedBkash {
+  provider?: string | null;
   trxId: string | null;
   senderNumber: string | null;
   senderLast4: string | null;
@@ -274,12 +275,12 @@ export async function sendTelegramUnmatchedBkashAlert(info: TelegramUnmatchedBka
   const mins = info.waitedMinutes % 60;
   const waited = hours > 0 ? `${hours} ঘণ্টা ${mins} মিনিট` : `${mins} মিনিট`;
 
-  const message = `<b>⚠️ মিলছে না এমন বিকাশ পেমেন্ট!</b>\n` +
+  const message = `<b>⚠️ মিলছে না এমন ${info.provider === 'nagad' ? 'নগদ' : 'বিকাশ'} পেমেন্ট!</b>\n` +
     `<b>TrxID:</b> <code>${e(info.trxId || 'N/A')}</code>\n` +
     `<b>প্রেরক:</b> <code>${e(info.senderNumber || (info.senderLast4 ? `****${info.senderLast4}` : 'N/A'))}</code>\n` +
     `<b>টাকার অংক:</b> ৳${Number(info.amount || 0).toLocaleString('en-US')}\n` +
     `টাকা এসেছে ${waited} আগে, কিন্তু এই ট্রানজেকশনের জন্য কোনো অর্ডার খুঁজে পাওয়া যায়নি।\n` +
-    `অনুগ্রহ করে দ্রুত অ্যাডমিন প্যানেলের বিকাশ ট্রানজেকশন পেজ চেক করুন বা ম্যানুয়ালি ব্যবস্থা নিন।`;
+    `অনুগ্রহ করে দ্রুত অ্যাডমিন প্যানেলের লেনদেন পেজ চেক করুন বা ম্যানুয়ালি ব্যবস্থা নিন।`;
 
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {

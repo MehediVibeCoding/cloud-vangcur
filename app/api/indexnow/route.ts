@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
   }
 
-  let body: { record?: { id?: number | string; name?: string } } | null = null;
+  let body: { record?: { id?: number | string; name?: string; is_hidden?: boolean } } | null = null;
   try {
     body = await req.json();
   } catch {
@@ -27,6 +27,9 @@ export async function POST(req: NextRequest) {
   if (!rec?.id || !rec?.name) {
     return NextResponse.json({ ok: false, reason: 'record id/name নেই' }, { status: 400 });
   }
+
+  // লুকানো (অনুমোদন বাকি) পণ্য সার্চ ইঞ্জিনে পাঠানো হবে না
+  if (rec.is_hidden) return NextResponse.json({ ok: true, skipped: 'hidden' });
 
   // একই পণ্য ঘন ঘন এডিট হলে (দাম/বিবরণ বারবার সেভ) প্রতিবার সাবমিট করলে IndexNow 429 দেয়। তাই প্রতি পণ্যে ঘন্টায় একবার।
   // স্কিপ হলেও ২০০ ফেরত — না হলে Supabase webhook (pg_net) এটাকে ব্যর্থ ধরে বারবার চেষ্টা করতে পারে।
