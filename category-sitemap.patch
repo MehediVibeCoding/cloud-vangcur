@@ -1,0 +1,267 @@
+diff --git a/app/category/[slug]/page.tsx b/app/category/[slug]/page.tsx
+index ab5cf68..48078ca 100644
+--- a/app/category/[slug]/page.tsx
++++ b/app/category/[slug]/page.tsx
+@@ -4,12 +4,13 @@ import { notFound } from 'next/navigation';
+ import { createClient } from '@supabase/supabase-js';
+ import { fetchProductsPage, PRODUCTS_PAGE_SIZE } from '@/lib/productData';
+ import { fetchCategories, makeCatSlug, DEFAULT_CATEGORIES } from '@/lib/categoryData';
++import { arrangeCategories } from '@/lib/categoryVisibility';
+ import { fetchHeroCards, DEFAULT_HERO_CARDS } from '@/lib/heroSliderData';
+ import { fetchShowcase, DEFAULT_SHOWCASE } from '@/lib/showcaseData';
+ import { fetchSettingsBatch, HOME_SETTING_KEYS } from '@/lib/storeSettingsBatch';
+ import { getServerLang } from '@/lib/i18n/getServerLang';
+ import { brandedTitle } from '@/lib/seoTitle';
+-import { categoryHasProductsCached } from '@/lib/productListingCache';
++import { categoryHasProductsCached, getListingOrderedRowsCached } from '@/lib/productListingCache';
+ import ClientHome from '@/app/ClientHome';
+ 
+ const SITE_URL = 'https://vangcur.com';
+@@ -124,6 +125,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
+       fetchShowcase(supabase, settings),
+     ])
+     : [DEFAULT_CATEGORIES, DEFAULT_HERO_CARDS, DEFAULT_SHOWCASE];
++  // শুধু প্রোডাক্টওয়ালা ক্যাটাগরি, সাজানো ক্রমে (lib/categoryVisibility.ts)
++  const visibleCategories = arrangeCategories(initialCategories, await getListingOrderedRowsCached());
+   const initialProducts = productsPage.products;
+   const initialHasMore = productsPage.hasMore;
+   const initialTotal = productsPage.total;
+@@ -135,7 +138,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
+       <h1 className="sr-only">{cat.name}</h1>
+       <ClientHome
+         initialProducts={initialProducts}
+-        initialCategories={initialCategories}
++        initialCategories={visibleCategories}
+         initialHeroCards={initialHeroCards}
+         initialCategory={cat.id}
+         initialHasMore={initialHasMore}
+diff --git a/app/components/home/ProductGrid.tsx b/app/components/home/ProductGrid.tsx
+index 7b3f564..2352d82 100644
+--- a/app/components/home/ProductGrid.tsx
++++ b/app/components/home/ProductGrid.tsx
+@@ -270,7 +270,7 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
+   // ক্যাটাগরিতে এখানেই (২৪-এর মধ্যে) সব প্রোডাক্ট দেখানো শেষ — সাইটের বাকি ক্যাটাগরিতে
+   // ফিরে যাওয়ার সাজেশন
+   const showCategoryEndBtn = !switching && !hasMore && activeCat !== 'all' && items.length > 0;
+-  const activeCategoryName = categoryName || cats.find((c) => c.id === activeCat)?.name;
++  const activeCategoryName = categoryName || cats.find((c) => c.id === activeCat)?.name || DEFAULT_CATEGORIES.find((c) => c.id === activeCat)?.name;
+ 
+   return (
+     <div className="mx-auto mb-11 min-h-[400px] max-w-[1300px] px-5 scroll-mt-20 sm:scroll-mt-24" id="prodSec">
+diff --git a/app/components/layout/Navbar.tsx b/app/components/layout/Navbar.tsx
+index e66a64a..f699a17 100644
+--- a/app/components/layout/Navbar.tsx
++++ b/app/components/layout/Navbar.tsx
+@@ -16,6 +16,7 @@ import { fetchCatalogIndex, productHref } from '@/lib/productData';
+ import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
+ import { searchProducts, matchCategories as matchCategoriesData } from '@/lib/searchData';
+ import { DEFAULT_CATEGORIES, fetchCategories, makeCatSlug, CATEGORY_FILTER_EVENT, brandifyCategoryIcon, scopeSvgIds } from '@/lib/categoryData';
++import { arrangeCategories } from '@/lib/categoryVisibility';
+ import { getRecentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } from '@/lib/recentSearches';
+ import { sanitizeSvgHtml } from '@/lib/sanitize';
+ import { WISHLIST_NAV_HIT_EVENT, OPEN_TRACK_ORDER_EVENT } from '@/lib/uiEvents';
+@@ -425,10 +426,12 @@ export default function Navbar({
+   const hasResults = searchResults.length > 0 || catResults.length > 0;
+   const desktopSearchExpanded = desktopSearchHovered || desktopSearchFocused || showDropdown;
+   const isDefaultView = showDropdown && !searchQuery.trim();
+-  const popularCategories = useMemo(
+-    () => DEFAULT_CATEGORIES.filter((c) => c.id !== 'all').slice(0, 4),
+-    [],
+-  );
++  // প্রোডাক্ট-ডেটা লোড হওয়ার পর শুধু প্রোডাক্টওয়ালা ক্যাটাগরি থেকে প্রথম ৪টা
++  const [popularCategories, setPopularCategories] = useState<Category[]>([]);
++  const refreshPopular = useCallback(() => {
++    if (!prodsRef.current.length) return;
++    setPopularCategories(arrangeCategories(catsRef.current, prodsRef.current).filter((c) => c.id !== 'all').slice(0, 4));
++  }, []);
+   const popularSearches = DEFAULT_POPULAR_SEARCHES;
+ 
+   // প্রি-ফেচ শুধু ব্রাউজার idle হলে — প্রথম লোডে LCP ও হাইড্রেশনের সাথে নেটওয়ার্ক-প্রতিযোগিতা এড়াতে।
+@@ -469,6 +472,7 @@ export default function Navbar({
+       if (cached.cats && cached.cats.length) {
+         catsRef.current = cached.cats;
+       }
++      refreshPopular();
+       return Promise.resolve();
+     }
+ 
+@@ -488,6 +492,7 @@ export default function Navbar({
+         }
+ 
+         setCachedSearchData(prodsRef.current, catsRef.current);
++        refreshPopular();
+       } catch {
+         // fail safe
+       } finally {
+@@ -497,7 +502,7 @@ export default function Navbar({
+     })();
+     searchDataPromiseRef.current = promise;
+     return promise;
+-  }, [supabase]);
++  }, [supabase, refreshPopular]);
+ 
+   useEffect(() => {
+     const cached = getCachedSearchData();
+@@ -509,7 +514,8 @@ export default function Navbar({
+     }
+     // ক্যাশ না থাকলে এখানে আর নিজে থেকে লোড করা হয় না — সার্চ বক্সে ফোকাস/হোভার/টাইপ করলে
+     // initSearchData() চলবে (নিচের হ্যান্ডলারগুলো)।
+-  }, []);
++    refreshPopular();
++  }, [refreshPopular]);
+ 
+   useEffect(() => {
+     setRecentSearches(getRecentSearches());
+@@ -667,7 +673,7 @@ export default function Navbar({
+ 
+   const runSearch = useCallback((q: string) => {
+     setSearchResults(searchProducts(prodsRef.current, q).slice(0, 6));
+-    setCatResults(matchCategoryList(catsRef.current, q));
++    setCatResults(matchCategoryList(arrangeCategories(catsRef.current, prodsRef.current), q));
+   }, []);
+ 
+   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+diff --git a/app/page.tsx b/app/page.tsx
+index 939aacc..d188e74 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,6 +1,8 @@
+ import { createClient } from '@supabase/supabase-js';
+ import { fetchProductsPage, PRODUCTS_PAGE_SIZE } from '@/lib/productData';
+ import { fetchCategories, DEFAULT_CATEGORIES } from '@/lib/categoryData';
++import { arrangeCategories } from '@/lib/categoryVisibility';
++import { getListingOrderedRowsCached } from '@/lib/productListingCache';
+ import { fetchHeroCards, DEFAULT_HERO_CARDS } from '@/lib/heroSliderData';
+ import { fetchShowcase, DEFAULT_SHOWCASE } from '@/lib/showcaseData';
+ import {
+@@ -123,6 +125,8 @@ export default async function HomePage() {
+       fetchShowcase(supabase, settings),
+     ])
+     : [DEFAULT_CATEGORIES, DEFAULT_HERO_CARDS, DEFAULT_SHOWCASE];
++  // শুধু প্রোডাক্টওয়ালা ক্যাটাগরি, সাজানো ক্রমে (lib/categoryVisibility.ts)
++  const visibleCategories = arrangeCategories(initialCategories, await getListingOrderedRowsCached());
+   const initialProducts = productsPage.products;
+   const initialHasMore = productsPage.hasMore;
+   const initialTotal = productsPage.total;
+@@ -190,7 +194,7 @@ export default async function HomePage() {
+       ))}
+       <ClientHome
+         initialProducts={initialProducts}
+-        initialCategories={initialCategories}
++        initialCategories={visibleCategories}
+         initialHeroCards={initialHeroCards}
+         initialHasMore={initialHasMore}
+         initialTotal={initialTotal}
+diff --git a/app/search/SearchClient.tsx b/app/search/SearchClient.tsx
+index 9a858bd..b53f34b 100644
+--- a/app/search/SearchClient.tsx
++++ b/app/search/SearchClient.tsx
+@@ -11,6 +11,7 @@ import ProductCard from '@/app/components/home/ProductCard';
+ import { searchProducts, matchCategories } from '@/lib/searchData';
+ import { fetchProductsByIds } from '@/lib/productData';
+ import { DEFAULT_CATEGORIES } from '@/lib/categoryData';
++import { arrangeCategories } from '@/lib/categoryVisibility';
+ import { sanitizeSvgHtml } from '@/lib/sanitize';
+ import { brandifyCategoryIcon, scopeSvgIds } from '@/lib/categoryData';
+ import { showToast } from '@/lib/toast';
+@@ -602,7 +603,10 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
+     router.push(`/?cat=${encodeURIComponent(catId)}`);
+   }, [router]);
+ 
+-  const matchedCats = useMemo(() => matchCategories(cats, query, 8), [cats, query]);
++  const matchedCats = useMemo(
++    () => (index ? matchCategories(arrangeCategories(cats, index), query, 8) : []),
++    [cats, query, index],
++  );
+   const hasQuery = query.length > 0;
+   const count = results === null ? null : (filtersActive || index || query !== initialQuery ? results.length : initialTotal);
+   const total = count ?? 0;
+diff --git a/app/sitemap.ts b/app/sitemap.ts
+index 0779aae..8e876ff 100644
+--- a/app/sitemap.ts
++++ b/app/sitemap.ts
+@@ -10,6 +10,7 @@ import { fetchSitemapRows, productHref, prodInCat, type SitemapRow } from '@/lib
+ import { fetchCategories, makeCatSlug } from '@/lib/categoryData';
+ import { fetchAllPublishedGuideUrls } from '@/lib/guidePageData';
+ import { COLLECTION_IDS } from '@/lib/showcaseData';
++import { fetchCollectionProductsOrNull } from '@/lib/collectionData';
+ 
+ const SITE_URL = 'https://vangcur.com';
+ 
+@@ -23,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+   let categories: { id: string; name: string }[] = [];
+   let guidePages: { url: string; updated_at: string }[] = [];
+   const updatedAtById = new Map<string, Date>();
++  let collectionIds: readonly (typeof COLLECTION_IDS)[number][] = COLLECTION_IDS;
+ 
+   // F8: আগে ডাটাবেজ ব্যর্থ হলে ক্যাচ ব্লক চুপচাপ গিলে ফেলত, ফলে শুধু স্ট্যাটিক URL-এর ছোট
+   // সাইটম্যাপ বানিয়ে সেটাই ১ ঘণ্টা ক্যাশ হতো। এখন (রানটাইমে) ব্যর্থতা বা "০টা প্রোডাক্ট" এলে
+@@ -51,6 +53,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+       // "থিন পেজ" সংকেত দেয়)। নতুন প্রোডাক্ট যোগ হলে ক্যাটাগরি নিজে থেকেই ফিরে আসবে।
+       categories = cats.filter((c) => c.id !== 'all' && prods.some((p) => prodInCat(p, c.id)));
+       guidePages = guides;
++      // প্রোডাক্টহীন কালেকশন সাইটম্যাপে যাবে না (কোয়েরি ব্যর্থ হলে null, তখন রাখা হয়)
++      const lists = await Promise.all(COLLECTION_IDS.map((id) => fetchCollectionProductsOrNull(supabase, id)));
++      collectionIds = COLLECTION_IDS.filter((_, i) => lists[i] === null || lists[i]!.length > 0);
+     } catch (err) {
+       if (!isBuildPhase) throw err;
+     }
+@@ -124,7 +129,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+     };
+   });
+ 
+-  const collectionRoutes: MetadataRoute.Sitemap = COLLECTION_IDS.map((id) => ({
++  const collectionRoutes: MetadataRoute.Sitemap = collectionIds.map((id) => ({
+     url: `${SITE_URL}/collection/${id}`,
+     changeFrequency: 'weekly',
+     priority: 0.7,
+diff --git a/lib/categoryVisibility.ts b/lib/categoryVisibility.ts
+new file mode 100644
+index 0000000..4b8b21e
+--- /dev/null
++++ b/lib/categoryVisibility.ts
+@@ -0,0 +1,32 @@
++// ফাইলের পাথ: lib/categoryVisibility.ts
++// ওয়েবসাইটে কোন ক্যাটাগরি দেখাবে ও কোন সিরিয়ালে — এই একটাই নিয়ম।
++//   ১) 'all' (All Products) সবসময় প্রথমে
++//   ২) 'rgb' (RGB Light) দ্বিতীয়
++//   ৩) বাকিগুলো প্রোডাক্ট-সংখ্যা বেশি থেকে কম (সমান হলে আগের ক্রম)
++//   ৪) প্রোডাক্টহীন ক্যাটাগরি বাদ (প্রোডাক্ট যোগ হলে নিজে থেকেই ফিরে আসবে)
++import { prodInCat } from './productData';
++import type { Category, Product } from '@/types';
++
++const PINNED = ['all', 'rgb'];
++
++export function arrangeCategories(
++  cats: Category[],
++  products: { cat?: string | null; cats?: string[] | null }[] | null | undefined,
++): Category[] {
++  // প্রোডাক্টের তথ্য আনা না গেলে সব ক্যাটাগরি আগের মতোই থাকবে (মেনু ফাঁকা হবে না)
++  if (!products || !products.length) return cats;
++
++  const rank = (id: string) => {
++    const i = PINNED.indexOf(id);
++    return i === -1 ? PINNED.length : i;
++  };
++
++  return cats
++    .map((c) => ({
++      c,
++      n: products.filter((p) => prodInCat({ cat: p.cat || '', cats: p.cats || [] } as Pick<Product, 'cat' | 'cats'>, c.id)).length,
++    }))
++    .filter((x) => x.c.id === 'all' || x.n > 0)
++    .sort((a, b) => rank(a.c.id) - rank(b.c.id) || b.n - a.n)
++    .map((x) => x.c);
++}
+diff --git a/lib/productData.ts b/lib/productData.ts
+index dea42c6..776e983 100644
+--- a/lib/productData.ts
++++ b/lib/productData.ts
+@@ -265,6 +265,7 @@ export async function fetchSitemapRows(supabase: SupabaseClient): Promise<Sitema
+     const { data, error } = await supabase
+       .from('custom_products')
+       .select('id,name,cat,cats,updated_at')
++      .eq('is_hidden', false) // লুকানো/অনুমোদন-বাকি প্রোডাক্ট সাইটম্যাপে নয়
+       .order('sort_order', { ascending: true })
+       .order('id', { ascending: true })
+       .range(from, from + SELECT_PAGE_SIZE - 1)
