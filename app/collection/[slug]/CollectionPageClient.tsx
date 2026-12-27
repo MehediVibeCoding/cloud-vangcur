@@ -5,7 +5,7 @@ import Link from 'next/link';
 import LoginModal from '@/app/components/auth/LazyLoginModal';
 import Navbar from '@/app/components/layout/Navbar';
 import Footer from '@/app/components/layout/Footer';
-import VirtualizedProductGrid from '@/app/components/product/VirtualizedProductGrid';
+import ProgressiveProductGrid from '@/app/components/product/ProgressiveProductGrid';
 import { useCartStore, cartCount } from '@/lib/store/cartStore';
 import { useWishlistStore } from '@/lib/store/wishlistStore';
 import { useAuthStore } from '@/lib/store/authStore';
@@ -77,7 +77,7 @@ export default function CollectionPageClient({ title, titleEn, products }: Props
               </Link>
             </div>
           ) : (
-            <VirtualizedProductGrid products={products} />
+            <ProgressiveProductGrid products={products} />
           )}
         </main>
       </div>

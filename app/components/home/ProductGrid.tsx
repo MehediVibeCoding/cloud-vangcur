@@ -270,7 +270,7 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
   // ক্যাটাগরিতে এখানেই (২৪-এর মধ্যে) সব প্রোডাক্ট দেখানো শেষ — সাইটের বাকি ক্যাটাগরিতে
   // ফিরে যাওয়ার সাজেশন
   const showCategoryEndBtn = !switching && !hasMore && activeCat !== 'all' && items.length > 0;
-  const activeCategoryName = categoryName || cats.find((c) => c.id === activeCat)?.name;
+  const activeCategoryName = categoryName || cats.find((c) => c.id === activeCat)?.name || DEFAULT_CATEGORIES.find((c) => c.id === activeCat)?.name;
 
   return (
     <div className="mx-auto mb-11 min-h-[400px] max-w-[1300px] px-5 scroll-mt-20 sm:scroll-mt-24" id="prodSec">

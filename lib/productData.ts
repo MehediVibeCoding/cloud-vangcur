@@ -265,6 +265,7 @@ export async function fetchSitemapRows(supabase: SupabaseClient): Promise<Sitema
     const { data, error } = await supabase
       .from('custom_products')
       .select('id,name,cat,cats,updated_at')
+      .eq('is_hidden', false) // লুকানো/অনুমোদন-বাকি প্রোডাক্ট সাইটম্যাপে নয়
       .order('sort_order', { ascending: true })
       .order('id', { ascending: true })
       .range(from, from + SELECT_PAGE_SIZE - 1)

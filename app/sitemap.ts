@@ -10,6 +10,7 @@ import { fetchSitemapRows, productHref, prodInCat, type SitemapRow } from '@/lib
 import { fetchCategories, makeCatSlug } from '@/lib/categoryData';
 import { fetchAllPublishedGuideUrls } from '@/lib/guidePageData';
 import { COLLECTION_IDS } from '@/lib/showcaseData';
+import { fetchCollectionProductsOrNull } from '@/lib/collectionData';
 
 const SITE_URL = 'https://vangcur.com';
 
@@ -23,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let categories: { id: string; name: string }[] = [];
   let guidePages: { url: string; updated_at: string }[] = [];
   const updatedAtById = new Map<string, Date>();
+  let collectionIds: readonly (typeof COLLECTION_IDS)[number][] = COLLECTION_IDS;
 
   // F8: আগে ডাটাবেজ ব্যর্থ হলে ক্যাচ ব্লক চুপচাপ গিলে ফেলত, ফলে শুধু স্ট্যাটিক URL-এর ছোট
   // সাইটম্যাপ বানিয়ে সেটাই ১ ঘণ্টা ক্যাশ হতো। এখন (রানটাইমে) ব্যর্থতা বা "০টা প্রোডাক্ট" এলে
@@ -51,6 +53,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // "থিন পেজ" সংকেত দেয়)। নতুন প্রোডাক্ট যোগ হলে ক্যাটাগরি নিজে থেকেই ফিরে আসবে।
       categories = cats.filter((c) => c.id !== 'all' && prods.some((p) => prodInCat(p, c.id)));
       guidePages = guides;
+      // প্রোডাক্টহীন কালেকশন সাইটম্যাপে যাবে না (কোয়েরি ব্যর্থ হলে null, তখন রাখা হয়)
+      const lists = await Promise.all(COLLECTION_IDS.map((id) => fetchCollectionProductsOrNull(supabase, id)));
+      collectionIds = COLLECTION_IDS.filter((_, i) => lists[i] === null || lists[i]!.length > 0);
     } catch (err) {
       if (!isBuildPhase) throw err;
     }
@@ -124,7 +129,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     };
   });
 
-  const collectionRoutes: MetadataRoute.Sitemap = COLLECTION_IDS.map((id) => ({
+  const collectionRoutes: MetadataRoute.Sitemap = collectionIds.map((id) => ({
     url: `${SITE_URL}/collection/${id}`,
     changeFrequency: 'weekly',
     priority: 0.7,

@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'motion/react';
 import {
   productHref,
   startQuickOrder,
@@ -76,7 +75,7 @@ function CartCheckIcon() {
   );
 }
 
-function ProdImg({ imgVal, name, lazy }: { imgVal?: string; name: string; lazy?: boolean }) {
+function ProdImg({ imgVal, name, lazy, priority }: { imgVal?: string; name: string; lazy?: boolean; priority?: boolean }) {
   // একবার ব্যর্থ হলে ১.৫s পর আবার চেষ্টা; দ্বিতীয়বারও ব্যর্থ হলে তবেই 📦
   const { attempt, waiting, failed, onError } = useImageRetry(1);
   const isUrl = typeof imgVal === 'string' && (imgVal.startsWith('http://') || imgVal.startsWith('https://'));
@@ -104,7 +103,7 @@ function ProdImg({ imgVal, name, lazy }: { imgVal?: string; name: string; lazy?:
         width={380}
         height={667}
         loading={lazy ? 'lazy' : 'eager'}
-        fetchPriority={lazy ? undefined : 'high'}
+        fetchPriority={priority ? 'high' : undefined}
         decoding="async"
         draggable={false}
         onContextMenu={(e) => e.preventDefault()}
@@ -125,9 +124,11 @@ interface ProductCardProps {
   /** true হলে ছবি সবসময় lazy (ডিফল্ট: প্রথম ২টা কার্ড eager+high)। যে সেকশন ভাঁজের অনেক নিচে (যেমন প্রোডাক্ট পেজের
    *  "রিলেটেড") সেখানে true দাও — নাহলে ভাঁজের নিচের ২টা ছবি মূল (LCP) ছবির সাথে ব্যান্ডউইথ ভাগ করে নামে। */
   lazyImage?: boolean;
+  /** true হলে স্ক্রিনে আসার আগেই ছবি নামানো শুরু হয় (high priority ছাড়া) — /products গ্রিড কাছের কার্ডে দেয় */
+  preloadImage?: boolean;
 }
 
-export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = false }: ProductCardProps) {
+export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = false, preloadImage = false }: ProductCardProps) {
   const { t, lang } = useT();
   const router = useRouter();
   const rawWished = useWishlistStore((s) => s.wishlist.some((x) => String(x.id) === String(p.id)));
@@ -262,10 +263,11 @@ export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = f
     });
   };
 
-  // ⚡ ব্যাচ ৫ক: ভাঁজের নিচের কার্ডগুলো (প্রথম ৪টা বাদ) অফস্ক্রিনে থাকলে ব্রাউজার তাদের লেআউট/পেইন্ট/ছবি-লোড
-  // বাদ দেয় (content-visibility:auto) এবং ভিউপোর্টের কাছে এলে আঁকে। `auto` কিওয়ার্ড একবার আঁকার পর আসল মাপ মনে রাখে;
-  // তার আগে ~৩০০px ধরা হয়। কার্ডে আগে থেকেই [contain:content] আছে, তাই হোভার-গ্লো/শ্যাডোর ক্লিপিং বদলায় না।
+  // ⚡ অফস্ক্রিন কার্ড (প্রথম ৪টা বাদ) আঁকা ব্রাউজার বাদ রাখে (content-visibility:auto)। এটা বসে ভেতরের ছবি-বাক্সে,
+  // পুরো কার্ডে নয়: বাক্সের উচ্চতা aspect-ratio থেকে আসে, তাই না-আঁকা অবস্থাতেও মাপ হুবহু ঠিক থাকে (কোনো আন্দাজি
+  // contain-intrinsic-size লাগে না, স্ক্রলে পেজ লাফায় না)।
   const cvAuto = lazyImage || (!isFirst && index >= 4);
+  const lazyByPosition = lazyImage || (!isFirst && index >= 2);
 
   return (
     <div
@@ -275,16 +277,16 @@ export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = f
       onTouchMove={onCardTouchMove}
       onTouchEnd={cancelIntentPrefetch}
       onTouchCancel={cancelIntentPrefetch}
-      className={`card-hover-glow group rounded-[18px] bg-white p-1 shadow-[0_4px_14px_rgba(0,88,199,.12)] [contain:content] ${cvAuto ? '[content-visibility:auto] [contain-intrinsic-size:auto_300px]' : ''} ${isAnimatingTransform ? 'transform-gpu' : ''}`}
+      className={`card-hover-glow group rounded-[18px] bg-white p-1 shadow-[0_4px_14px_rgba(0,88,199,.12)] [contain:content] ${isAnimatingTransform ? 'transform-gpu' : ''}`}
     >
-      <div className="relative aspect-[0.57] overflow-hidden rounded-[14px] bg-surface-muted [contain:paint_layout]">
+      <div className={`relative aspect-[0.57] overflow-hidden rounded-[14px] bg-surface-muted [contain:paint_layout] ${cvAuto ? '[content-visibility:auto]' : ''}`}>
         <Link prefetch={false}
           href={href}
           tabIndex={-1}
           aria-hidden="true"
           className="absolute inset-0 block cursor-pointer transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-[1.06]"
         >
-          <ProdImg imgVal={(p.imgs || ['📦'])[0]} name={p.name} lazy={lazyImage || (!isFirst && index >= 2)} />
+          <ProdImg imgVal={(p.imgs || ['📦'])[0]} name={p.name} lazy={lazyByPosition && !preloadImage} priority={!lazyByPosition} />
         </Link>
 
         <div
@@ -314,26 +316,21 @@ export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = f
                 : 'border border-white/40 bg-black/25 text-white hover:bg-black/35'
             }`}
           >
-            <motion.span
+            <span
               key={burst ? `pop-${burst.id}` : 'idle'}
-              initial={burst ? { scale: 1 } : false}
-              animate={burst ? { scale: [1, 1.35, 0.92, 1.05, 1] } : { scale: 1 }}
-              transition={{ duration: 0.55, ease: [0.34, 1.56, 0.64, 1] }}
-              className="flex h-full w-full items-center justify-center"
+              className={`flex h-full w-full items-center justify-center ${burst ? 'animate-[vcHeartPop_0.55s_cubic-bezier(0.34,1.56,0.64,1)]' : ''}`}
             >
               <HeartIcon filled={wished} />
-            </motion.span>
+            </span>
           </button>
 
-          <AnimatePresence>
-            {burst && (
-              <div className="pointer-events-none absolute inset-0">
-                {burst.particles.map((pt) => (
-                  <BurstHeart key={pt.id} p={pt} />
-                ))}
-              </div>
-            )}
-          </AnimatePresence>
+          {burst && (
+            <div className="pointer-events-none absolute inset-0">
+              {burst.particles.map((pt) => (
+                <BurstHeart key={pt.id} p={pt} />
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="absolute inset-x-0 bottom-0 z-[2] p-2 sm:p-3">
@@ -373,71 +370,43 @@ export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = f
               <>
                 {/* Frosted Glass Cart Button */}
                 <div className="relative shrink-0">
-                  <motion.button
+                  <button
                     type="button"
-                    className="box-border flex aspect-square h-8 shrink-0 items-center justify-center rounded-full border border-white/50 bg-white/20 text-white shadow-[0_2px_8px_rgba(0,0,0,0.15)] transition-colors duration-150 hover:bg-white/30 hover:border-white/70 sm:h-9 lg:h-9"
+                    className={`box-border flex aspect-square h-8 shrink-0 items-center justify-center rounded-full border border-white/50 bg-white/20 text-white shadow-[0_2px_8px_rgba(0,0,0,0.15)] transition-[scale,background-color,border-color] duration-150 hover:bg-white/30 hover:border-white/70 active:[scale:0.85] sm:h-9 lg:h-9 ${
+                      cartPop ? (cartPop % 2 ? 'animate-[vcCartPopA_0.5s_ease-out]' : 'animate-[vcCartPopB_0.5s_ease-out]') : ''
+                    }`}
                     title={t('কার্টে যোগ করুন')}
                     aria-label={t('কার্টে যোগ করুন')}
                     onClick={handleAddToCartDirect}
-                    animate={cartPop ? { scale: [1, 0.8, 1.18, 0.95, 1] } : { scale: 1 }}
-                    transition={{ duration: 0.5, ease: [0.34, 1.56, 0.64, 1] }}
-                    whileTap={{ scale: 0.85 }}
                   >
-                    <AnimatePresence mode="wait" initial={false}>
-                      {cartPop ? (
-                        <motion.span
-                          key="check"
-                          initial={{ opacity: 0, scale: 0.4, rotate: -35 }}
-                          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                          exit={{ opacity: 0, scale: 0.5 }}
-                          transition={{ duration: 0.3, ease: [0.34, 1.56, 0.64, 1] }}
-                          className="flex h-full w-full items-center justify-center text-emerald-300"
-                        >
-                          <CartCheckIcon />
-                        </motion.span>
-                      ) : (
-                        <motion.span
-                          key="cart"
-                          initial={{ opacity: 0, scale: 0.6 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.5 }}
-                          transition={{ duration: 0.25 }}
-                          className="flex h-full w-full items-center justify-center"
-                        >
-                          <CartIcon />
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </motion.button>
+                    <span
+                      key={cartPop ? 'check' : 'cart'}
+                      className={`flex h-full w-full animate-[vcIconIn_0.3s_cubic-bezier(0.34,1.56,0.64,1)] items-center justify-center ${cartPop ? 'text-emerald-300' : ''}`}
+                    >
+                      {cartPop ? <CartCheckIcon /> : <CartIcon />}
+                    </span>
+                  </button>
 
-                  <AnimatePresence>
-                    {cartPop && (
-                      <motion.span
-                        key={cartPop}
-                        initial={{ opacity: 0, y: 0, scale: 0.7 }}
-                        animate={{ opacity: [0, 1, 1, 0], y: -22, scale: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.75, ease: [0.22, 0.7, 0.2, 1], times: [0, 0.2, 0.65, 1] }}
-                        className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 whitespace-nowrap rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow-sh1"
-                      >
-                        +1
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
+                  {cartPop && (
+                    <span
+                      key={cartPop}
+                      className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 animate-[vcPlusOne_0.75s_cubic-bezier(0.22,0.7,0.2,1)_forwards] whitespace-nowrap rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow-sh1"
+                    >
+                      +1
+                    </span>
+                  )}
                 </div>
 
                 {/* Refined Crystal Liquid Glass Button (Based on Image 3 with Fresh Ice-Sky Tint) */}
-                <motion.button
+                <button
                   type="button"
-                  className="order-btn-glow relative flex h-8 min-w-0 flex-1 items-center justify-center overflow-hidden whitespace-nowrap rounded-full border border-white/90 font-body text-[12px] font-extrabold tracking-wide shadow-[inset_0_1.5px_2px_rgba(255,255,255,1),0_3px_10px_rgba(0,88,199,0.12)] sm:h-9 sm:text-[13px] lg:h-9"
+                  className="order-btn-glow relative flex h-8 min-w-0 flex-1 items-center justify-center overflow-hidden whitespace-nowrap rounded-full border border-white/90 font-body text-[12px] font-extrabold tracking-wide shadow-[inset_0_1.5px_2px_rgba(255,255,255,1),0_3px_10px_rgba(0,88,199,0.12)] active:[scale:0.92] sm:h-9 sm:text-[13px] lg:h-9"
                   onClick={handleOrderNowDirect}
-                  whileTap={{ scale: 0.92 }}
-                  transition={{ type: 'spring', stiffness: 480, damping: 18 }}
                 >
                   <span className="relative z-10">
                     {lang === 'en' ? 'Order Now' : 'অর্ডার করুন'}
                   </span>
-                </motion.button>
+                </button>
               </>
             )}
           </div>

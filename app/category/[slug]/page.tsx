@@ -4,12 +4,13 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import { fetchProductsPage, PRODUCTS_PAGE_SIZE } from '@/lib/productData';
 import { fetchCategories, makeCatSlug, DEFAULT_CATEGORIES } from '@/lib/categoryData';
+import { arrangeCategories } from '@/lib/categoryVisibility';
 import { fetchHeroCards, DEFAULT_HERO_CARDS } from '@/lib/heroSliderData';
 import { fetchShowcase, DEFAULT_SHOWCASE } from '@/lib/showcaseData';
 import { fetchSettingsBatch, HOME_SETTING_KEYS } from '@/lib/storeSettingsBatch';
 import { getServerLang } from '@/lib/i18n/getServerLang';
 import { brandedTitle } from '@/lib/seoTitle';
-import { categoryHasProductsCached } from '@/lib/productListingCache';
+import { categoryHasProductsCached, getListingOrderedRowsCached } from '@/lib/productListingCache';
 import ClientHome from '@/app/ClientHome';
 
 const SITE_URL = 'https://vangcur.com';
@@ -124,6 +125,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       fetchShowcase(supabase, settings),
     ])
     : [DEFAULT_CATEGORIES, DEFAULT_HERO_CARDS, DEFAULT_SHOWCASE];
+  // শুধু প্রোডাক্টওয়ালা ক্যাটাগরি, সাজানো ক্রমে (lib/categoryVisibility.ts)
+  const visibleCategories = arrangeCategories(initialCategories, await getListingOrderedRowsCached());
   const initialProducts = productsPage.products;
   const initialHasMore = productsPage.hasMore;
   const initialTotal = productsPage.total;
@@ -135,7 +138,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       <h1 className="sr-only">{cat.name}</h1>
       <ClientHome
         initialProducts={initialProducts}
-        initialCategories={initialCategories}
+        initialCategories={visibleCategories}
         initialHeroCards={initialHeroCards}
         initialCategory={cat.id}
         initialHasMore={initialHasMore}

@@ -16,6 +16,7 @@ import { fetchCatalogIndex, productHref } from '@/lib/productData';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
 import { searchProducts, matchCategories as matchCategoriesData } from '@/lib/searchData';
 import { DEFAULT_CATEGORIES, fetchCategories, makeCatSlug, CATEGORY_FILTER_EVENT, brandifyCategoryIcon, scopeSvgIds } from '@/lib/categoryData';
+import { arrangeCategories } from '@/lib/categoryVisibility';
 import { getRecentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } from '@/lib/recentSearches';
 import { sanitizeSvgHtml } from '@/lib/sanitize';
 import { WISHLIST_NAV_HIT_EVENT, OPEN_TRACK_ORDER_EVENT } from '@/lib/uiEvents';
@@ -425,10 +426,12 @@ export default function Navbar({
   const hasResults = searchResults.length > 0 || catResults.length > 0;
   const desktopSearchExpanded = desktopSearchHovered || desktopSearchFocused || showDropdown;
   const isDefaultView = showDropdown && !searchQuery.trim();
-  const popularCategories = useMemo(
-    () => DEFAULT_CATEGORIES.filter((c) => c.id !== 'all').slice(0, 4),
-    [],
-  );
+  // প্রোডাক্ট-ডেটা লোড হওয়ার পর শুধু প্রোডাক্টওয়ালা ক্যাটাগরি থেকে প্রথম ৪টা
+  const [popularCategories, setPopularCategories] = useState<Category[]>([]);
+  const refreshPopular = useCallback(() => {
+    if (!prodsRef.current.length) return;
+    setPopularCategories(arrangeCategories(catsRef.current, prodsRef.current).filter((c) => c.id !== 'all').slice(0, 4));
+  }, []);
   const popularSearches = DEFAULT_POPULAR_SEARCHES;
 
   // প্রি-ফেচ শুধু ব্রাউজার idle হলে — প্রথম লোডে LCP ও হাইড্রেশনের সাথে নেটওয়ার্ক-প্রতিযোগিতা এড়াতে।
@@ -469,6 +472,7 @@ export default function Navbar({
       if (cached.cats && cached.cats.length) {
         catsRef.current = cached.cats;
       }
+      refreshPopular();
       return Promise.resolve();
     }
 
@@ -488,6 +492,7 @@ export default function Navbar({
         }
 
         setCachedSearchData(prodsRef.current, catsRef.current);
+        refreshPopular();
       } catch {
         // fail safe
       } finally {
@@ -497,7 +502,7 @@ export default function Navbar({
     })();
     searchDataPromiseRef.current = promise;
     return promise;
-  }, [supabase]);
+  }, [supabase, refreshPopular]);
 
   useEffect(() => {
     const cached = getCachedSearchData();
@@ -509,7 +514,8 @@ export default function Navbar({
     }
     // ক্যাশ না থাকলে এখানে আর নিজে থেকে লোড করা হয় না — সার্চ বক্সে ফোকাস/হোভার/টাইপ করলে
     // initSearchData() চলবে (নিচের হ্যান্ডলারগুলো)।
-  }, []);
+    refreshPopular();
+  }, [refreshPopular]);
 
   useEffect(() => {
     setRecentSearches(getRecentSearches());
@@ -667,7 +673,7 @@ export default function Navbar({
 
   const runSearch = useCallback((q: string) => {
     setSearchResults(searchProducts(prodsRef.current, q).slice(0, 6));
-    setCatResults(matchCategoryList(catsRef.current, q));
+    setCatResults(matchCategoryList(arrangeCategories(catsRef.current, prodsRef.current), q));
   }, []);
 
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

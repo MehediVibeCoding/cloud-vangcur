@@ -409,6 +409,19 @@
   .order-btn-glow { transition: color .2s ease; }
 }
 
+/* ৩খ. প্রোডাক্ট কার্ডের ছোট অ্যানিমেশন — আগে প্রতি কার্ডে motion (JS) কম্পোনেন্ট বসত; CSS-এ কার্ড বানানোর খরচ কম।
+   translate/scale আলাদা প্রপার্টি, তাই Tailwind-এর -translate-x-1/2 এর সাথে সংঘর্ষ হয় না। */
+@keyframes vcHeartPop { 25% { scale: 1.35; } 50% { scale: .92; } 75% { scale: 1.05; } }
+@keyframes vcCartPopA { 25% { scale: .8; } 50% { scale: 1.18; } 75% { scale: .95; } }
+@keyframes vcCartPopB { 25% { scale: .8; } 50% { scale: 1.18; } 75% { scale: .95; } }
+@keyframes vcIconIn { from { opacity: 0; scale: .5; } }
+@keyframes vcPlusOne {
+  0% { opacity: 0; translate: 0 0; scale: .7; }
+  20% { opacity: 1; }
+  65% { opacity: 1; }
+  100% { opacity: 0; translate: 0 -22px; scale: 1; }
+}
+
 /* ৪. Skeleton ↔ Content ক্রসফেড */
 .skeleton-fade-out {
   animation: fadeOutSoft 220ms ease forwards;

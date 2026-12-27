@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { fetchProductsPage, PRODUCTS_PAGE_SIZE } from '@/lib/productData';
 import { fetchCategories, DEFAULT_CATEGORIES } from '@/lib/categoryData';
+import { arrangeCategories } from '@/lib/categoryVisibility';
+import { getListingOrderedRowsCached } from '@/lib/productListingCache';
 import { fetchHeroCards, DEFAULT_HERO_CARDS } from '@/lib/heroSliderData';
 import { fetchShowcase, DEFAULT_SHOWCASE } from '@/lib/showcaseData';
 import {
@@ -123,6 +125,8 @@ export default async function HomePage() {
       fetchShowcase(supabase, settings),
     ])
     : [DEFAULT_CATEGORIES, DEFAULT_HERO_CARDS, DEFAULT_SHOWCASE];
+  // শুধু প্রোডাক্টওয়ালা ক্যাটাগরি, সাজানো ক্রমে (lib/categoryVisibility.ts)
+  const visibleCategories = arrangeCategories(initialCategories, await getListingOrderedRowsCached());
   const initialProducts = productsPage.products;
   const initialHasMore = productsPage.hasMore;
   const initialTotal = productsPage.total;
@@ -190,7 +194,7 @@ export default async function HomePage() {
       ))}
       <ClientHome
         initialProducts={initialProducts}
-        initialCategories={initialCategories}
+        initialCategories={visibleCategories}
         initialHeroCards={initialHeroCards}
         initialHasMore={initialHasMore}
         initialTotal={initialTotal}

@@ -16,7 +16,7 @@ export default function ProductsLoading() {
             <div className="h-7 w-40 animate-pulse rounded-md bg-brand-bg/60" />
           </div>
 
-          {/* কার্ড গ্রিড — VirtualizedProductGrid-এর একই ক্লাস ও কার্ড-শেপ */}
+          {/* কার্ড গ্রিড — ProgressiveProductGrid-এর একই ক্লাস ও কার্ড-শেপ */}
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             {Array.from({ length: 12 }).map((_, i) => (
               <div key={i} className="rounded-[18px] bg-white p-1 shadow-[0_4px_14px_rgba(0,88,199,.12)]">

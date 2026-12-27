@@ -11,6 +11,7 @@ import ProductCard from '@/app/components/home/ProductCard';
 import { searchProducts, matchCategories } from '@/lib/searchData';
 import { fetchProductsByIds } from '@/lib/productData';
 import { DEFAULT_CATEGORIES } from '@/lib/categoryData';
+import { arrangeCategories } from '@/lib/categoryVisibility';
 import { sanitizeSvgHtml } from '@/lib/sanitize';
 import { brandifyCategoryIcon, scopeSvgIds } from '@/lib/categoryData';
 import { showToast } from '@/lib/toast';
@@ -602,7 +603,10 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
     router.push(`/?cat=${encodeURIComponent(catId)}`);
   }, [router]);
 
-  const matchedCats = useMemo(() => matchCategories(cats, query, 8), [cats, query]);
+  const matchedCats = useMemo(
+    () => (index ? matchCategories(arrangeCategories(cats, index), query, 8) : []),
+    [cats, query, index],
+  );
   const hasQuery = query.length > 0;
   const count = results === null ? null : (filtersActive || index || query !== initialQuery ? results.length : initialTotal);
   const total = count ?? 0;
