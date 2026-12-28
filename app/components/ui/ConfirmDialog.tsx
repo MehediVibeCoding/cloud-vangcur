@@ -150,7 +150,7 @@ export default function ConfirmDialog() {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[1500] flex items-center justify-center bg-ink/55 p-4 backdrop-blur-[3px] animate-soft-fade-in"
+      className="vc-kb-overlay fixed inset-0 z-[1500] flex items-center justify-center bg-ink/55 p-4 backdrop-blur-[3px] animate-soft-fade-in"
       onClick={cancel}
       role="alertdialog"
       aria-modal="true"

@@ -59,8 +59,7 @@ import { BKASH_NUMBER, NAGAD_NUMBER } from '@/lib/siteContact';
 import { PAYMENT_METHODS, BANKS, validateTxnForMethod, type PaymentMethod } from '@/lib/paymentMethods';
 import {
   sanitizePlainName, validateName, isReservedName, MAX_NAME_LEN,
-  sanitizeEmailInput, sanitizeAddressInput, MAX_ADDR_LEN, sanitizePhoneInput, bnDigitsToEn, PHONE_INPUT_MAX_CHARS,
-} from '@/lib/security';
+  sanitizeEmailInput, sanitizeAddressInput, MAX_ADDR_LEN, sanitizePhoneInput, bnDigitsToEn, PHONE_INPUT_MAX_CHARS, suggestEmailFix } from '@/lib/security';
 import { saveDraft, clearDraft, getDraft } from '@/lib/draftRecovery';
 import { sendLead } from '@/lib/leadCapture';
 import { useT } from '@/lib/i18n/useT';
@@ -1213,6 +1212,7 @@ export default function CheckoutPage() {
     if (!dist) nextErrors.eD = t('জেলা সিলেক্ট করুন');
     if (!validateAddress(addr.trim())) nextErrors.eA = t('দয়া করে বিস্তারিত ঠিকানা দিন (যেমন: রোড বা বাসা নম্বর)');
     if (email.trim() && !validateEmail(email.trim())) nextErrors.eEmail = t('সঠিক ইমেইল লিখুন (যেমন: name@gmail.com)');
+    else if (suggestEmailFix(email)) nextErrors.eEmail = `${t('সঠিক ইমেইল লিখুন (যেমন: name@gmail.com)')} → ${suggestEmailFix(email)}`;
     if (!selectedShip) nextErrors.eShip = t('শিপিং অপশন সিলেক্ট করুন');
     setErrors(nextErrors);
     scrollToFirstError(nextErrors as Record<string, string | undefined>, ['eN', 'eP', 'eD', 'eA', 'eEmail', 'eShip']);

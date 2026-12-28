@@ -5,6 +5,7 @@ import './globals.css';
 import { dmSans, hindSiliguri } from './fonts';
 import GlobalOverlays from './components/GlobalOverlays';
 import InAppBrowserNotice from './components/InAppBrowserNotice';
+import KeyboardInsetFix from './components/KeyboardInsetFix';
 import CleanTrackingUrl from './components/CleanTrackingUrl';
 import StaleTabReload from './components/StaleTabReload';
 import StaleSessionReload from './components/StaleSessionReload';
@@ -199,6 +200,7 @@ export default async function RootLayout({
         <ProductNavOverlay />
         <GlobalOverlays />
         <InAppBrowserNotice />
+        <KeyboardInsetFix />
         <CleanTrackingUrl />
         <RegisterSW />
       </body>

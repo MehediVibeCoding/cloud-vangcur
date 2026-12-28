@@ -390,7 +390,7 @@ export default function QuickOrderModal() {
         onClick={() => setOpen(false)}
       />
 
-      <div role="dialog" aria-modal="true" aria-label={lang === 'en' ? 'Shopping Cart' : 'শপিং কার্ট'} className="fixed inset-x-0 bottom-0 z-[980] mx-auto flex max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 transition-all duration-300 ease-brand sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-[28px]">
+      <div role="dialog" aria-modal="true" aria-label={lang === 'en' ? 'Shopping Cart' : 'শপিং কার্ট'} className="vc-kb-sheet fixed inset-x-0 bottom-0 z-[980] mx-auto flex max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 transition-all duration-300 ease-brand sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-[28px]">
         <div className="relative shrink-0 overflow-hidden border-b border-ink/10 px-6 pb-3.5 pt-5 text-left">
           <HeaderDecor />
           <div className="relative z-10 flex items-center justify-between">

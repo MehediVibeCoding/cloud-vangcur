@@ -220,7 +220,7 @@ export default function TrackOrderModal({ isOpen, onClose }: TrackOrderModalProp
     <>
       <AnimatePresence>
         {isOpen && (
-          <div className="fixed inset-0 z-[965] flex items-center justify-center p-4">
+          <div className="vc-kb-overlay fixed inset-0 z-[965] flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

@@ -1008,3 +1008,22 @@ body,
 .dark .vc-cat-icon svg [fill="#335F99"] { fill: #12203A; }
 .dark .vc-cat-icon svg [stroke="#3C93DE"] { stroke: #12203A; }
 .dark .vc-cat-icon svg [fill="#3C93DE"] { fill: #12203A; }
+
+/* কিবোর্ড খোলা অবস্থায় পপআপ ওপরে ওঠে (KeyboardInsetFix.tsx) */
+html.vc-kb-open .vc-kb-overlay {
+  padding-bottom: calc(var(--vc-kb, 0px) + 8px) !important;
+  padding-top: 8px !important;
+}
+html.vc-kb-open .vc-kb-overlay > *:not(.fixed) {
+  max-height: 100% !important;
+  overflow-y: auto !important;
+}
+html.vc-kb-open .vc-kb-sheet {
+  bottom: var(--vc-kb, 0px) !important;
+  max-height: calc(100% - var(--vc-kb, 0px) - 8px) !important;
+  overflow-y: auto !important;
+}
+html.vc-kb-open .vc-kb-overlay > *:not(.fixed) > *:not(.absolute),
+html.vc-kb-open .vc-kb-sheet > *:not(.absolute) {
+  flex: 0 0 auto !important;
+}

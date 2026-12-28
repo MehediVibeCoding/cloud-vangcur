@@ -120,7 +120,7 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-[1150] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]"
+          className="vc-kb-overlay fixed inset-0 z-[1150] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]"
           onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
         >
           <motion.div

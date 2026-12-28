@@ -86,6 +86,22 @@ export function sanitizePhoneInput(value: string): string {
 /** ফোন ইনপুট ঘরের maxLength — পেস্ট করা "+88 01712-345678" যেন ব্রাউজার আগেই না কেটে ফেলে (কাটার কাজ sanitizePhoneInput করে) */
 export const PHONE_INPUT_MAX_CHARS = 24;
 
+// বানান-ভুল ডোমেইন (যেমন gmail.com.io) — গঠন ঠিক থাকায় validateEmail ধরে না। ভুল না হলে null।
+const EMAIL_DOMAIN_TYPOS: Record<string, string> = {
+  'gmial.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmal.com': 'gmail.com',
+  'gmaill.com': 'gmail.com', 'gnail.com': 'gmail.com', 'yahoo.con': 'yahoo.com', 'yahoo.com.io': 'yahoo.com',
+  'hotmail.con': 'hotmail.com', 'hotmail.com.io': 'hotmail.com', 'outlook.con': 'outlook.com', 'outlook.com.io': 'outlook.com',
+};
+
+export function suggestEmailFix(email: string): string | null {
+  const [user, domain, extra] = email.trim().toLowerCase().split('@');
+  if (!user || !domain || extra !== undefined) return null;
+  // "gmail.c" / "gmail.co" টাইপ করার মাঝপথেও আসে, তাই অন্তত ২ অক্ষরের শেষাংশ হলে তবেই
+  const badGmail = /^gmail\.[a-z.]{2,}$/.test(domain) && domain !== 'gmail.com';
+  const fixed = badGmail ? 'gmail.com' : EMAIL_DOMAIN_TYPOS[domain];
+  return fixed ? `${user}@${fixed}` : null;
+}
+
 export function validateEmail(email: string): boolean {
   const trimmed = email.trim();
   if (!trimmed || trimmed.length > 254) return false;

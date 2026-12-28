@@ -18,7 +18,7 @@ import {
 import { checkPasswordStrength } from '@/lib/passwordStrength';
 import {
   validateEmail, validatePhone, validateName, sanitizePlainName, sanitizeEmailInput,
-  sanitizePhoneInput, PHONE_INPUT_MAX_CHARS,
+  sanitizePhoneInput, PHONE_INPUT_MAX_CHARS, suggestEmailFix,
 } from '@/lib/security';
 import { verifyTurnstileTokenDetailed } from '@/lib/turnstile';
 import { checkPasswordResetLimitAction } from '@/app/actions/rateLimit';
@@ -175,21 +175,31 @@ interface CheckInboxScreenProps {
 
 function CheckInboxScreen({ email, message, openLabel, openOtherLabel, spamHint, backLabel, onBack }: CheckInboxScreenProps) {
   const target = getInboxTarget(email);
+  const { lang } = useT();
+  const inApp = typeof navigator !== 'undefined' && /FBAN|FBAV|FB_IAB|Instagram|musical_ly|TikTok|Bytedance/i.test(navigator.userAgent);
   return (
     <div className="pt-1 pb-3 text-center">
       <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-brand-light/10 text-brand-light">
         <IconMailCheck />
       </div>
       <p className="font-body text-[14px] leading-relaxed text-ink">{message}</p>
-      <a
-        href={target.href}
-        target={target.href.startsWith('http') ? '_blank' : undefined}
-        rel="noopener noreferrer"
-        className={`${primaryBtnClass} mt-5 flex items-center justify-center gap-2`}
-      >
-        {target.isGmail && <IconGmail />}
-        {target.isGmail ? openLabel : openOtherLabel}
-      </a>
+      {inApp ? (
+        <p className="mt-4 rounded-2xl border border-brand-light/35 bg-white/85 p-3.5 font-body text-[13.5px] font-bold leading-relaxed text-ink">
+          {lang === 'en'
+            ? 'Open the Gmail or email app on your phone and tap the link. Then come back here.'
+            : 'ফোনের Gmail বা ইমেইল অ্যাপ খুলে লিংকে ক্লিক করুন, তারপর এখানে ফিরে আসুন।'}
+        </p>
+      ) : (
+        <a
+          href={target.href}
+          target={target.href.startsWith('http') ? '_blank' : undefined}
+          rel="noopener noreferrer"
+          className={`${primaryBtnClass} mt-5 flex items-center justify-center gap-2`}
+        >
+          {target.isGmail && <IconGmail />}
+          {target.isGmail ? openLabel : openOtherLabel}
+        </a>
+      )}
       <p className="mt-3 font-body text-[12px] leading-snug text-muted">{spamHint}</p>
       {onBack && backLabel && (
         <button
@@ -529,6 +539,9 @@ export default function LoginModal({
     if (!em || !validateEmail(em)) {
       setREmailErr(t('সঠিক ইমেইল ঠিকানা দিন'));
       if (!firstErrId) firstErrId = 'vc-reg-email';
+    } else if (suggestEmailFix(em)) {
+      setREmailErr(lang === 'en' ? 'Check the spelling of your email' : 'ইমেইলের বানানটা আবার দেখুন');
+      if (!firstErrId) firstErrId = 'vc-reg-email';
     }
     if (firstErrId) {
       if (topErrMsg) setRErr(topErrMsg);
@@ -623,7 +636,7 @@ export default function LoginModal({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[1200] flex items-center justify-center p-4">
+        <div className="vc-kb-overlay fixed inset-0 z-[1200] flex items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -795,6 +808,15 @@ export default function LoginModal({
                       />
                     </div>
                     <FieldError text={rEmailErr} />
+                    {suggestEmailFix(rEmail) && (
+                      <button
+                        type="button"
+                        onClick={() => { setREmail(suggestEmailFix(rEmail) ?? rEmail); setREmailErr(''); }}
+                        className={`${linkChipClass} mt-1 break-all pl-1 text-left font-body text-[12.5px]`}
+                      >
+                        {lang === 'en' ? 'Did you mean ' : 'আপনি কি বোঝাতে চেয়েছেন '}{suggestEmailFix(rEmail)}?
+                      </button>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="vc-reg-pass" className={fieldLabelClass}>{t('পাসওয়ার্ড')}</label>

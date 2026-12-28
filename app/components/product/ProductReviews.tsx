@@ -1155,7 +1155,7 @@ export default function ProductReviews({
       {/* Write Review Modal */}
       {writeModalOpen && (
         <div
-          className="fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px] animate-section-reveal"
+          className="vc-kb-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px] animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setWriteModalOpen(false); }}
         >
           <div role="dialog" aria-modal="true" aria-label={t('আপনার রিভিউ যুক্ত করুন')} className="w-full max-w-[460px] rounded-[22px] bg-white p-6 shadow-sh3">
