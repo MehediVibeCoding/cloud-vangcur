@@ -263,10 +263,8 @@ export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = f
     });
   };
 
-  // ⚡ অফস্ক্রিন কার্ড (প্রথম ৪টা বাদ) আঁকা ব্রাউজার বাদ রাখে (content-visibility:auto)। এটা বসে ভেতরের ছবি-বাক্সে,
-  // পুরো কার্ডে নয়: বাক্সের উচ্চতা aspect-ratio থেকে আসে, তাই না-আঁকা অবস্থাতেও মাপ হুবহু ঠিক থাকে (কোনো আন্দাজি
-  // contain-intrinsic-size লাগে না, স্ক্রলে পেজ লাফায় না)।
-  const cvAuto = lazyImage || (!isFirst && index >= 4);
+  // কার্ডে content-visibility দেওয়া হয় না: কম দামি ফোনে দ্রুত স্ক্রলে ব্রাউজার আঁকায় পিছিয়ে পড়ত, ফলে ফাঁকা
+  // ধূসর বাক্স দেখা যেত। ছবি আগের মতোই lazy।
   const lazyByPosition = lazyImage || (!isFirst && index >= 2);
 
   return (
@@ -279,7 +277,7 @@ export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = f
       onTouchCancel={cancelIntentPrefetch}
       className={`card-hover-glow group rounded-[18px] bg-white p-1 shadow-[0_4px_14px_rgba(0,88,199,.12)] [contain:content] ${isAnimatingTransform ? 'transform-gpu' : ''}`}
     >
-      <div className={`relative aspect-[0.57] overflow-hidden rounded-[14px] bg-surface-muted [contain:paint_layout] ${cvAuto ? '[content-visibility:auto]' : ''}`}>
+      <div className="relative aspect-[0.57] overflow-hidden rounded-[14px] bg-surface-muted [contain:paint_layout]">
         <Link prefetch={false}
           href={href}
           tabIndex={-1}
