@@ -210,7 +210,7 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
         <main className="mx-auto w-full max-w-[840px] px-4 sm:px-6 pb-16 pt-3.5 sm:pt-5">
           
           {/* ================= পেজ হেডার ================= */}
-          <div className="relative mb-6 overflow-hidden rounded-[20px] border border-white/80 bg-gradient-to-b from-brand-bg/40 via-[#DCEBFD]/50 to-white/90 p-5 sm:p-7 shadow-sh2 backdrop-blur-md">
+          <div className="relative mb-6 overflow-hidden rounded-[24px] border border-white/80 bg-gradient-to-b from-brand-bg/40 via-[#DCEBFD]/50 to-white/90 p-5 sm:p-7 shadow-sh2 backdrop-blur-md">
             <HeaderDecor />
 
             <div className="relative z-10 mb-4 flex items-center justify-between border-b border-ink/10 pb-3.5">
@@ -247,7 +247,7 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
 
           {/* ================= লোডিং স্পিনার ================= */}
           {loading && (
-            <div className="rounded-[20px] border border-white/80 bg-white/85 p-12 text-center shadow-xs backdrop-blur-md">
+            <div className="rounded-[22px] border border-white/80 bg-white/85 p-12 text-center shadow-xs backdrop-blur-md">
               <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-light/25 border-t-brand-light" />
               <p className="mt-2 font-body text-xs font-semibold text-muted">
                 {t('লোড হচ্ছে...')}
@@ -261,7 +261,7 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
               
               {/* মডেল ১: টেক্সট ক্যাম্পেইন বক্স */}
               {config.active_model === 'model1' && (
-                <div className="relative overflow-hidden rounded-[20px] border border-white/90 bg-white/90 p-6 sm:p-8 shadow-sh2 backdrop-blur-md">
+                <div className="relative overflow-hidden rounded-[24px] border border-white/90 bg-white/90 p-6 sm:p-8 shadow-sh2 backdrop-blur-md">
                   <HeaderDecor />
                   
                   <div className="relative z-10 mb-3 flex items-center gap-2 text-brand-light">
@@ -298,7 +298,7 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
 
               {/* মডেল ২: প্রমোশনাল ব্যানার ইমেজ */}
               {config.active_model === 'model2' && (
-                <div className="overflow-hidden rounded-[20px] border border-white/80 bg-white shadow-sh2">
+                <div className="overflow-hidden rounded-[24px] border border-white/80 bg-white shadow-sh2">
                   <Link
                     prefetch={false}
                     href={sanitizeHref(config.model2.url) || '#'}
@@ -318,11 +318,11 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
 
               {/* মডেল ৩: হট ডিল প্রোডাক্ট কার্ড */}
               {config.active_model === 'model3' && model3Product && (
-                <div className="overflow-hidden rounded-[20px] border border-white/90 bg-white/90 p-5 sm:p-7 shadow-sh2 backdrop-blur-md">
+                <div className="overflow-hidden rounded-[24px] border border-white/90 bg-white/90 p-5 sm:p-7 shadow-sh2 backdrop-blur-md">
                   <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-6 items-center">
                     <Link prefetch={false}
                       href={productHref(model3Product)}
-                      className="group relative block aspect-square w-full overflow-hidden rounded-[20px] bg-surface-muted shadow-xs no-underline"
+                      className="group relative block aspect-square w-full overflow-hidden rounded-[18px] bg-surface-muted shadow-xs no-underline"
                     >
                       {config.model3.badge_text && (
                         <span className="absolute left-3 top-3 z-10 rounded-full bg-[#DC2626] px-3 py-1 font-body text-[11px] font-extrabold text-white shadow-xs">

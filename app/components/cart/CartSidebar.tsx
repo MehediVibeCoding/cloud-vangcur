@@ -53,14 +53,14 @@ function CartItemThumb({ emoji }: { emoji?: string }) {
       <img
         src={optimizeCloudinaryUrl(emoji, 120)}
         alt=""
-        className="h-12 w-12 shrink-0 rounded-[14px] border border-white/80 bg-white object-cover object-top shadow-xs"
+        className="h-12 w-12 shrink-0 rounded-xl border border-white/80 bg-white object-cover object-top shadow-xs"
         loading="lazy"
         decoding="async"
       />
     );
   }
   return (
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-white/80 bg-white/90 text-2xl shadow-xs">
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/80 bg-white/90 text-2xl shadow-xs">
       {emoji || '📦'}
     </span>
   );
@@ -583,7 +583,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
                       onClick={() => handleRemove(item.id)}
                       title={t('সরান')}
                       aria-label={t('সরান')}
-                      className="mt-2 flex h-7 w-7 items-center justify-center rounded-[10px] bg-transparent text-muted/40 transition-colors hover:bg-red-50 hover:text-red-500"
+                      className="mt-2 flex h-7 w-7 items-center justify-center rounded-lg bg-transparent text-muted/40 transition-colors hover:bg-red-50 hover:text-red-500"
                     >
                       <TrashIcon />
                     </motion.button>
@@ -608,7 +608,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.94 }}
                     transition={{ duration: 0.32, ease: [0.34, 1.56, 0.64, 1] }}
-                    className="flex items-center justify-between rounded-[10px] border border-emerald-300/80 bg-emerald-50/80 px-3.5 py-2.5 shadow-xs">
+                    className="flex items-center justify-between rounded-[12px] border border-emerald-300/80 bg-emerald-50/80 px-3.5 py-2.5 shadow-xs">
                     <div className="flex items-center gap-2">
                       <motion.span
                         initial={{ scale: 0, rotate: -35 }}

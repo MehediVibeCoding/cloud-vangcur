@@ -32,7 +32,7 @@ export default function OrdersLoading() {
       {/* ================= শিরোনাম + স্ট্যাটাস ব্যাজ ================= */}
       <div className="mx-auto w-full max-w-[760px] px-5 pb-16 pt-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="h-6 w-44 animate-pulse rounded-[10px] bg-brand-bg/60" />
+          <div className="h-6 w-44 animate-pulse rounded-lg bg-brand-bg/60" />
           <div className="flex gap-2">
             <div className="h-6 w-[74px] animate-pulse rounded-full border border-border-base bg-white/80" />
             <div className="h-6 w-[74px] animate-pulse rounded-full border border-border-base bg-white/80" />
@@ -44,7 +44,7 @@ export default function OrdersLoading() {
         <div className="mb-5 h-[42px] w-full animate-pulse rounded-full border border-border-base bg-white" />
 
         {/* অর্ডার কার্ড — আসল পেজের মতোই সাদা রাউন্ডেড কার্ড-র‍্যাপারের ভেতরে, OrderCard-এর সাথে হুবহু মিলিয়ে */}
-        <div className="rounded-[20px] border border-white/80 bg-white/80 p-5 shadow-xs backdrop-blur-md">
+        <div className="rounded-[24px] border border-white/80 bg-white/80 p-5 shadow-xs backdrop-blur-md">
           <OrderListSkeleton />
         </div>
       </div>

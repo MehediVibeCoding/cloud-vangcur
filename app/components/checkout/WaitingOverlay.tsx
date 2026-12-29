@@ -494,7 +494,7 @@ export default function WaitingOverlay() {
               </p>
 
               {/* অর্ডার নম্বর বক্স */}
-              <div className="relative z-10 mb-4 flex items-center justify-center gap-2 rounded-[10px] border border-brand-light/35 bg-white/85 py-2.5 px-3.5 shadow-xs backdrop-blur-md">
+              <div className="relative z-10 mb-4 flex items-center justify-center gap-2 rounded-[12px] border border-brand-light/35 bg-white/85 py-2.5 px-3.5 shadow-xs backdrop-blur-md">
                 <span className="font-body text-xs font-bold text-muted">{t('অর্ডার নম্বর:')}</span>
                 <span className="font-body text-sm font-extrabold text-brand-light">{order.orderNum}</span>
                 <button
@@ -506,9 +506,9 @@ export default function WaitingOverlay() {
                 </button>
               </div>
 
-              {/* আন-লগইন গেস্ট কার্ড — কনসেন্ট্রিক রেডিয়াস ফিক্স (rounded-[10px]) */}
+              {/* আন-লগইন গেস্ট কার্ড — কনসেন্ট্রিক রেডিয়াস ফিক্স (rounded-[12px]) */}
               {isGuest && (
-                <div className="relative z-10 mb-4 rounded-[10px] border border-amber-200/80 bg-amber-50/90 p-3 text-center font-body text-[12.5px] leading-[1.65] text-amber-900 shadow-xs">
+                <div className="relative z-10 mb-4 rounded-[12px] border border-amber-200/80 bg-amber-50/90 p-3 text-center font-body text-[12.5px] leading-[1.65] text-amber-900 shadow-xs">
                   <IconWarningShield className="relative -top-[1px] mr-1 inline-block align-middle text-amber-600" />
                   {lang === 'en' ? (
                     <>You are currently <strong>not logged in</strong>. To track your order in the future, click the website&apos;s <strong>Login button</strong> to log in.</>
@@ -518,8 +518,8 @@ export default function WaitingOverlay() {
                 </div>
               )}
 
-              {/* ৩-ধাপের স্ট্যাটাস টাইমলাইন — কনসেন্ট্রিক রেডিয়াস ফিক্স (rounded-[10px]) */}
-              <div className="relative z-10 mb-4 rounded-[10px] border border-white/90 bg-white/75 p-3.5 text-left shadow-xs backdrop-blur-md space-y-2.5">
+              {/* ৩-ধাপের স্ট্যাটাস টাইমলাইন — কনসেন্ট্রিক রেডিয়াস ফিক্স (rounded-[12px]) */}
+              <div className="relative z-10 mb-4 rounded-[12px] border border-white/90 bg-white/75 p-3.5 text-left shadow-xs backdrop-blur-md space-y-2.5">
                 {/* ধাপ ১: রিসিভড */}
                 <div className="flex items-center gap-3 border-b border-border-base/70 pb-2.5">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-300 bg-emerald-100 text-emerald-700 shadow-xs">

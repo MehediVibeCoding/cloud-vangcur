@@ -193,7 +193,7 @@ export default function TrackOrderClient() {
                   ))}
                 </div>
 
-                <div className="rounded-[20px] border border-brand-light/35 bg-white/75 p-4 shadow-xs backdrop-blur-md">
+                <div className="rounded-[22px] border border-brand-light/35 bg-white/75 p-4 shadow-xs backdrop-blur-md">
                   <div className="flex items-start gap-3">
                     <SparklesCrownSvgIcon />
                     <div className="flex-1">

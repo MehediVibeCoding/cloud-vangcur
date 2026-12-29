@@ -320,7 +320,7 @@ function GalleryImg({ val, alt, isThumb, baseSrc, zoomed = false, contain = fals
           src={optimizeCloudinaryUrl(val, 120)}
           alt={alt || ''}
           loading="lazy"
-          className={`h-full w-full rounded-[10px] object-cover object-top${waiting ? ' invisible' : ''}`}
+          className={`h-full w-full rounded-[8px] object-cover object-top${waiting ? ' invisible' : ''}`}
           onError={onError}
         />
       );
@@ -485,7 +485,7 @@ function SpecCalloutBox({
   const isAmber = tone === 'amber';
   return (
     <div
-      className={`mt-5 rounded-[20px] border p-4 sm:p-5 shadow-xs transition-all duration-brand ${
+      className={`mt-5 rounded-[18px] border p-4 sm:p-5 shadow-xs transition-all duration-brand ${
         isAmber
           ? 'border-amber-200/90 bg-gradient-to-br from-amber-50/90 via-white to-amber-50/40 text-amber-950 dark:border-amber-400/30 dark:from-amber-400/15 dark:via-[#131D31] dark:to-amber-400/10 dark:text-amber-100'
           : 'border-brand-light/35 bg-gradient-to-br from-[#F0F7FF] via-white to-[#EFF6FE]/75 text-ink dark:from-[#16233A] dark:via-[#131D31] dark:to-[#16233A]'
@@ -1181,8 +1181,7 @@ export default function ProductDetailClient({
             onKeyDown={handleGalleryKeyDown}
           >
             <div
-              data-vt-hero
-            className={`group/gallery relative flex ${portraitFrame ? 'aspect-[3/4]' : 'aspect-square'} items-center justify-center overflow-hidden rounded-[14px] border border-border-base bg-white shadow-sh1 ${zoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
+              className={`group/gallery relative flex ${portraitFrame ? 'aspect-[3/4]' : 'aspect-square'} items-center justify-center overflow-hidden rounded-[14px] border border-border-base bg-white shadow-sh1 ${zoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
               onClick={toggleZoom}
               onMouseMove={handleZoomMove}
               onTouchStart={handleGalleryTouchStart}
@@ -1569,7 +1568,7 @@ export default function ProductDetailClient({
           <SectionHeading icon={<SolidWrenchIcon />}>
             {t('কারিগরি')} <span className="text-brand-light">{t('স্পেসিফিকেশন')}</span>
           </SectionHeading>
-          <div className="w-full overflow-hidden rounded-[20px] border border-border-base/80 bg-white shadow-xs">
+          <div className="w-full overflow-hidden rounded-[18px] border border-border-base/80 bg-white shadow-xs">
             {/*
               🛡️ Safari/WebKit ফিক্স (ভার্সন ২): মূল কারণ ছিল `border-collapse: collapse`
               মোডে `<tr>`/`<th>`-এর ব্যাকগ্রাউন্ড গ্র্যাডিয়েন্ট Safari প্রতিটা সেল আলাদা করে
@@ -1641,7 +1640,7 @@ export default function ProductDetailClient({
           {(prod.infoBoxes && prod.infoBoxes.length) ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {prod.infoBoxes.map((box, i) => (
-                <div key={i} className="rounded-[10px] border border-border-base bg-white p-4 shadow-sh1">
+                <div key={i} className="rounded-brand border border-border-base bg-white p-4 shadow-sh1">
                   <div className="mb-2 text-[15.5px] font-bold text-ink">{box.title}</div>
                   <div className="whitespace-pre-line font-body text-[15px] leading-[1.85] text-ink/85">{renderLinkedText(box.body)}</div>
                 </div>
@@ -1763,7 +1762,7 @@ export default function ProductDetailClient({
                 <button
                   type="button"
                   disabled
-                  className="inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[10px] bg-brand-light px-4 text-[13px] font-bold text-white shadow-sh1 cursor-default select-none border-none outline-none ring-0"
+                  className="inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[12px] bg-brand-light px-4 text-[13px] font-bold text-white shadow-sh1 cursor-default select-none border-none outline-none ring-0"
                 >
                   <BellIcon className="text-white h-4 w-4" />
                   <span>{lang === 'en' ? 'Notified' : 'জানানো হবে'}</span>
@@ -1773,7 +1772,7 @@ export default function ProductDetailClient({
                   type="button"
                   whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-                  className="inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[10px] bg-brand-light px-4 text-[13px] font-bold text-white shadow-sh1 transition-all duration-brand hover:bg-brand-light-hover border-none outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent]"
+                  className="inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[12px] bg-brand-light px-4 text-[13px] font-bold text-white shadow-sh1 transition-all duration-brand hover:bg-brand-light-hover border-none outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent]"
                   onClick={notifyStock}
                 >
                   <BellIcon className="text-white h-4 w-4" />
@@ -1788,7 +1787,7 @@ export default function ProductDetailClient({
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                   onMouseEnter={() => router.prefetch('/checkout')}
                   onTouchStart={() => router.prefetch('/checkout')}
-                  className="shimmer-sheen inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[10px] border-none bg-gradient-to-r from-info to-brand-light px-4 text-[13px] font-bold text-white shadow-sh1 transition-[filter] duration-brand hover:brightness-[1.03] outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent]"
+                  className="shimmer-sheen inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[12px] border-none bg-gradient-to-r from-info to-brand-light px-4 text-[13px] font-bold text-white shadow-sh1 transition-[filter] duration-brand hover:brightness-[1.03] outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent]"
                   onClick={orderNow}
                 >
                   <BoltIcon />
@@ -1798,7 +1797,7 @@ export default function ProductDetailClient({
                   type="button"
                   whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-                  className={`inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] px-4 text-[13px] font-bold transition-all duration-200 outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent] ${
+                  className={`inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] px-4 text-[13px] font-bold transition-all duration-200 outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent] ${
                     cartButtonState === 'added'
                       ? 'border-emerald-500 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300'
                       : 'border-brand-light/40 bg-brand-bg/35 text-brand-light hover:bg-brand-bg/55'

@@ -117,7 +117,7 @@ function IconCheck() {
 
 function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <div className="mb-4 rounded-[20px] border border-white/90 bg-white/85 p-4 sm:p-5 shadow-xs backdrop-blur-md">
+    <div className="mb-4 rounded-[18px] border border-white/90 bg-white/85 p-4 sm:p-5 shadow-xs backdrop-blur-md">
       <h3 className="mb-2.5 flex items-center gap-2 font-body text-[14px] font-extrabold text-ink">
         {icon}
         <span>{title}</span>
@@ -284,7 +284,7 @@ export default function PolicyModal({ open, onClose, onAgreeAndConfirm }: Policy
                   </li>
                 </ul>
 
-                <div className="my-3 flex items-start gap-2.5 rounded-[10px] border border-amber-300/80 bg-amber-50/90 p-3 text-left">
+                <div className="my-3 flex items-start gap-2.5 rounded-[12px] border border-amber-300/80 bg-amber-50/90 p-3 text-left">
                   <IconAlertShield />
                   <span className="font-body text-[12px] font-bold leading-relaxed text-amber-950">
                     {lang === 'en'

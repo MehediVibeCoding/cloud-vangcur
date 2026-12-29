@@ -590,7 +590,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
     return (
       <section className="mx-auto mb-14 max-w-[1300px] px-4 sm:px-5 overflow-hidden">
         {headerBlock}
-        <div className="rounded-[20px] border border-border-base/80 bg-white/70 py-10 text-center font-body text-sm font-semibold text-muted shadow-xs backdrop-blur-sm">
+        <div className="rounded-[22px] border border-border-base/80 bg-white/70 py-10 text-center font-body text-sm font-semibold text-muted shadow-xs backdrop-blur-sm">
           <p>{t('এখনো কোনো রিভিউ নেই।')}</p>
         </div>
       </section>
@@ -678,7 +678,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
                         handleCardClick(i, r);
                       }
                     }}
-                    className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[360px] w-[220px] min-[400px]:w-[235px] sm:h-[420px] sm:w-[270px] md:h-[460px] md:w-[295px] shrink-0 overflow-hidden rounded-[20px] transition-all duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] [-webkit-tap-highlight-color:transparent] ${
+                    className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[360px] w-[220px] min-[400px]:w-[235px] sm:h-[420px] sm:w-[270px] md:h-[460px] md:w-[295px] shrink-0 overflow-hidden rounded-[24px] transition-all duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] [-webkit-tap-highlight-color:transparent] ${
                       isActive
                         ? 'border border-white/90 shadow-sh1 ring-1 ring-white/80 cursor-zoom-in'
                         : 'cursor-pointer hover:opacity-80'
@@ -840,7 +840,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
                 transition: isPanning ? 'none' : 'transform 0.2s cubic-bezier(0.25, 1, 0.5, 1)',
                 transformOrigin: 'center center',
               }}
-              className="max-h-[85vh] supports-[height:100dvh]:max-h-[85dvh] max-w-[92vw] rounded-[14px] object-contain shadow-2xl pointer-events-none select-none"
+              className="max-h-[85vh] supports-[height:100dvh]:max-h-[85dvh] max-w-[92vw] rounded-xl object-contain shadow-2xl pointer-events-none select-none"
               draggable={false}
             />
           </div>

@@ -310,7 +310,7 @@ export default function BgConfirmPopup() {
             </p>
 
             {/* অর্ডার নম্বর বক্স */}
-            <div className="relative z-10 mb-4 flex items-center justify-center gap-2 rounded-[10px] border border-brand-light/35 bg-white/85 py-2.5 px-3.5 shadow-xs backdrop-blur-md">
+            <div className="relative z-10 mb-4 flex items-center justify-center gap-2 rounded-[12px] border border-brand-light/35 bg-white/85 py-2.5 px-3.5 shadow-xs backdrop-blur-md">
               <span className="font-body text-xs font-bold text-muted">{t('অর্ডার নম্বর:')}</span>
               <span className="font-body text-sm font-extrabold text-brand-light">{order.orderNum}</span>
               <motion.button

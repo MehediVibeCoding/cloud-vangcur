@@ -36,14 +36,14 @@ function WishImg({ emoji }: { emoji?: string }) {
       <img
         src={optimizeCloudinaryUrl(emoji, 140)}
         alt=""
-        className="h-14 w-14 shrink-0 rounded-[14px] border border-white/90 bg-white object-cover object-top shadow-xs"
+        className="h-14 w-14 shrink-0 rounded-2xl border border-white/90 bg-white object-cover object-top shadow-xs"
         loading="lazy"
         decoding="async"
       />
     );
   }
   return (
-    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] border border-white/90 bg-white/90 text-2xl shadow-xs">
+    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/90 bg-white/90 text-2xl shadow-xs">
       {emoji || '📦'}
     </span>
   );
@@ -379,7 +379,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                             onClick={() => removeItem(item.id)}
                             title={t('Wishlist থেকে সরান')}
                             aria-label={t('Wishlist থেকে সরান')}
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-transparent text-muted/35 transition-colors hover:bg-red-50 hover:text-red-500"
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-transparent text-muted/35 transition-colors hover:bg-red-50 hover:text-red-500"
                           >
                             <TrashIcon />
                           </motion.button>

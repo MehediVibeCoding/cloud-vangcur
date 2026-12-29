@@ -158,7 +158,7 @@ export default function PostReceiveInfoModal() {
               : 'ওয়ারেন্টি ক্লেইম নির্বিঘ্নে করতে নিচের নিয়মগুলো অবশ্যই মেনে চলুন।'}
           </p>
 
-          <div className="relative z-10 mb-4 rounded-[10px] border border-white/90 bg-white/75 p-3.5 text-left shadow-xs backdrop-blur-md">
+          <div className="relative z-10 mb-4 rounded-[12px] border border-white/90 bg-white/75 p-3.5 text-left shadow-xs backdrop-blur-md">
             <div className="mb-3 flex items-center gap-1.5 font-body text-[11px] font-bold uppercase tracking-wider text-brand-light">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand-light" />
               {lang === 'en' ? 'Record Unboxing Video' : 'আনবক্সিং ভিডিও করুন'}

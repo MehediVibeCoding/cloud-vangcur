@@ -128,7 +128,7 @@ export default function InAppBrowserNotice() {
       role="dialog"
       aria-live="polite"
       aria-label={en ? 'Open in Chrome' : 'ক্রোমে খুলুন'}
-      className="fixed inset-x-3 bottom-3 z-[1250] mx-auto max-w-[460px] rounded-[14px] border border-brand-light/30 bg-white p-4 font-body shadow-sh3 dark:bg-[#0F172A] dark:text-[#F8FAFC]"
+      className="fixed inset-x-3 bottom-3 z-[1250] mx-auto max-w-[460px] rounded-2xl border border-brand-light/30 bg-white p-4 font-body shadow-sh3 dark:bg-[#0F172A] dark:text-[#F8FAFC]"
     >
       <p className="text-[13.5px] font-bold leading-snug text-ink dark:text-[#F8FAFC]">
         {en

@@ -101,7 +101,7 @@ function TierEndedMessage({ lang, variant }: { lang: 'bn' | 'en'; variant: 'miss
     disabled: { bn: 'এই মুহূর্তে এই সুবিধাটি ব্যবহারযোগ্য নয়', en: 'This reward is currently unavailable' },
   };
   return (
-    <div className="rounded-[14px] border border-border-base bg-white/70 p-5 text-center shadow-xs">
+    <div className="rounded-[16px] border border-border-base bg-white/70 p-5 text-center shadow-xs">
       <div className="font-body text-[13px] font-bold text-muted">
         {lang === 'en' ? copy[variant].en : copy[variant].bn}
       </div>
@@ -125,7 +125,7 @@ function TierExpiredCard({
   accentTo: string;
 }) {
   return (
-    <div className="rounded-[14px] border border-amber-300/80 bg-amber-50/90 p-4 text-center shadow-xs animate-section-reveal">
+    <div className="rounded-[16px] border border-amber-300/80 bg-amber-50/90 p-4 text-center shadow-xs animate-section-reveal">
       <div className="font-body text-[14px] font-extrabold text-amber-900">
         {lang === 'en' ? `Your ${reward.slice.labelEn} reward expired` : `আপনার ${reward.slice.label} পুরস্কারের মেয়াদ শেষ হয়ে গেছে`}
       </div>
@@ -510,7 +510,7 @@ export default function MembershipModal({
             </div>
 
             <div className="sleek-scrollbar flex-1 overflow-y-auto px-6 py-4 space-y-4">
-              <div className="rounded-[20px] border border-white/90 bg-white/85 p-4 text-center shadow-xs backdrop-blur-md">
+              <div className="rounded-[18px] border border-white/90 bg-white/85 p-4 text-center shadow-xs backdrop-blur-md">
                 <div
                   className="mx-auto mb-2 flex h-11 w-11 items-center justify-center drop-shadow-md"
                   dangerouslySetInnerHTML={{ __html: sanitizeSvgHtml(crownSVG(selectedTier.crown)) }}
@@ -537,7 +537,7 @@ export default function MembershipModal({
                     <span>{lang === 'en' ? 'Unlocked & Active' : 'আনলকড ও সক্রিয়'}</span>
                   </div>
                 ) : (
-                  <div className="mt-2.5 rounded-[10px] border border-amber-300/80 bg-amber-50/90 px-3 py-1.5 font-body text-[11px] font-extrabold text-amber-900 shadow-2xs">
+                  <div className="mt-2.5 rounded-[12px] border border-amber-300/80 bg-amber-50/90 px-3 py-1.5 font-body text-[11px] font-extrabold text-amber-900 shadow-2xs">
                     {lang === 'en'
                       ? `Complete ${Math.max(0, selectedTier.min - effectiveCount)} more ${Math.max(0, selectedTier.min - effectiveCount) === 1 ? 'order' : 'orders'} to unlock these rewards!`
                       : `এই রিওয়ার্ডগুলো আনলক করতে আপনার আর মাত্র ${Math.max(0, selectedTier.min - effectiveCount)}টি সফল অর্ডার প্রয়োজন!`}
@@ -546,7 +546,7 @@ export default function MembershipModal({
               </div>
 
               {selectedTier.key === 'regular' && (
-                <div className="rounded-[20px] border border-dashed border-border-base bg-white/70 p-5 text-center shadow-xs backdrop-blur-md">
+                <div className="rounded-[18px] border border-dashed border-border-base bg-white/70 p-5 text-center shadow-xs backdrop-blur-md">
                   <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-brand-bg/50 text-xl text-brand-light shadow-xs">
                     🎁
                   </div>
@@ -562,7 +562,7 @@ export default function MembershipModal({
               )}
 
               {selectedTier.key === 'silver' && (
-                <div className="rounded-[20px] border border-white/90 bg-white/85 p-4 text-center shadow-xs backdrop-blur-md">
+                <div className="rounded-[18px] border border-white/90 bg-white/85 p-4 text-center shadow-xs backdrop-blur-md">
                   <div className="mb-2.5 flex items-center justify-center gap-1.5 font-body text-[13px] font-extrabold text-brand-light">
                     <IconSparkles />
                     <span>{lang === 'en' ? 'Silver Lucky Cash Spin Wheel' : 'সিলভার লাকি ক্যাশ স্পিন হুইল'}</span>
@@ -644,7 +644,7 @@ export default function MembershipModal({
                       </motion.button>
                     </div>
                   ) : silverUIState.status === 'active' && silverUIState.reward ? (
-                    <div className="rounded-[14px] border border-emerald-300/80 bg-emerald-50/90 p-4 text-center shadow-xs animate-section-reveal">
+                    <div className="rounded-[16px] border border-emerald-300/80 bg-emerald-50/90 p-4 text-center shadow-xs animate-section-reveal">
                       <div className="font-body text-[15px] font-extrabold text-emerald-900">
                         {lang === 'en' ? `You Won ${silverUIState.reward.slice.labelEn}!` : `আপনি জিতেছেন ${silverUIState.reward.slice.label}!`}
                       </div>
@@ -654,7 +654,7 @@ export default function MembershipModal({
                           : `সর্বনিম্ন ৳${silverUIState.reward.slice.minOrder.toLocaleString('en-US')} টাকার অর্ডারে প্রযোজ্য`}
                       </p>
 
-                      <div className="my-3 flex items-center justify-between rounded-[14px] border border-dashed border-emerald-400 bg-white/95 px-3.5 py-2">
+                      <div className="my-3 flex items-center justify-between rounded-xl border border-dashed border-emerald-400 bg-white/95 px-3.5 py-2">
                         <span className="font-body text-sm font-extrabold tracking-wider text-emerald-800">
                           {silverUIState.reward.code}
                         </span>
@@ -691,7 +691,7 @@ export default function MembershipModal({
               )}
 
               {selectedTier.key === 'gold' && (
-                <div className="rounded-[20px] border border-white/90 bg-white/85 p-4 text-center shadow-xs backdrop-blur-md">
+                <div className="rounded-[18px] border border-white/90 bg-white/85 p-4 text-center shadow-xs backdrop-blur-md">
                   <div className="mb-2.5 flex items-center justify-center gap-1.5 font-body text-[13px] font-extrabold text-amber-700">
                     <IconSparkles />
                     <span>{lang === 'en' ? 'Gold VIP Magic Spinner' : 'গোল্ড ভিআইপি ম্যাজিক স্পিনার'}</span>
@@ -773,7 +773,7 @@ export default function MembershipModal({
                       </motion.button>
                     </div>
                   ) : goldUIState.status === 'active' && goldUIState.reward ? (
-                    <div className="rounded-[14px] border border-emerald-300/80 bg-emerald-50/90 p-4 text-center shadow-xs animate-section-reveal">
+                    <div className="rounded-[16px] border border-emerald-300/80 bg-emerald-50/90 p-4 text-center shadow-xs animate-section-reveal">
                       <div className="font-body text-[15px] font-extrabold text-emerald-900">
                         {lang === 'en' ? `You Won ${goldUIState.reward.slice.labelEn}!` : `আপনি জিতেছেন ${goldUIState.reward.slice.label}!`}
                       </div>
@@ -783,7 +783,7 @@ export default function MembershipModal({
                           : (lang === 'en' ? `Valid on orders above ৳${goldUIState.reward.slice.minOrder.toLocaleString('en-US')}` : `সর্বনিম্ন ৳${goldUIState.reward.slice.minOrder.toLocaleString('en-US')} টাকার অর্ডারে প্রযোজ্য`)}
                       </p>
 
-                      <div className="my-3 flex items-center justify-between rounded-[14px] border border-dashed border-emerald-400 bg-white/95 px-3.5 py-2">
+                      <div className="my-3 flex items-center justify-between rounded-xl border border-dashed border-emerald-400 bg-white/95 px-3.5 py-2">
                         <span className="font-body text-sm font-extrabold tracking-wider text-emerald-800">
                           {goldUIState.reward.code}
                         </span>
@@ -820,21 +820,21 @@ export default function MembershipModal({
               )}
 
               {selectedTier.key === 'diamond' && (
-                <div className="rounded-[20px] border border-brand-light/35 bg-white/90 p-4 text-left shadow-xs backdrop-blur-md space-y-3 animate-section-reveal">
+                <div className="rounded-[18px] border border-brand-light/35 bg-white/90 p-4 text-left shadow-xs backdrop-blur-md space-y-3 animate-section-reveal">
                   <div className="text-center pb-2 border-b border-ink/10">
                     <span className="inline-block font-body text-[14px] font-extrabold text-brand-light">
                       {lang === 'en' ? 'Diamond VIP Guaranteed Perks' : 'ডায়মন্ড মেম্বার ডাবল প্রিভিলেজ'}
                     </span>
                   </div>
 
-                  <div className="flex items-start gap-2.5 rounded-[10px] border border-brand-light/25 bg-brand-bg/25 p-3">
+                  <div className="flex items-start gap-2.5 rounded-[12px] border border-brand-light/25 bg-brand-bg/25 p-3">
                     <span className="mt-0.5 text-base">🎁</span>
                     <div className="min-w-0 flex-1">
                       <div className="font-body text-[13px] font-bold text-ink">
                         {lang === 'en' ? 'Flat ৳150 OFF Guaranteed Coupon' : 'ফ্ল্যাট ৳১৫০ ছাড়ের এক্সক্লুসিভ কুপন'}
                       </div>
 
-                      <div className="mt-2 flex items-center justify-between rounded-[14px] border border-dashed border-brand-light/50 bg-white px-3.5 py-2">
+                      <div className="mt-2 flex items-center justify-between rounded-xl border border-dashed border-brand-light/50 bg-white px-3.5 py-2">
                         {isSelectedTierUnlocked ? (
                           <span className="font-body text-sm font-extrabold tracking-wider text-brand-light">
                             {diamondCode ?? '••••••••••'}
@@ -844,7 +844,7 @@ export default function MembershipModal({
                             <span className="font-body text-sm font-extrabold tracking-wider text-brand-light/60 blur-[3px] select-none" aria-hidden="true">
                               ••••••••••
                             </span>
-                            <span className="rounded-[10px] bg-amber-100 px-2 py-0.5 font-body text-[11px] font-bold text-amber-800">
+                            <span className="rounded-md bg-amber-100 px-2 py-0.5 font-body text-[11px] font-bold text-amber-800">
                               🔒 {lang === 'en' ? 'Locked' : 'লকড'}
                             </span>
                           </div>
@@ -869,14 +869,14 @@ export default function MembershipModal({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5 rounded-[10px] border border-white/80 bg-white/80 p-3 shadow-2xs">
+                  <div className="flex items-center gap-2.5 rounded-[12px] border border-white/80 bg-white/80 p-3 shadow-2xs">
                     <span className="text-base">⚡</span>
                     <div className="font-body text-[13px] font-bold text-ink">
                       {lang === 'en' ? 'Priority 1-Day Dispatch & Courier Handover' : 'সবার আগে ১ দিনে কুরিয়ারে অগ্রাধিকার হ্যান্ডওভার'}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5 rounded-[10px] border border-white/80 bg-white/80 p-3 shadow-2xs">
+                  <div className="flex items-center gap-2.5 rounded-[12px] border border-white/80 bg-white/80 p-3 shadow-2xs">
                     <span className="text-base">✨</span>
                     <div className="font-body text-[13px] font-bold text-ink">
                       {lang === 'en' ? 'Free Mystery Tech Accessory with every parcel' : 'প্রতিটি অর্ডারের সাথে সারপ্রাইজ গ্যাজেট গিফট'}
@@ -886,7 +886,7 @@ export default function MembershipModal({
               )}
 
               {selectedTier.key === 'legendary' && (
-                <div className="rounded-[20px] border border-amber-300/80 bg-gradient-to-br from-amber-50 via-white to-[#FFFBEB] p-5 text-center shadow-xs backdrop-blur-md animate-section-reveal">
+                <div className="rounded-[18px] border border-amber-300/80 bg-gradient-to-br from-amber-50 via-white to-[#FFFBEB] p-5 text-center shadow-xs backdrop-blur-md animate-section-reveal">
                   <div
                     className="mx-auto mb-2 flex h-12 w-12 items-center justify-center drop-shadow-md"
                     dangerouslySetInnerHTML={{ __html: sanitizeSvgHtml(crownSVG(selectedTier.crown)) }}

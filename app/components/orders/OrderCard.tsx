@@ -76,7 +76,7 @@ function ItemThumb({ imgVal }: { imgVal?: string }) {
       <img
         src={optimizeCloudinaryUrl(imgVal, 130)}
         alt=""
-        className="h-12 w-12 shrink-0 rounded-[14px] border border-white/90 bg-white object-cover object-top shadow-xs"
+        className="h-12 w-12 shrink-0 rounded-xl border border-white/90 bg-white object-cover object-top shadow-xs"
         loading="lazy"
         decoding="async"
         onError={(e) => { e.currentTarget.style.display = 'none'; }}
@@ -84,7 +84,7 @@ function ItemThumb({ imgVal }: { imgVal?: string }) {
     );
   }
   return (
-    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-white/90 bg-brand-bg/30 text-brand-light shadow-xs">
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/90 bg-brand-bg/30 text-brand-light shadow-xs">
       <PackageFallbackIcon />
     </div>
   );
@@ -274,7 +274,7 @@ export default function OrderCard({ order: o, onInvoice, from }: OrderCardProps)
   const canShowInvoice = o.status === 'confirmed' || o.status === 'shipped' || o.status === 'delivered';
 
   return (
-    <div className="rounded-[14px] border border-sky-200 p-4">
+    <div className="rounded-2xl border border-sky-200 p-4">
       {/* Top Header Row: অর্ডার নং + (টাইমলাইন থাকলে) তারিখ ও নাম, নয়তো স্ট্যাটাস ব্যাজ */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pb-2.5">
         <span className="font-body text-[15px] font-extrabold text-ink tracking-tight">

@@ -202,7 +202,7 @@ export default function WarrantyModal({ isOpen, onClose, warrantyText }: Warrant
             </div>
 
             <div className="sleek-scrollbar flex-1 overflow-y-auto px-6 pb-4 pt-4 space-y-3.5">
-              <div className="rounded-[14px] border border-white/90 bg-white/85 p-4 shadow-xs backdrop-blur-md">
+              <div className="rounded-[16px] border border-white/90 bg-white/85 p-4 shadow-xs backdrop-blur-md">
                 <h4 className="font-body text-[15px] font-bold text-ink leading-snug">
                   {content.title}
                 </h4>

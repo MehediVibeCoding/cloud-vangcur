@@ -129,9 +129,9 @@ function NavWishlistIcon({
 function SearchThumb({ imgVal }: { imgVal?: string }) {
   const isUrl = typeof imgVal === 'string' && (imgVal.startsWith('http://') || imgVal.startsWith('https://'));
   return (
-    <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-surface-muted text-[22px]">
+    <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-[9px] bg-surface-muted text-[22px]">
       {isUrl
-        ? <img src={optimizeCloudinaryUrl(imgVal, 120)} alt="" className="h-10 w-10 rounded-[10px] object-cover" loading="lazy" decoding="async" />
+        ? <img src={optimizeCloudinaryUrl(imgVal, 120)} alt="" className="h-10 w-10 rounded-md object-cover" loading="lazy" decoding="async" />
         : <span className="text-2xl">{imgVal || '📦'}</span>}
     </div>
   );
@@ -143,12 +143,12 @@ function CategoryIcon({ icon }: { icon?: string }) {
   if (isSvg) {
     return (
       <div
-        className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[10px] bg-brand-bg vc-cat-icon text-brand-light [&_svg]:!h-[22px] [&_svg]:!w-[22px]"
+        className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[9px] bg-brand-bg vc-cat-icon text-brand-light [&_svg]:!h-[22px] [&_svg]:!w-[22px]"
         dangerouslySetInnerHTML={{ __html: sanitizeSvgHtml(scopeSvgIds(brandifyCategoryIcon(icon), uid)) }}
       />
     );
   }
-  return <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[10px] bg-brand-bg text-xl">{icon || '📂'}</div>;
+  return <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[9px] bg-brand-bg text-xl">{icon || '📂'}</div>;
 }
 
 function matchCategoryList(cats: Category[], q: string): Category[] {
@@ -256,7 +256,7 @@ function SearchDefaultPanel({
               <button
                 type="button"
                 key={c.id}
-                className="flex flex-col items-center gap-1.5 rounded-[10px] p-1.5 text-center transition-colors hover:bg-surface-muted"
+                className="flex flex-col items-center gap-1.5 rounded-[12px] p-1.5 text-center transition-colors hover:bg-surface-muted"
                 onClick={() => onGoToCat(c.id)}
               >
                 <CategoryIcon icon={c.icon} />
@@ -367,7 +367,7 @@ function SearchDropdown({
           {searchResults.length > 0 && (
             <div className="shrink-0 border-t border-border-base px-3.5 py-2.5 text-center">
               <button
-                className="flex w-full min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-[10px] bg-brand-light px-3 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-brand-light-hover"
+                className="flex w-full min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-lg bg-brand-light px-3 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-brand-light-hover"
                 onClick={onGoToSearch}
               >
                 <span className="shrink-0"><SearchIcon /></span>
@@ -963,7 +963,7 @@ export default function Navbar({
                 <motion.button
                   whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
+                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
                   onClick={onWishClick}
                   title="Wishlist"
                   aria-label={`${lang === 'en' ? 'Wishlist' : 'উইশলিস্ট'}${wishCount > 0 ? ` (${wishCount})` : ''}`}
@@ -975,7 +975,7 @@ export default function Navbar({
                 <motion.button
                   whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
+                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
                   ref={cartBtnRef}
                   onClick={onCartClick}
                   title={t('কার্ট')}
@@ -1019,7 +1019,7 @@ export default function Navbar({
                 <motion.button
                   whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-                  className="hidden min-[401px]:flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
+                  className="hidden min-[401px]:flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
                   onClick={handleTrackClick}
                   title={t('অর্ডার ট্র্যাক করুন')}
                   aria-label={t('অর্ডার ট্র্যাক করুন')}
@@ -1032,7 +1032,7 @@ export default function Navbar({
 
                 <button
                   ref={mobileSearchToggleRef}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light md:hidden"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light md:hidden"
                   onClick={(e) => {
                     e.stopPropagation();
                     initSearchData();
@@ -1060,7 +1060,7 @@ export default function Navbar({
           className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out ${mobileSearchOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'}`}
         >
           <div className="min-h-0 overflow-hidden">
-            <div className="navbar-glass relative z-[900] -mt-px rounded-b-[20px] border border-t-0 border-white/60 bg-white/80 px-5 pb-3 pt-2 backdrop-blur-[8px]">
+            <div className="navbar-glass relative z-[900] -mt-px rounded-b-[22px] border border-t-0 border-white/60 bg-white/80 px-5 pb-3 pt-2 backdrop-blur-[8px]">
               <div className="relative" onClick={(e) => e.stopPropagation()}>
                 <svg className="pointer-events-none absolute left-[13px] top-1/2 -translate-y-1/2 text-brand-light/70" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                   <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />

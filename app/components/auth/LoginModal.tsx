@@ -187,7 +187,7 @@ function CheckInboxScreen({ email, message, openLabel, openOtherLabel, spamHint,
       </div>
       <p className="font-body text-[14px] leading-relaxed text-ink">{message}</p>
       {inApp ? (
-        <p className="mt-4 rounded-[14px] border border-brand-light/35 bg-white/85 p-3.5 font-body text-[13.5px] font-bold leading-relaxed text-ink">
+        <p className="mt-4 rounded-2xl border border-brand-light/35 bg-white/85 p-3.5 font-body text-[13.5px] font-bold leading-relaxed text-ink">
           {lang === 'en'
             ? 'Open the Gmail or email app on your phone and tap the link. Then come back here.'
             : 'ফোনের Gmail বা ইমেইল অ্যাপ খুলে লিংকে ক্লিক করুন, তারপর এখানে ফিরে আসুন।'}
@@ -242,7 +242,7 @@ function HeaderDecor() {
 
 function ErrMsg({ text }: { text: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-[14px] border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2.5 font-body text-[12.5px] font-semibold text-[#B91C1C]">
+    <div className="flex items-center gap-2 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2.5 font-body text-[12.5px] font-semibold text-[#B91C1C]">
       <IconAlert />
       <span>{text}</span>
     </div>

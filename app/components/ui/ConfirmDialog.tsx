@@ -160,7 +160,7 @@ export default function ConfirmDialog() {
     >
       <div
         ref={dialogBoxRef}
-        className="relative w-full max-w-[360px] overflow-hidden rounded-[20px] bg-white p-5 text-center shadow-sh3 ring-1 ring-white/80 animate-section-reveal"
+        className="relative w-full max-w-[360px] overflow-hidden rounded-[24px] bg-white p-5 text-center shadow-sh3 ring-1 ring-white/80 animate-section-reveal"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-brand-bg/35 via-[#DCEBFD]/45 to-white" aria-hidden="true" />

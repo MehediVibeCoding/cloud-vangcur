@@ -131,7 +131,7 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
             role="dialog"
             aria-modal="true"
             aria-label={t('আপনার প্রোফাইল সম্পূর্ণ করুন')}
-            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[440px] flex-col rounded-[20px] bg-white p-6 shadow-sh3"
+            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[440px] flex-col rounded-[22px] bg-white p-6 shadow-sh3"
           >
             <div className="mb-4 flex shrink-0 items-center justify-between border-b border-border-base pb-3">
               <h3 className="flex items-center gap-2 font-body text-base font-bold text-ink">
@@ -161,7 +161,7 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
                     "✓ সম্পূর্ণ" মেসেজের মতোই complete স্টেট চেক করে শুধু
                     অসম্পূর্ণ থাকলেই দেখাবে। */}
                 {!complete && (
-                  <div className="-mt-1 mb-1 rounded-[10px] bg-emerald-50 p-2.5 font-body text-[12px] leading-relaxed text-emerald-700">
+                  <div className="-mt-1 mb-1 rounded-lg bg-emerald-50 p-2.5 font-body text-[12px] leading-relaxed text-emerald-700">
                     <p className="font-bold">
                       ✨ {t('প্রোফাইল সম্পূর্ণ করলে যা পাবেন')}
                     </p>
@@ -181,7 +181,7 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
                     value={name}
                     onChange={(e) => setName(sanitizePlainName(cleanTyping(e.target.value)))}
                     placeholder={t('আপনার পূর্ণ নাম লিখুন')}
-                    className="w-full rounded-[14px] border border-border-base bg-white px-3.5 py-2.5 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
+                    className="w-full rounded-xl border border-border-base bg-white px-3.5 py-2.5 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
                   />
                 </div>
 
@@ -196,7 +196,7 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
                     value={phone}
                     onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
                     placeholder="01XXXXXXXXX"
-                    className="w-full rounded-[14px] border border-border-base bg-white px-3.5 py-2.5 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
+                    className="w-full rounded-xl border border-border-base bg-white px-3.5 py-2.5 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
                   />
                 </div>
 
@@ -208,7 +208,7 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
                       required
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
-                      className="w-full appearance-none rounded-[14px] border border-border-base bg-white px-3.5 py-2.5 pr-9 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
+                      className="w-full appearance-none rounded-xl border border-border-base bg-white px-3.5 py-2.5 pr-9 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
                     >
                       <option value="">{t('জেলা সিলেক্ট করুন')}</option>
                       {DISTRICTS.map((d) => (
@@ -236,7 +236,7 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
                     value={address}
                     onChange={(e) => setAddress(sanitizeAddressInput(cleanTyping(e.target.value)))}
                     placeholder={t('বাসা/হোল্ডিং নম্বর, রোড, এলাকা, থানা')}
-                    className="w-full rounded-[14px] border border-border-base bg-white p-3 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
+                    className="w-full rounded-xl border border-border-base bg-white p-3 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
                   />
                 </div>
 
@@ -250,7 +250,7 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
                     value={profile?.email || ''}
                     disabled
                     readOnly
-                    className="w-full cursor-not-allowed rounded-[14px] border border-border-base bg-surface-muted px-3.5 py-2.5 font-body text-[13.5px] text-muted outline-none"
+                    className="w-full cursor-not-allowed rounded-xl border border-border-base bg-surface-muted px-3.5 py-2.5 font-body text-[13.5px] text-muted outline-none"
                   />
                   <p className="mt-1 font-body text-[11px] text-muted">
                     {t('আপনার লগইন অ্যাকাউন্টের সাথে যুক্ত, পরিবর্তন করা যাবে না')}
@@ -258,7 +258,7 @@ export default function CompleteProfileModal({ isOpen, onClose, onSaved }: Compl
                 </div>
 
                 {error && (
-                  <div className="rounded-[10px] bg-red-50 p-2.5 font-body text-xs font-semibold text-red-600">
+                  <div className="rounded-lg bg-red-50 p-2.5 font-body text-xs font-semibold text-red-600">
                     {error}
                   </div>
                 )}

@@ -122,7 +122,7 @@ export default function OrderRateLimitModal() {
             )}
           </p>
 
-          <div className="relative z-10 my-4 rounded-[10px] border border-brand-light/35 bg-white/85 p-3.5 text-left shadow-xs backdrop-blur-md">
+          <div className="relative z-10 my-4 rounded-[12px] border border-brand-light/35 bg-white/85 p-3.5 text-left shadow-xs backdrop-blur-md">
             <p className="font-body text-[13px] leading-relaxed text-ink/85">
               {lang === 'en' ? (
                 <>💡 Need to order more items urgently? Please contact our official WhatsApp support directly for immediate processing.</>

@@ -564,7 +564,7 @@ export default function StatusClient() {
               </div>
 
               {isGuest && (
-                <div className="relative z-10 mb-4 rounded-[14px] border border-amber-200/80 bg-amber-50/90 p-3 text-center font-body text-[11.5px] leading-[1.65] text-amber-900 shadow-xs">
+                <div className="relative z-10 mb-4 rounded-[16px] border border-amber-200/80 bg-amber-50/90 p-3 text-center font-body text-[11.5px] leading-[1.65] text-amber-900 shadow-xs">
                   <IconWarningShield className="relative -top-[1px] mr-1 inline-block align-middle text-amber-600" />
                   {lang === 'en' ? (
                     <>You are currently <strong>not logged in</strong>. To track your order in the future, click the website&apos;s <strong>Login button</strong> to log in.</>
@@ -574,7 +574,7 @@ export default function StatusClient() {
                 </div>
               )}
 
-              <div className="relative z-10 mb-4 rounded-[20px] border border-white/90 bg-white/75 p-3.5 text-left shadow-xs backdrop-blur-md space-y-2.5">
+              <div className="relative z-10 mb-4 rounded-[18px] border border-white/90 bg-white/75 p-3.5 text-left shadow-xs backdrop-blur-md space-y-2.5">
                 <div className="flex items-center gap-3 border-b border-border-base/70 pb-2.5">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-300 bg-emerald-100 text-emerald-700 shadow-xs">
                     <IconCheck />
@@ -607,7 +607,7 @@ export default function StatusClient() {
               </div>
 
               <WaitingTip
-                className="rounded-[14px]"
+                className="rounded-[16px]"
                 icon={<IconBulb className="relative -top-[1px] mr-1 inline-block align-middle text-brand-light" />}
                 line1={t('আপনি চাইলে এখন ওয়েবসাইট ব্রাউজ করতে পারেন অথবা গেম খেলতে পারেন।')}
                 line2={t('অর্ডার কনফার্ম হলে স্বয়ংক্রিয় নোটিফিকেশন দেখাবে।')}
@@ -702,7 +702,7 @@ export default function StatusClient() {
                 )}
               </p>
 
-              <div className="mb-5 rounded-[14px] border border-brand-light/30 bg-brand-bg/30 p-3.5 text-center font-body text-[12.5px] leading-[1.75] text-ink/85">
+              <div className="mb-5 rounded-[16px] border border-brand-light/30 bg-brand-bg/30 p-3.5 text-center font-body text-[12.5px] leading-[1.75] text-ink/85">
                 <div className="mb-1 flex items-center justify-center">
                   <IconBulb />
                 </div>

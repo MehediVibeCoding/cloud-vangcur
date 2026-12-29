@@ -409,70 +409,70 @@ export default function GuideClient() {
         title={lang === 'en' ? '11. Full Website Navigation Directory' : '১১. সম্পূর্ণ ওয়েবসাইট পেজ তালিকা ও লিঙ্ক গাইড'}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 font-body text-xs">
-          <div className="rounded-[10px] border border-border-base bg-white p-3 shadow-2xs">
+          <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/" className="font-extrabold text-brand-light hover:underline block mb-0.5">
               {lang === 'en' ? '/ (Homepage)' : '/ (হোমপেজ)'}
             </Link>
             <span className="text-muted">{lang === 'en' ? 'Hero slider, categories, product grid, customer review gallery, and FAQ.' : 'হিরো স্লাইডার, ক্যাটাগরি, প্রোডাক্ট গ্রিড, রিভিউ গ্যালারি ও এফএকিউ।'}</span>
           </div>
 
-          <div className="rounded-[10px] border border-brand-light/35 bg-brand-bg/20 p-3 shadow-2xs">
+          <div className="rounded-[12px] border border-brand-light/35 bg-brand-bg/20 p-3 shadow-2xs">
             <Link prefetch={false} href="/offers" className="font-extrabold text-brand-light hover:underline block mb-0.5">
               {lang === 'en' ? '/offers (Current Offers)' : '/offers (চলতি অফারসমূহ)'}
             </Link>
             <span className="text-muted">{lang === 'en' ? 'Special campaigns, promotional banners, and weekly hot deals hub.' : 'বিশেষ ক্যাম্পেইন, প্রমোশনাল ব্যানার ও সপ্তাহের সেরা হট ডিল হাব।'}</span>
           </div>
 
-          <div className="rounded-[10px] border border-border-base bg-white p-3 shadow-2xs">
+          <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/shipping" className="font-extrabold text-brand-light hover:underline block mb-0.5">
               {lang === 'en' ? '/shipping (Order & Shipping)' : '/shipping (অর্ডার ও শিপিং তথ্য)'}
             </Link>
             <span className="text-muted">{lang === 'en' ? 'Delivery areas, timelines, courier charges, and tracking policy.' : 'ডেলিভারি এলাকা, সময়সীমা, চার্জ ও কুরিয়ার ট্র্যাকিং নীতিমালা।'}</span>
           </div>
 
-          <div className="rounded-[10px] border border-border-base bg-white p-3 shadow-2xs">
+          <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/refund-policy" className="font-extrabold text-brand-light hover:underline block mb-0.5">
               {lang === 'en' ? '/refund-policy (Returns & Refunds)' : '/refund-policy (রিটার্ন ও রিফান্ড)'}
             </Link>
             <span className="text-muted">{lang === 'en' ? 'Returns, 100% free replacements, and unboxing video conditions.' : 'রিটার্ন, ১০০% ফ্রি রিপ্লেসমেন্ট ও আনবক্সিং ভিডিওর আইনি শর্তাবলী।'}</span>
           </div>
 
-          <div className="rounded-[10px] border border-border-base bg-white p-3 shadow-2xs">
+          <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/warranty" className="font-extrabold text-brand-light hover:underline block mb-0.5">
               {lang === 'en' ? '/warranty (Warranty Policy)' : '/warranty (ওয়ারেন্টি নীতিমালা)'}
             </Link>
             <span className="text-muted">{lang === 'en' ? 'Warranty types, durations, coverage, and how to claim.' : 'ওয়ারেন্টির ধরন, মেয়াদ, কভারেজ ও ক্লেইম করার নিয়ম।'}</span>
           </div>
 
-          <div className="rounded-[10px] border border-border-base bg-white p-3 shadow-2xs">
+          <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/terms" className="font-extrabold text-brand-light hover:underline block mb-0.5">
               {lang === 'en' ? '/terms (Terms & Conditions)' : '/terms (শর্তাবলী)'}
             </Link>
             <span className="text-muted">{lang === 'en' ? 'Digital commerce operating agreement and legal terms.' : 'ডিজিটাল কমার্স পরিচালনা চুক্তি ও আইনি শর্তাবলী।'}</span>
           </div>
 
-          <div className="rounded-[10px] border border-border-base bg-white p-3 shadow-2xs">
+          <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/privacy-policy" className="font-extrabold text-brand-light hover:underline block mb-0.5">
               {lang === 'en' ? '/privacy-policy (Privacy Policy)' : '/privacy-policy (প্রাইভেসি পলিসি)'}
             </Link>
             <span className="text-muted">{lang === 'en' ? 'Personal data protection, encryption, and privacy commitment.' : 'ব্যক্তিগত তথ্যের সুরক্ষা, এনক্রিপশন ও গোপনীয়তা প্রতিশ্রুতি।'}</span>
           </div>
 
-          <div className="rounded-[10px] border border-border-base bg-white p-3 shadow-2xs">
+          <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/track-order" className="font-extrabold text-brand-light hover:underline block mb-0.5">
               {lang === 'en' ? '/track-order (Track Order)' : '/track-order (অর্ডার ট্র্যাক)'}
             </Link>
             <span className="text-muted">{lang === 'en' ? 'Live parcel delivery tracking using your order number.' : 'অর্ডার নম্বর দিয়ে লাইভ পার্সেল ডেলিভারি স্ট্যাটাস ট্র্যাকিং।'}</span>
           </div>
 
-          <div className="rounded-[10px] border border-border-base bg-white p-3 shadow-2xs">
+          <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/account" className="font-extrabold text-brand-light hover:underline block mb-0.5">
               {lang === 'en' ? '/account (Profile Dashboard)' : '/account (প্রোফাইল ড্যাশবোর্ড)'}
             </Link>
             <span className="text-muted">{lang === 'en' ? 'Customer profile, live weather card, order memos, and membership spinner.' : 'কাস্টমার প্রোফাইল, লাইভ ওয়েদার কার্ড, অর্ডার মেমো ও মেম্বারশিপ স্পিনার।'}</span>
           </div>
 
-          <div className="rounded-[10px] border border-border-base bg-white p-3 shadow-2xs">
+          <div className="rounded-[12px] border border-border-base bg-white p-3 shadow-2xs">
             <Link prefetch={false} href="/search" className="font-extrabold text-brand-light hover:underline block mb-0.5">
               {lang === 'en' ? '/search (Search Page)' : '/search (সার্চ পেজ)'}
             </Link>

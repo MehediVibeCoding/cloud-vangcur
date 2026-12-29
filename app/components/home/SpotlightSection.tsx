@@ -219,7 +219,7 @@ export default function SpotlightSection({ items }: Props) {
 
       {/* ── জোড়া-লাগানো একটাই কার্ড: মাঝে কোনো ফাঁক নেই ── */}
       <ScrollReveal>
-        <div className="overflow-hidden rounded-[20px] border border-white/70 bg-white shadow-sh2 dark:border-brand-dark-border dark:bg-brand-dark-surface sm:rounded-[28px]">
+        <div className="overflow-hidden rounded-[24px] border border-white/70 bg-white shadow-sh2 dark:border-brand-dark-border dark:bg-brand-dark-surface sm:rounded-[28px]">
           {visible.map((s, i) => (
             <SpotlightRow key={`${s.title}-${i}`} s={s} reverse={i % 2 === 1} first={i === 0} />
           ))}

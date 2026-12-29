@@ -76,7 +76,7 @@ export function InlineNotice({ message, tone = 'warn' }: { message: string; tone
   return (
     <p
       role="alert"
-      className={`mt-3 rounded-[14px] border px-4 py-3 text-center font-body text-[12.5px] font-bold leading-[1.6] text-ink ${
+      className={`mt-3 rounded-[16px] border px-4 py-3 text-center font-body text-[12.5px] font-bold leading-[1.6] text-ink ${
         tone === 'info' ? 'border-sky-200 bg-sky-50' : 'border-amber-300/80 bg-amber-50'
       }`}
     >

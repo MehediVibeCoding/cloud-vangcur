@@ -23,7 +23,7 @@ export default function CategoryLoading() {
 
       {/* ================= TrustStrip Skeleton (আগে বাদ পড়েছিল) ================= */}
       <div className="mx-auto mb-[26px] mt-4 max-w-[1300px] px-5">
-        <div className="grid grid-cols-3 gap-x-2 gap-y-0 rounded-[14px] border border-white/70 bg-white/80 px-4 py-3 shadow-sh1 backdrop-blur-[10px] md:grid-cols-5 md:gap-x-4 md:px-7 md:py-4">
+        <div className="grid grid-cols-3 gap-x-2 gap-y-0 rounded-2xl border border-white/70 bg-white/80 px-4 py-3 shadow-sh1 backdrop-blur-[10px] md:grid-cols-5 md:gap-x-4 md:px-7 md:py-4">
           {[1, 2, 3, 4, 5].map((i) => (
             <div key={i} className={`flex items-center gap-2 ${i > 3 ? 'hidden md:flex' : ''}`}>
               <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-brand-bg/50 md:h-10 md:w-10" />
@@ -39,7 +39,7 @@ export default function CategoryLoading() {
       {/* ================= Categories Carousel Skeleton ================= */}
       <div className="mx-auto mb-11 min-h-[140px] max-w-[1300px] overflow-hidden px-3.5 sm:px-5">
         <div className="mb-4 flex items-center justify-between">
-          <div className="h-[26px] w-36 animate-pulse rounded-[10px] bg-brand-bg/50 sm:h-7" />
+          <div className="h-[26px] w-36 animate-pulse rounded-md bg-brand-bg/50 sm:h-7" />
         </div>
 
         <div className="relative px-8 sm:px-[38px] md:px-[44px]">
@@ -49,7 +49,7 @@ export default function CategoryLoading() {
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
               <div
                 key={i}
-                className={`flex min-h-[58px] items-center gap-2 rounded-[14px] border-[1.5px] border-border-base bg-white p-2 shadow-xs md:min-h-[66px] md:gap-3 md:p-3 ${i > 4 ? 'hidden md:flex' : ''}`}
+                className={`flex min-h-[58px] items-center gap-2 rounded-2xl border-[1.5px] border-border-base bg-white p-2 shadow-xs md:min-h-[66px] md:gap-3 md:p-3 ${i > 4 ? 'hidden md:flex' : ''}`}
               >
                 <div className="h-10 w-10 shrink-0 animate-pulse rounded-full bg-brand-bg/50 md:h-12 md:w-12" />
                 <div className="h-3.5 w-14 animate-pulse rounded bg-surface-muted" />
@@ -69,7 +69,7 @@ export default function CategoryLoading() {
       {/* ================= Product Grid Skeleton ================= */}
       <div className="mx-auto mb-11 min-h-[400px] max-w-[1300px] px-5 scroll-mt-20 sm:scroll-mt-24">
         <div className="mb-5 flex items-center justify-between">
-          <div className="h-6 w-40 animate-pulse rounded-[10px] bg-brand-bg/50" />
+          <div className="h-6 w-40 animate-pulse rounded-md bg-brand-bg/50" />
           <div className="h-4 w-20 animate-pulse rounded bg-surface-muted" />
         </div>
 

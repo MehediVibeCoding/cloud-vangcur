@@ -126,7 +126,7 @@ function ItemThumb({ imgVal }: { imgVal?: string }) {
       <img
         src={optimizeCloudinaryUrl(imgVal, 120)}
         alt=""
-        className="h-10 w-10 shrink-0 rounded-[14px] border border-white/90 bg-white object-cover object-top shadow-xs"
+        className="h-10 w-10 shrink-0 rounded-xl border border-white/90 bg-white object-cover object-top shadow-xs"
         loading="lazy"
         decoding="async"
         onError={(e) => { e.currentTarget.style.display = 'none'; }}
@@ -134,7 +134,7 @@ function ItemThumb({ imgVal }: { imgVal?: string }) {
     );
   }
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-brand-bg/40 text-brand-light shadow-xs">
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-bg/40 text-brand-light shadow-xs">
       <IconOrdersBox className="h-5 w-5" />
     </div>
   );
@@ -550,7 +550,7 @@ export default function AccountClient() {
                       <button
                         key={tab.id}
                         aria-label={tab.label}
-                        className="relative flex items-center justify-center rounded-[10px] p-2 text-ink transition-brand duration-brand hover:bg-surface-muted hover:text-brand-light"
+                        className="relative flex items-center justify-center rounded-[9px] p-2 text-ink transition-brand duration-brand hover:bg-surface-muted hover:text-brand-light"
                         onClick={tab.onSelect}
                         title={tab.label}
                       >
@@ -631,7 +631,7 @@ export default function AccountClient() {
                 {/* ১. লাইভ ওয়েদার ও সেলেস্টিয়াল কার্ড */}
                 <div
                   ref={cardRef}
-                  className={`relative flex flex-col justify-between overflow-hidden rounded-[20px] p-5 shadow-sh2 select-none ${
+                  className={`relative flex flex-col justify-between overflow-hidden rounded-[24px] p-5 shadow-sh2 select-none ${
                     STATE_BG[celestial.state] || STATE_BG.noon
                   }`}
                   style={{ minHeight: 280 }}
@@ -903,7 +903,7 @@ export default function AccountClient() {
                 </div>
 
                 {/* ৩. ভাষা পরিবর্তন উইজেট */}
-                <div className="rounded-[20px] border border-white/80 bg-white/85 p-4 shadow-xs backdrop-blur-md">
+                <div className="rounded-[22px] border border-white/80 bg-white/85 p-4 shadow-xs backdrop-blur-md">
                   <div className="font-body text-[13px] font-bold text-ink">{t('ভাষা')}</div>
                   <div className="mt-0.5 font-body text-[11px] text-muted">{t('ওয়েবসাইটের ভাষা পরিবর্তন করুন')}</div>
                   <div className="mt-2.5 flex gap-2">
@@ -935,7 +935,7 @@ export default function AccountClient() {
 
                 {/* ৪. অসম্পূর্ণ ড্রাফট কার্ড */}
                 {drafts.length > 0 && (
-                  <div className="rounded-[20px] border border-white/80 bg-white/85 p-4 shadow-xs backdrop-blur-md animate-section-reveal">
+                  <div className="rounded-[22px] border border-white/80 bg-white/85 p-4 shadow-xs backdrop-blur-md animate-section-reveal">
                     <div className="mb-3 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-light text-white shadow-xs">
@@ -965,7 +965,7 @@ export default function AccountClient() {
                         const tot = items.reduce((s, i) => s + (i.price || 0) * (i.qty || 1), 0);
 
                         return (
-                          <div key={draft.id} className="rounded-[14px] border border-border-base bg-white/90 p-3 shadow-xs">
+                          <div key={draft.id} className="rounded-[16px] border border-border-base bg-white/90 p-3 shadow-xs">
                             <div className="flex items-center gap-1 font-body text-[11px] text-muted">
                               <IconCalendarSmall />
                               {dateStr} · {items.length} {t('আইটেম')}
@@ -1002,7 +1002,7 @@ export default function AccountClient() {
 
                 {/* ৫. স্টক নোটিফিকেশন অ্যালার্ট */}
                 {stockNotifs.length > 0 && (
-                  <div className="rounded-[20px] border border-white/80 bg-white/85 p-4 shadow-xs backdrop-blur-md">
+                  <div className="rounded-[22px] border border-white/80 bg-white/85 p-4 shadow-xs backdrop-blur-md">
                     <div className="mb-3 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-light text-white shadow-xs">
@@ -1027,7 +1027,7 @@ export default function AccountClient() {
                         return (
                           <div
                             key={item.key}
-                            className={`flex items-center gap-3 rounded-[14px] border p-3 shadow-xs transition-all duration-brand ${
+                            className={`flex items-center gap-3 rounded-[16px] border p-3 shadow-xs transition-all duration-brand ${
                               isBackInStock
                                 ? 'border-emerald-300/80 bg-emerald-50/70 text-emerald-950'
                                 : 'border-amber-200/80 bg-amber-50/60 text-amber-950'
@@ -1109,7 +1109,7 @@ export default function AccountClient() {
                   )}
                 </div>
 
-                <div className="rounded-[20px] border border-white/80 bg-white/85 p-5 shadow-xs backdrop-blur-md">
+                <div className="rounded-[24px] border border-white/80 bg-white/85 p-5 shadow-xs backdrop-blur-md">
                   <SkeletonTransition isReady={!loadingOrders} skeleton={<CompactOrderListSkeleton />}>
                     {orders.length === 0 ? (
                       <div className="py-12 text-center">

@@ -97,7 +97,7 @@ export default function AccountOrdersClient() {
 
       <main className="mx-auto w-full max-w-[760px] px-5 pb-16 pt-6">
         {!authReady || (loading && !orders.length && currentUser) ? (
-          <div className="rounded-[20px] border border-white/80 bg-white/80 p-5 shadow-xs backdrop-blur-md">
+          <div className="rounded-[24px] border border-white/80 bg-white/80 p-5 shadow-xs backdrop-blur-md">
             <OrderListSkeleton />
           </div>
         ) : !currentUser ? (
@@ -160,7 +160,7 @@ export default function AccountOrdersClient() {
               </div>
             )}
 
-            <div className="rounded-[20px] border border-white/80 bg-white/80 p-5 shadow-xs backdrop-blur-md">
+            <div className="rounded-[24px] border border-white/80 bg-white/80 p-5 shadow-xs backdrop-blur-md">
               <SkeletonTransition isReady={!loading} skeleton={<OrderListSkeleton />}>
                 {orders.length === 0 ? (
                   <div className="py-12 text-center">

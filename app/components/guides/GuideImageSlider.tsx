@@ -96,7 +96,7 @@ export default function GuideImageSlider({
         else if (e.key === 'ArrowRight') { e.preventDefault(); goTo(index + 1); }
       }}
     >
-      <div className={`relative w-full overflow-hidden rounded-[14px] bg-brand-bg/40 ${frameClass}`}>
+      <div className={`relative w-full overflow-hidden rounded-2xl bg-brand-bg/40 ${frameClass}`}>
         <div
           ref={scrollerRef}
           onScroll={handleScroll}

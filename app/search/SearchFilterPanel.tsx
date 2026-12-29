@@ -237,7 +237,7 @@ export default function SearchFilterPanel({ filters, onChange, brands, priceBoun
         style={pos ? { top: pos.top, right: pos.right } : undefined}
         className={`fixed z-[1300] flex flex-col overflow-hidden border border-border-base bg-white shadow-sh2 outline-none ${
           pos
-            ? 'max-h-[calc(100vh-110px)] w-[400px] rounded-[20px]'
+            ? 'max-h-[calc(100vh-110px)] w-[400px] rounded-[24px]'
             : 'vc-kb-sheet inset-x-0 bottom-0 max-h-[88vh] supports-[height:100dvh]:max-h-[88dvh] rounded-t-[28px] border-b-0'
         }`}
       >

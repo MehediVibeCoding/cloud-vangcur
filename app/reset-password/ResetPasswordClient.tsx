@@ -270,7 +270,7 @@ export default function ResetPasswordClient() {
                 <FieldError text={confirmErr} />
               </div>
               {genErr && (
-                <div className="flex items-center gap-2 rounded-[14px] border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2.5 font-body text-[12.5px] font-semibold text-[#B91C1C]">
+                <div className="flex items-center gap-2 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2.5 font-body text-[12.5px] font-semibold text-[#B91C1C]">
                   <IconAlert />
                   <span>{genErr}</span>
                 </div>

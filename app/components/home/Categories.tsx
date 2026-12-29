@@ -181,7 +181,7 @@ export default function Categories({ initialCategories }: CategoriesProps) {
                 key={cat.id}
                 prefetch={false}
                 href={cat.id === 'all' ? '/products' : `/category/${makeCatSlug(cat.id)}`}
-                className={`group flex min-h-[58px] cursor-pointer items-center gap-2 rounded-[14px] border-[1.5px] border-brand-light/25 bg-white p-2 shadow-sh1 transition-brand hover:-translate-y-0.5 hover:border-brand-light hover:shadow-[0_8px_22px_rgba(68,167,252,.28)] md:min-h-[66px] md:gap-3 md:p-3 active:scale-[0.97]${
+                className={`group flex min-h-[58px] cursor-pointer items-center gap-2 rounded-2xl border-[1.5px] border-brand-light/25 bg-white p-2 shadow-sh1 transition-brand hover:-translate-y-0.5 hover:border-brand-light hover:shadow-[0_8px_22px_rgba(68,167,252,.28)] md:min-h-[66px] md:gap-3 md:p-3 active:scale-[0.97]${
                   !hydrated && idx >= 4 ? ' max-[768px]:hidden' : ''
                 }`}
                 onClick={(e) => {

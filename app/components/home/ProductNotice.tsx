@@ -29,7 +29,7 @@ export default function ProductNotice() {
       <ScrollReveal>
         <div
           role="note"
-          className="relative overflow-hidden rounded-[20px] border border-gold/40 bg-gradient-to-br from-[#FFF9EB] via-white to-[#FFF4DB] p-4 shadow-xs dark:border-gold/30 dark:from-[#2A2314] dark:via-[#1B1A15] dark:to-[#2A2314] sm:p-5"
+          className="relative overflow-hidden rounded-[18px] border border-gold/40 bg-gradient-to-br from-[#FFF9EB] via-white to-[#FFF4DB] p-4 shadow-xs dark:border-gold/30 dark:from-[#2A2314] dark:via-[#1B1A15] dark:to-[#2A2314] sm:p-5"
         >
           {/* বাম পাশের অ্যাকসেন্ট বার */}
           <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[4px] bg-gradient-to-b from-gold to-gold/40" />

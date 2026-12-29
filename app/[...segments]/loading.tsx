@@ -33,7 +33,7 @@ function HeadingSkeleton({ width = 'w-56' }: { width?: string }) {
   return (
     <div className="mb-4 flex items-center gap-3">
       <IconCircleSkeleton />
-      <div className={`h-5 ${width} animate-pulse rounded-[10px] bg-surface-muted sm:h-[22px]`} />
+      <div className={`h-5 ${width} animate-pulse rounded-lg bg-surface-muted sm:h-[22px]`} />
     </div>
   );
 }
@@ -52,12 +52,12 @@ function TextSectionSkeleton() {
   );
 }
 
-// PriceTableBlockView-এর টেবিল শেপ (rounded-[14px] border shadow-xs, হেডার রো + স্ট্রাইপড ডেটা রো)
+// PriceTableBlockView-এর টেবিল শেপ (rounded-2xl border shadow-xs, হেডার রো + স্ট্রাইপড ডেটা রো)
 function TableSectionSkeleton() {
   return (
     <div className="mx-auto max-w-[880px] px-4 py-8 sm:px-5">
       <HeadingSkeleton width="w-48" />
-      <div className="overflow-hidden rounded-[14px] border border-border-base shadow-xs">
+      <div className="overflow-hidden rounded-2xl border border-border-base shadow-xs">
         <div className="flex items-center gap-4 border-b border-border-base bg-brand-bg/40 px-4 py-3">
           <div className="h-3.5 w-1/3 animate-pulse rounded bg-white/70" />
           <div className="h-3.5 w-1/4 animate-pulse rounded bg-white/70" />
@@ -87,7 +87,7 @@ function CardsSectionSkeleton() {
       <HeadingSkeleton width="w-52" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="rounded-[14px] border border-border-base bg-white/95 p-5 shadow-xs">
+          <div key={i} className="rounded-2xl border border-border-base bg-white/95 p-5 shadow-xs">
             <div className="mb-2.5 h-4 w-3/4 animate-pulse rounded bg-surface-muted" />
             <div className="space-y-1.5">
               <div className="h-3 w-full animate-pulse rounded bg-surface-muted" />
@@ -117,7 +117,7 @@ function ListSectionSkeleton() {
   );
 }
 
-// FaqBlockView-এর accordion শেপ (Container = 880px, rounded-[14px] border)
+// FaqBlockView-এর accordion শেপ (Container = 880px, rounded-[16px] border)
 function FaqSectionSkeleton() {
   return (
     <div className="mx-auto max-w-[880px] px-4 pb-12 sm:px-5">
@@ -126,7 +126,7 @@ function FaqSectionSkeleton() {
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className="flex h-14 items-center rounded-[14px] border border-border-base bg-white/95 px-4 shadow-xs sm:px-[17px]"
+            className="flex h-14 items-center rounded-[16px] border border-border-base bg-white/95 px-4 shadow-xs sm:px-[17px]"
           >
             <div className="h-3.5 w-2/3 animate-pulse rounded bg-surface-muted" />
           </div>
@@ -172,8 +172,8 @@ export default function GuidePageLoading() {
             <div>
               <div className="mb-3 h-6 w-32 animate-pulse rounded-full bg-white/80" />
               <div className="space-y-2.5">
-                <div className="h-7 w-full animate-pulse rounded-[10px] bg-white/70 sm:h-8" />
-                <div className="h-7 w-4/5 animate-pulse rounded-[10px] bg-white/70 sm:h-8" />
+                <div className="h-7 w-full animate-pulse rounded-lg bg-white/70 sm:h-8" />
+                <div className="h-7 w-4/5 animate-pulse rounded-lg bg-white/70 sm:h-8" />
               </div>
               <div className="mt-4 space-y-2">
                 <div className="h-3.5 w-full animate-pulse rounded bg-white/50" />
@@ -181,7 +181,7 @@ export default function GuidePageLoading() {
                 <div className="h-3.5 w-2/3 animate-pulse rounded bg-white/50" />
               </div>
             </div>
-            <div className="aspect-[5/4] w-full animate-pulse rounded-[14px] bg-white/40" />
+            <div className="aspect-[5/4] w-full animate-pulse rounded-2xl bg-white/40" />
           </div>
         </div>
 

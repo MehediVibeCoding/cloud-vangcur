@@ -1057,11 +1057,6 @@ h1, h2, h3, h4 { text-wrap: balance; }
   textarea, select { font-size: 16px !important; }
 }
 
-/* Squircle কোণা — যে ব্রাউজার চেনে না সেখানে সাধারণ গোল কোণাই থাকবে */
-@supports (corner-shape: squircle) {
-  .rounded-\[14px\], .rounded-\[20px\], .rounded-\[28px\] { corner-shape: squircle; }
-}
-
 /* Spotlight ছবি স্ক্রল করলে ধীরে ধীরে পুরোটা খোলে */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -1087,7 +1082,3 @@ h1, h2, h3, h4 { text-wrap: balance; }
   [data-fx="spotlight"]:hover::after { opacity: 1; }
   [data-fx="magnetic"] { transition-property: translate, background-color, box-shadow, transform; transition-duration: .2s; }
 }
-
-/* কার্ডের ছবি → প্রোডাক্ট পেজ */
-::view-transition-group(vc-hero) { animation-duration: .32s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }

@@ -826,7 +826,7 @@ export default function ProductReviews({
 
       <SkeletonTransition isReady={!loading} skeleton={<ReviewGallerySkeleton />}>
       {galleryItems.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-[20px] border border-dashed border-border-base bg-surface-muted/50 p-6 text-center">
+        <div className="flex flex-col items-center justify-center rounded-[18px] border border-dashed border-border-base bg-surface-muted/50 p-6 text-center">
           <div className="mb-2 flex gap-1">
             {[1, 2, 3, 4, 5].map((star) => (
               <StarIcon key={star} filled={star <= Math.round(defaultRating)} />
@@ -924,7 +924,7 @@ export default function ProductReviews({
                         setActiveCardIdx(i);
                       }
                     }}
-                    className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[380px] w-[230px] min-[400px]:w-[245px] sm:h-[420px] sm:w-[270px] md:h-[450px] md:w-[290px] shrink-0 select-none overflow-hidden rounded-[20px] transition-all duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] [-webkit-tap-highlight-color:transparent] ${
+                    className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[380px] w-[230px] min-[400px]:w-[245px] sm:h-[420px] sm:w-[270px] md:h-[450px] md:w-[290px] shrink-0 select-none overflow-hidden rounded-[24px] transition-all duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] [-webkit-tap-highlight-color:transparent] ${
                       isActive
                         ? 'border border-white/85 shadow-sh1 ring-1 ring-black/[0.03] cursor-zoom-in'
                         : 'cursor-pointer opacity-70 hover:opacity-90'
@@ -1158,7 +1158,7 @@ export default function ProductReviews({
           className="vc-kb-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px] animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setWriteModalOpen(false); }}
         >
-          <div role="dialog" aria-modal="true" aria-label={t('আপনার রিভিউ যুক্ত করুন')} className="w-full max-w-[460px] rounded-[20px] bg-white p-6 shadow-sh3">
+          <div role="dialog" aria-modal="true" aria-label={t('আপনার রিভিউ যুক্ত করুন')} className="w-full max-w-[460px] rounded-[22px] bg-white p-6 shadow-sh3">
             <div className="mb-4 flex items-center justify-between border-b border-border-base pb-3">
               <h3 className="flex items-center gap-2 font-body text-base font-bold text-ink">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-light text-white">
@@ -1199,7 +1199,7 @@ export default function ProductReviews({
                         whileHover={{ scale: 1.22 }}
                         whileTap={{ scale: 0.8 }}
                         transition={{ type: 'spring', stiffness: 500, damping: 16 }}
-                        className="rounded-[10px] p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                        className="rounded-md p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
                       >
                         <motion.span
                           key={isSelected ? `filled-${ratingPop}-${star}` : `star-${star}`}
@@ -1231,7 +1231,7 @@ export default function ProductReviews({
                   value={reviewText}
                   onChange={(e) => setReviewText(cleanTyping(e.target.value))}
                   placeholder={t('প্রোডাক্টের কোয়ালিটি ও ব্যবহারিক অভিজ্ঞতা বিস্তারিত লিখুন (কমপক্ষে ১০ অক্ষর)...')}
-                  className="w-full rounded-[14px] border border-border-base bg-white p-3 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
+                  className="w-full rounded-xl border border-border-base bg-white p-3 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
                 />
               </div>
 
@@ -1244,7 +1244,7 @@ export default function ProductReviews({
                   onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
                   onDragLeave={() => setIsDragging(false)}
                   onDrop={handleDrop}
-                  className={`flex flex-col items-center justify-center rounded-[14px] border-2 border-dashed p-4 transition-colors ${
+                  className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 transition-colors ${
                     isDragging ? 'border-brand-light bg-brand-bg/20' : 'border-border-base bg-surface-muted/40'
                   }`}
                 >
@@ -1252,7 +1252,7 @@ export default function ProductReviews({
                     <div className="flex flex-wrap gap-2.5">
                       {previews.map((url, i) => (
                         <div key={i} className="relative">
-                          <img src={url} alt="Preview" className="h-16 w-16 rounded-[10px] border border-border-base object-cover shadow-sm" />
+                          <img src={url} alt="Preview" className="h-16 w-16 rounded-lg border border-border-base object-cover shadow-sm" />
                           <motion.button
                             type="button"
                             onClick={() => handleRemoveFile(i)}
@@ -1265,7 +1265,7 @@ export default function ProductReviews({
                         </div>
                       ))}
                       {previews.length < 3 && (
-                        <label className="flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-[10px] border border-dashed border-brand-light/50 bg-white/80 text-brand-light transition-colors hover:border-brand-light hover:bg-brand-bg/30" title={t('আরও ছবি যোগ করুন')} aria-label={t('আরও ছবি যোগ করুন')}>
+                        <label className="flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-brand-light/50 bg-white/80 text-brand-light transition-colors hover:border-brand-light hover:bg-brand-bg/30" title={t('আরও ছবি যোগ করুন')} aria-label={t('আরও ছবি যোগ করুন')}>
                           <PlusIcon />
                           <input
                             type="file"
@@ -1295,7 +1295,7 @@ export default function ProductReviews({
               </div>
 
               {errorMessage && (
-                <div className="rounded-[10px] bg-red-50 p-2.5 font-body text-xs font-semibold text-red-600">
+                <div className="rounded-lg bg-red-50 p-2.5 font-body text-xs font-semibold text-red-600">
                   {errorMessage}
                 </div>
               )}
@@ -1318,7 +1318,7 @@ export default function ProductReviews({
           className="fixed inset-0 z-[1250] flex items-center justify-center bg-ink/60 p-4 backdrop-blur-[2px] animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setRejectedReviewNotice(null); }}
         >
-          <div role="dialog" aria-modal="true" aria-label={t('আপনার রিভিউটি গ্রহণ করা সম্ভব হয়নি')} className="w-full max-w-[420px] rounded-[20px] bg-white p-6 text-center shadow-sh3">
+          <div role="dialog" aria-modal="true" aria-label={t('আপনার রিভিউটি গ্রহণ করা সম্ভব হয়নি')} className="w-full max-w-[420px] rounded-[24px] bg-white p-6 text-center shadow-sh3">
             <h3 className="mb-1 font-body text-base font-bold text-ink">
               {t('আপনার রিভিউটি গ্রহণ করা সম্ভব হয়নি')}
             </h3>
@@ -1329,7 +1329,7 @@ export default function ProductReviews({
               {t('দুঃখিত, আপনার সাবমিট করা রিভিউটি আমাদের রিভিউ নীতিমালা ও গাইডলাইনের সাথে সামঞ্জস্যপূর্ণ না হওয়ায় অ্যাডমিন কর্তৃক প্রত্যাখ্যাত হয়েছে।')}
             </p>
             {rejectedReviewNotice.rejection_reason && (
-              <div className="mb-4 rounded-[14px] border border-red-200 bg-red-50/60 p-3 text-left font-body text-xs text-red-800">
+              <div className="mb-4 rounded-xl border border-red-200 bg-red-50/60 p-3 text-left font-body text-xs text-red-800">
                 <strong>{t('কারণ')}:</strong> {rejectedReviewNotice.rejection_reason}
               </div>
             )}
@@ -1375,7 +1375,7 @@ export default function ProductReviews({
           className="fixed inset-0 z-[1200] flex items-center justify-center bg-ink/60 p-4 backdrop-blur-[2px] animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setLimitModalOpen(false); }}
         >
-          <div role="dialog" aria-modal="true" aria-label={t('রিভিউ সীমা অতিক্রম করেছে')} className="w-full max-w-[400px] rounded-[20px] bg-white p-6 text-center shadow-sh3">
+          <div role="dialog" aria-modal="true" aria-label={t('রিভিউ সীমা অতিক্রম করেছে')} className="w-full max-w-[400px] rounded-[24px] bg-white p-6 text-center shadow-sh3">
             <h3 className="mb-2 font-body text-base font-bold text-ink">
               {t('রিভিউ সীমা অতিক্রম করেছে')}
             </h3>
@@ -1446,7 +1446,7 @@ export default function ProductReviews({
                 transition: isPanning ? 'none' : 'transform 0.2s cubic-bezier(0.25, 1, 0.5, 1)',
                 transformOrigin: 'center center',
               }}
-              className="max-h-[85vh] supports-[height:100dvh]:max-h-[85dvh] max-w-[92vw] rounded-[14px] object-contain shadow-2xl pointer-events-none select-none"
+              className="max-h-[85vh] supports-[height:100dvh]:max-h-[85dvh] max-w-[92vw] rounded-xl object-contain shadow-2xl pointer-events-none select-none"
               draggable={false}
             />
           </div>

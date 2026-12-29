@@ -132,7 +132,7 @@ export default function PreConfirmLoginModal({
                 const [title, text] = lang === 'en' ? perk.en : perk.bn;
                 return (
                   <li key={perk.key} className="flex items-start gap-3 py-3 [@media(max-height:760px)]:py-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-bg text-info">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-brand-bg text-info">
                       {perk.icon}
                     </span>
                     <div className="min-w-0 flex-1 font-body">

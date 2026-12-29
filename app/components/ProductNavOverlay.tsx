@@ -17,46 +17,6 @@ import ProductImagePreloader from '@/app/components/product/ProductImagePreloade
 
 const OVERLAY_DELAY_MS = 150;
 const OVERLAY_MAX_MS = 8000;
-const HERO_DELAY_MS = 60; // ছবি-ট্রানজিশন চললে স্কেলেটন একটু আগে আনা হয়, যাতে ছবির গন্তব্য থাকে
-const HERO_WAIT_MS = 600;
-
-type ViewTransitionDoc = Document & {
-  startViewTransition?: (update: () => Promise<void>) => { ready: Promise<void>; finished: Promise<void> };
-};
-
-// কার্ডের ছবি উড়ে গিয়ে প্রোডাক্ট পেজের ছবির জায়গায় বসে। সাপোর্ট না থাকলে কিছুই হয় না।
-function startHeroTransition(img: HTMLImageElement): boolean {
-  const doc = document as ViewTransitionDoc;
-  if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  const before = new Set(document.querySelectorAll('[data-vt-hero]'));
-  let hero: HTMLElement | null = null;
-  const clear = () => {
-    img.style.viewTransitionName = '';
-    if (hero) hero.style.viewTransitionName = '';
-  };
-  img.style.viewTransitionName = 'vc-hero';
-  const transition = doc.startViewTransition(
-    () =>
-      new Promise<void>((resolve) => {
-        const started = Date.now();
-        // ট্রানজিশনের সময় requestAnimationFrame থেমে থাকে, তাই setInterval
-        const timer = window.setInterval(() => {
-          const found = Array.from(document.querySelectorAll<HTMLElement>('[data-vt-hero]')).find((el) => !before.has(el));
-          if (!found && Date.now() - started < HERO_WAIT_MS) return;
-          window.clearInterval(timer);
-          img.style.viewTransitionName = '';
-          if (found) {
-            hero = found;
-            hero.style.viewTransitionName = 'vc-hero';
-          }
-          resolve();
-        }, 16);
-      }),
-  );
-  transition.ready.catch(() => {});
-  transition.finished.then(clear, clear);
-  return true;
-}
 
 export default function ProductNavOverlay() {
   const pathname = usePathname();
@@ -109,7 +69,6 @@ export default function ProductNavOverlay() {
       fromPathRef.current = fromPath;
       window.clearTimeout(delayTimerRef.current);
       window.clearTimeout(maxTimerRef.current);
-      const flying = !!cardImg && cardImg.complete && cardImg.naturalWidth > 0 && startHeroTransition(cardImg);
       delayTimerRef.current = window.setTimeout(() => {
         // ১৫০ms পরও URL একই = নেভিগেশন এখনো চলছে এবং Next.js কিছু দেখায়নি → আমাদের স্কেলেটন
         if (window.location.pathname !== fromPathRef.current) return;
@@ -118,7 +77,7 @@ export default function ProductNavOverlay() {
           clearProductNavHint();
           hide();
         }, OVERLAY_MAX_MS);
-      }, flying ? HERO_DELAY_MS : OVERLAY_DELAY_MS);
+      }, OVERLAY_DELAY_MS);
     };
     const onPop = () => hide(); // ব্যাক/ফরওয়ার্ড চাপলে আটকে থাকা ওভারলে সরাও
 

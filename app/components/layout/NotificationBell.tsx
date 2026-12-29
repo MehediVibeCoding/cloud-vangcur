@@ -254,7 +254,7 @@ function NotificationRow({
           }}
           className="group flex items-center gap-3 bg-white px-4 py-3 transition-colors hover:bg-surface-muted/70"
         >
-          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px] ${tileColorForType(item.type)}`}>
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tileColorForType(item.type)}`}>
             {iconForType(item.type)}
           </span>
           <div className="min-w-0 flex-1">
@@ -519,7 +519,7 @@ export default function NotificationBell({ className = '' }: { className?: strin
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls={open ? panelId : undefined}
-        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light cursor-pointer"
+        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light cursor-pointer"
       >
         <IconBell />
         {hasUnread && (
@@ -551,7 +551,7 @@ export default function NotificationBell({ className = '' }: { className?: strin
               exit={{ opacity: 0, y: -8, scale: 0.96, transition: { duration: 0.18 } }}
               style={{ transformOrigin: 'top right' }}
               transition={{ type: 'spring', bounce: 0, duration: 0.26 }}
-              className="fixed inset-x-3 top-[84px] z-[960] max-h-[75vh] supports-[height:100dvh]:max-h-[75dvh] overflow-hidden rounded-[20px] border border-border-base bg-white shadow-sh3 outline-none sm:absolute sm:inset-x-auto sm:top-[calc(100%+20px)] sm:right-0 sm:w-[360px] sm:rounded-[20px]"
+              className="fixed inset-x-3 top-[84px] z-[960] max-h-[75vh] supports-[height:100dvh]:max-h-[75dvh] overflow-hidden rounded-[24px] border border-border-base bg-white shadow-sh3 outline-none sm:absolute sm:inset-x-auto sm:top-[calc(100%+20px)] sm:right-0 sm:w-[360px] sm:rounded-[22px]"
             >
               <div className="flex items-center justify-between border-b border-border-base bg-white px-4 py-3">
                 <span className="font-body text-[14px] font-extrabold text-ink">
