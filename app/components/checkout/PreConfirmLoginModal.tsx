@@ -10,8 +10,6 @@ interface PreConfirmLoginModalProps {
   isOpen: boolean;
   onClose: () => void;
   onLogin: () => void;
-  onGoogle?: () => void;
-  googleLoading?: boolean;
   onSkip: () => void;
 }
 
@@ -19,22 +17,52 @@ const lineIcon = {
   viewBox: '0 0 24 24',
   fill: 'none',
   stroke: 'currentColor',
+  strokeWidth: 1.8,
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
+  'aria-hidden': true,
 };
 
-function CheckPerkIcon() {
-  return (
-    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-light text-white shadow-2xs">
-      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        <polyline points="20 6 9 17 4 12" />
+// সুবিধার লেখা: কোনো ছাড় বা ফ্রি ডেলিভারি যেন প্রতিশ্রুতি মনে না হয় (অফার থাকলে, শর্ত অনুযায়ী)।
+const PERKS = [
+  {
+    key: 'track',
+    icon: (
+      <svg width="18" height="18" {...lineIcon}>
+        <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" />
+        <circle cx="7" cy="17.5" r="1.6" />
+        <circle cx="17" cy="17.5" r="1.6" />
       </svg>
-    </span>
-  );
-}
+    ),
+    bn: ['লাইভ অর্ডার ট্র্যাকিং ও মেমো', 'যেকোনো ডিভাইস থেকে অর্ডার ট্র্যাক ও মেমো সংরক্ষণ।'],
+    en: ['Live order tracking and invoices', 'Track your order from any device and keep your invoices.'],
+  },
+  {
+    key: 'offer',
+    icon: (
+      <svg width="18" height="18" {...lineIcon}>
+        <path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z" />
+        <path d="M14 8v1.5M14 11.5v1M14 14.5V16" />
+      </svg>
+    ),
+    bn: ['অফার ও কুপন ছাড়', 'কোনো কুপন ছাড় বা ফ্রি ডেলিভারি অফার চালু থাকলে, শর্ত অনুযায়ী নিতে পারবেন।'],
+    en: ['Offers and coupons', 'When a coupon or free delivery offer is running, you can use it subject to its terms.'],
+  },
+  {
+    key: 'support',
+    icon: (
+      <svg width="18" height="18" {...lineIcon}>
+        <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+        <path d="M4 14h3v5H6a2 2 0 0 1-2-2zM20 14h-3v5h1a2 2 0 0 0 2-2z" />
+      </svg>
+    ),
+    bn: ['ভাষা পরিবর্তন ও দ্রুত সাপোর্ট', 'বাংলা/English মোড পরিবর্তন ও দ্রুত কাস্টমার কেয়ার সহায়তা।'],
+    en: ['Language switch and quick support', 'Switch between Bangla and English and get quick customer care.'],
+  },
+];
 
 export default function PreConfirmLoginModal({
-  isOpen, onClose, onLogin, onGoogle, googleLoading = false, onSkip,
+  isOpen, onClose, onLogin, onSkip,
 }: PreConfirmLoginModalProps) {
   const { lang } = useT();
 
@@ -66,87 +94,64 @@ export default function PreConfirmLoginModal({
             role="dialog"
             aria-modal="true"
             aria-label={lang === 'en' ? 'Log in to secure your order and information' : 'আপনার তথ্য ও অর্ডার সুরক্ষার জন্য লগইন করুন'}
-            className="sleek-scrollbar relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[430px] flex-col overflow-y-auto overflow-x-hidden rounded-[24px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white px-6 pb-6 pt-7 sm:px-8 sm:pb-7 sm:pt-8 [@media(max-height:760px)]:pb-5 [@media(max-height:760px)]:pt-5 text-center shadow-sh3 ring-1 ring-white/80"
+            className="sleek-scrollbar relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[400px] flex-col overflow-y-auto overflow-x-hidden rounded-[28px] bg-white text-center shadow-sh3"
           >
-            <div className="relative z-10 mx-auto mb-3 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50/90 px-3 py-1 font-body text-[11px] font-bold text-amber-900 shadow-2xs">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-              <span>{lang === 'en' ? 'Currently Not Logged In' : 'আপনি এই মুহূর্তে আনলগইন অবস্থায় আছেন'}</span>
-            </div>
-
-            <h3 className="relative z-10 mx-auto max-w-[19rem] shrink-0 text-balance text-center font-body text-[20px] font-extrabold leading-snug text-ink [@media(max-height:760px)]:text-[18px]">
-              {lang === 'en' ? 'Log in to secure your order and information' : 'আপনার তথ্য ও অর্ডার সুরক্ষার জন্য লগইন করুন'}
-            </h3>
-
-            <p className="relative z-10 mt-2.5 shrink-0 text-center font-body text-[13px] leading-relaxed text-muted">
-              {lang === 'en'
-                ? 'Logging in or creating an account unlocks these convenient benefits:'
-                : 'লগইন বা সাইন-আপ করলে কেনাকাটায় আপনার জন্য যা যা সহজ হবে:'}
-            </p>
-
-            <div className="relative z-10 my-5 shrink-0 space-y-4 rounded-[16px] border border-white/90 bg-white/85 p-[18px] text-left shadow-xs backdrop-blur-md [@media(max-height:760px)]:my-3 [@media(max-height:760px)]:space-y-3 [@media(max-height:760px)]:p-4">
-              <div className="flex items-start gap-2.5">
-                <CheckPerkIcon />
-                <div className="min-w-0 flex-1 font-body text-[13px] leading-relaxed text-ink/85 [@media(max-height:760px)]:leading-snug">
-                  <strong>{lang === 'en' ? 'Live Order Tracking & Invoices:' : 'লাইভ অর্ডার ট্র্যাকিং ও মেমো:'}</strong>{' '}
-                  {lang === 'en' ? 'Track from any device.' : 'যেকোনো ডিভাইস থেকে দেখুন।'}
-                </div>
+            <div className="shrink-0 bg-gradient-to-br from-info to-brand-light px-6 pb-6 pt-6 [@media(max-height:760px)]:pb-5 [@media(max-height:760px)]:pt-5">
+              <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-body text-[11px] font-bold text-white ring-1 ring-white/30">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-300 animate-pulse" />
+                <span>{lang === 'en' ? 'Currently Not Logged In' : 'আপনি এই মুহূর্তে আনলগইন অবস্থায় আছেন'}</span>
               </div>
 
-              <div className="flex items-start gap-2.5">
-                <CheckPerkIcon />
-                <div className="min-w-0 flex-1 font-body text-[13px] leading-relaxed text-ink/85 [@media(max-height:760px)]:leading-snug">
-                  <strong>{lang === 'en' ? 'Coupons & Free Delivery Deals:' : 'কুপন ডিসকাউন্ট ও ফ্রি ডেলিভারি:'}</strong>{' '}
-                  {lang === 'en' ? 'On your future orders.' : 'পরের কেনাকাটায় পাবেন।'}
-                </div>
-              </div>
+              <h3 className="mt-3.5 text-balance font-body text-[19px] font-bold leading-snug text-white">
+                {lang === 'en' ? 'To keep your order and information safe' : 'আপনার তথ্য ও অর্ডার সুরক্ষার জন্য'}
+              </h3>
 
-              <div className="flex items-start gap-2.5">
-                <CheckPerkIcon />
-                <div className="min-w-0 flex-1 font-body text-[13px] leading-relaxed text-ink/85 [@media(max-height:760px)]:leading-snug">
-                  <strong>{lang === 'en' ? 'Language Toggle & Priority Support:' : 'ভাষা পরিবর্তন ও দ্রুত সাপোর্ট:'}</strong>{' '}
-                  {lang === 'en' ? 'Bangla/English and quick help.' : 'বাংলা/English ও দ্রুত সহায়তা।'}
-                </div>
-              </div>
-            </div>
-
-            <div className="relative z-10 flex shrink-0 flex-col gap-3">
               <motion.button
+                type="button"
                 whileTap={{ scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                 onClick={onLogin}
-                className="shimmer-sheen h-12 w-full shrink-0 rounded-full bg-gradient-to-r from-info to-brand-light font-body text-[14px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03]"
+                className="shimmer-sheen mt-3.5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white font-body text-[16px] font-extrabold text-info shadow-sh2"
               >
-                {lang === 'en' ? 'Login / Sign Up' : 'লগইন / সাইন আপ করুন'}
-              </motion.button>
-
-              {onGoogle && (
-                <motion.button
-                  whileTap={{ scale: 0.97 }}
-                  transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-                  onClick={onGoogle}
-                  disabled={googleLoading}
-                  className="flex h-12 w-full shrink-0 items-center justify-center gap-2.5 rounded-full border border-brand-light/40 bg-white/90 font-body text-[13.5px] font-bold text-ink shadow-2xs transition-colors duration-brand hover:border-brand-light hover:bg-white disabled:cursor-wait disabled:opacity-70"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-                  </svg>
-                  {googleLoading
-                    ? (lang === 'en' ? 'Redirecting to Google...' : 'Google-এ নেওয়া হচ্ছে...')
-                    : (lang === 'en' ? 'Sign Up with Google' : 'Google দিয়ে সাইন আপ করুন')}
-                </motion.button>
-              )}
-
-              <motion.button
-                whileTap={{ scale: 0.98 }}
-                onClick={onSkip}
-                className="h-11 w-full bg-transparent font-body text-[13px] font-bold text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
-              >
-                {lang === 'en' ? 'Skip & Place Order Directly →' : 'পরে করব, সরাসরি অর্ডার সম্পন্ন করুন →'}
+                <svg width="18" height="18" {...lineIcon} strokeWidth={2.2}>
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M5 20a7 7 0 0 1 14 0" />
+                </svg>
+                {lang === 'en' ? 'Log in' : 'লগইন করুন'}
               </motion.button>
             </div>
+
+            <p className="shrink-0 text-balance px-7 pb-1 pt-5 font-body text-[12.5px] font-bold leading-relaxed text-muted [@media(max-height:760px)]:pt-4">
+              {lang === 'en'
+                ? 'Logging in or creating an account makes these easier:'
+                : 'লগইন বা সাইন-আপ করলে কেনাকাটায় আপনার জন্য যা যা সহজ হবে'}
+            </p>
+
+            <ul className="shrink-0 divide-y divide-border-base px-6 text-left">
+              {PERKS.map((perk) => {
+                const [title, text] = lang === 'en' ? perk.en : perk.bn;
+                return (
+                  <li key={perk.key} className="flex items-start gap-3 py-3 [@media(max-height:760px)]:py-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-brand-bg text-info">
+                      {perk.icon}
+                    </span>
+                    <div className="min-w-0 flex-1 font-body">
+                      <p className="text-[13.5px] font-bold leading-snug text-ink">{title}</p>
+                      <p className="mt-0.5 text-[12px] leading-[1.55] text-muted">{text}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.98 }}
+              onClick={onSkip}
+              className="mx-6 mb-5 mt-3 min-h-[44px] shrink-0 rounded-full border border-border-base bg-white px-3 py-2 font-body text-[13px] font-bold text-ink/75 transition-colors hover:border-brand-light hover:bg-white hover:text-ink"
+            >
+              {lang === 'en' ? 'Skip & Place Order Directly →' : 'পরে করব, সরাসরি অর্ডার সম্পন্ন করুন →'}
+            </motion.button>
           </motion.div>
         </div>
       )}

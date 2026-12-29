@@ -202,8 +202,8 @@ export default function TrackOrderClient() {
                       </div>
                       <p className="font-body text-[12px] leading-[1.7] text-ink/75">
                         {lang === 'en'
-                          ? 'This order information is temporarily stored in this browser. Log in now to track & manage orders across all devices, switch languages (Bangla/English), save invoice history, and unlock VIP membership rewards & exclusive coupon discounts.'
-                          : 'এই অর্ডারের তথ্য শুধুমাত্র সাময়িক সময়ের জন্য এই ব্রাউজারে সংরক্ষিত রয়েছে। যেকোনো ডিভাইস থেকে অর্ডার ট্র্যাক ও হিস্টোরি সংরক্ষণ, ভাষা পরিবর্তন (বাংলা/English), মেম্বারশিপ রিওয়ার্ড ও স্পেশাল কুপন ডিসকাউন্ট সুবিধা পেতে এখনই অ্যাকাউন্টে লগইন করে নিন।'}
+                          ? 'This order information is temporarily stored in this browser. Log in now to track & manage orders across all devices, switch languages (Bangla/English) and save invoice history. Membership rewards and coupon offers apply subject to their terms.'
+                          : 'এই অর্ডারের তথ্য শুধুমাত্র সাময়িক সময়ের জন্য এই ব্রাউজারে সংরক্ষিত রয়েছে। যেকোনো ডিভাইস থেকে অর্ডার ট্র্যাক, হিস্টোরি সংরক্ষণ ও ভাষা পরিবর্তন (বাংলা/English) করতে এখনই অ্যাকাউন্টে লগইন করে নিন। মেম্বারশিপ রিওয়ার্ড বা কুপন অফার থাকলে শর্ত অনুযায়ী নিতে পারবেন।'}
                       </p>
                       <button
                         onClick={handleOpenLogin}

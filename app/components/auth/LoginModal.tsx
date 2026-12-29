@@ -45,6 +45,9 @@ export interface LoginModalProps {
   orderMode?: boolean;
   initialMode?: Mode;
   onAuthSuccess?: (user: CurrentUser) => void;
+  /** চেকআউট নিজের Google-হ্যান্ডলার দেয়: রিডাইরেক্টের আগে ফর্মের তথ্য সেভ করে, ফিরে এলে অর্ডার সম্পন্ন করে। */
+  onGoogle?: () => void;
+  googleBusy?: boolean;
 }
 
 const lineIcon = {
@@ -275,7 +278,7 @@ const linkChipClass =
 const rememberLabelClass = 'flex items-center gap-1.5 text-ink';
 
 export default function LoginModal({
-  isOpen, onClose, orderMode = false, initialMode = 'login', onAuthSuccess,
+  isOpen, onClose, orderMode = false, initialMode = 'login', onAuthSuccess, onGoogle, googleBusy,
 }: LoginModalProps) {
   const { t, lang } = useT();
   const router = useRouter();
@@ -740,14 +743,14 @@ export default function LoginModal({
                       : t('লগইন করুন')}
                   </motion.button>
 
-                  {!orderMode && (
+                  {(!orderMode || onGoogle) && (
                     <>
                       <div className="relative my-1 text-center font-body text-[12px] text-muted before:absolute before:left-0 before:top-1/2 before:h-px before:w-[42%] before:bg-border-base after:absolute after:right-0 after:top-1/2 after:h-px after:w-[42%] after:bg-border-base">{t('অথবা')}</div>
                       <motion.button
                         whileTap={{ scale: 0.97 }}
                         transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                         className="flex w-full items-center justify-center gap-2.5 rounded-full border-[1.5px] border-brand-bg bg-brand-bg/70 py-3 font-body text-[13.5px] font-bold text-ink backdrop-blur-sm transition-colors hover:border-brand-light/25 hover:bg-brand-bg disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/40"
-                        onClick={loginWithGoogle} disabled={googleLoading}
+                        onClick={onGoogle ?? loginWithGoogle} disabled={onGoogle ? googleBusy : googleLoading}
                       >
                         <svg width="18" height="18" viewBox="0 0 24 24">
                           <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />

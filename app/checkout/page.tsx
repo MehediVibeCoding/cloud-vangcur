@@ -2667,8 +2667,6 @@ export default function CheckoutPage() {
         isOpen={showPreConfirm}
         onClose={() => setShowPreConfirm(false)}
         onLogin={preConfirmGoLogin}
-        onGoogle={preConfirmGoGoogle}
-        googleLoading={preConfirmGoogleLoading}
         onSkip={preConfirmSkip}
       />
       <LoginModal
@@ -2676,6 +2674,8 @@ export default function CheckoutPage() {
         onClose={() => setShowLoginModal(false)}
         orderMode
         initialMode={loginInitialMode}
+        onGoogle={preConfirmGoGoogle}
+        googleBusy={preConfirmGoogleLoading}
         onAuthSuccess={() => {
           setShowLoginModal(false);
           submitOrderNow();
