@@ -1,0 +1,49 @@
+diff --git a/app/components/ProductNavOverlay.tsx b/app/components/ProductNavOverlay.tsx
+index 9a02ecd..290ea24 100644
+--- a/app/components/ProductNavOverlay.tsx
++++ b/app/components/ProductNavOverlay.tsx
+@@ -9,7 +9,7 @@
+ //
+ // কোনো নেটওয়ার্ক রিকোয়েস্ট/প্রিফেচ করে না। ব্যর্থ নেভিগেশনে ৮ সেকেন্ড পর নিজে থেকেই সরে যায়।
+ import { useCallback, useEffect, useRef, useState } from 'react';
+-import { usePathname } from 'next/navigation';
++import { usePathname, useRouter } from 'next/navigation';
+ import { setProductNavHint, clearProductNavHint } from '@/lib/productNavHint';
+ import { rememberCardImageSrc } from '@/lib/cloudinaryUrl';
+ import ProductSkeletonAuto from '@/app/components/product/ProductSkeletonAuto';
+@@ -20,6 +20,7 @@ const OVERLAY_MAX_MS = 8000;
+ 
+ export default function ProductNavOverlay() {
+   const pathname = usePathname();
++  const router = useRouter();
+   const [overlayOn, setOverlayOn] = useState(false);
+   const fromPathRef = useRef<string | null>(null);
+   const delayTimerRef = useRef<number | undefined>(undefined);
+@@ -66,6 +67,18 @@ export default function ProductNavOverlay() {
+       // কার্ড থেকে হলে ProductCard-এর onClickCapture এর পরে এই হিন্টে কার্ডের তথ্য জুড়ে দেবে; অন্য জায়গা (সার্চ/অফার
+       // ইত্যাদি) থেকে হলে তথ্য থাকে না — তখন সাধারণ স্কেলেটন
+       setProductNavHint(null, fromPath);
++
++      // 🔙 লোডিং-এর মাঝখানে ব্যাক চাপলে যেন এক ধাপ বেশি পেছনে না যায়: এখনই একই URL-এর একটা অস্থায়ী হিস্ট্রি-ধাপ
++      // রাখি, আর প্রোডাক্ট পেজ এলে router.replace() সেই ধাপটাকেই বদলে দেয় — হিস্ট্রিতে বাড়তি কিছু থাকে না।
++      // ব্যাক চাপলে ধাপটা ফুরিয়ে যায়, ইউজার আগের পেজেই থাকেন, চলমান নেভিগেশন বাতিল হয়।
++      // লিংকের ভেতরের বাটনে ক্লিক হলে হাত দিই না — ওই বাটন নিজে নেভিগেশন আটকাতে পারে।
++      if (!target?.closest('button, input, select, textarea, label')) {
++        e.preventDefault(); // Next.js <Link> নিজে আর push করবে না
++        const state = window.history.state;
++        if (!state?.vcNavGuard) window.history.pushState({ ...state, vcNavGuard: true }, '');
++        const href = a.pathname + a.search + a.hash;
++        router.replace(href);
++      }
+       fromPathRef.current = fromPath;
+       window.clearTimeout(delayTimerRef.current);
+       window.clearTimeout(maxTimerRef.current);
+@@ -90,7 +103,7 @@ export default function ProductNavOverlay() {
+       window.clearTimeout(delayTimerRef.current);
+       window.clearTimeout(maxTimerRef.current);
+     };
+-  }, [hide]);
++  }, [hide, router]);
+ 
+   useEffect(() => {
+     if (!overlayOn) return undefined;
