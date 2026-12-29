@@ -117,7 +117,7 @@ function IconCheck() {
 
 function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <div className="mb-4 rounded-[18px] border border-white/90 bg-white/85 p-4 sm:p-5 shadow-xs backdrop-blur-md">
+    <div className="mb-4 rounded-[20px] border border-white/90 bg-white/85 p-4 sm:p-5 shadow-xs backdrop-blur-md">
       <h3 className="mb-2.5 flex items-center gap-2 font-body text-[14px] font-extrabold text-ink">
         {icon}
         <span>{title}</span>
@@ -156,7 +156,7 @@ export default function PolicyModal({ open, onClose, onAgreeAndConfirm }: Policy
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.18 } }}
             transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
             className="fixed inset-0 bg-ink/55 backdrop-blur-[3px]"
             onClick={onClose}
@@ -165,7 +165,7 @@ export default function PolicyModal({ open, onClose, onAgreeAndConfirm }: Policy
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 14 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
             role="dialog"
             aria-modal="true"
@@ -182,10 +182,10 @@ export default function PolicyModal({ open, onClose, onAgreeAndConfirm }: Policy
                 </h3>
               </div>
               <motion.button
-                whileTap={{ scale: 0.92 }}
+                whileTap={{ scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                 onClick={onClose}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none"
+                className="hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none"
                 aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
               >
                 ✕
@@ -284,7 +284,7 @@ export default function PolicyModal({ open, onClose, onAgreeAndConfirm }: Policy
                   </li>
                 </ul>
 
-                <div className="my-3 flex items-start gap-2.5 rounded-[12px] border border-amber-300/80 bg-amber-50/90 p-3 text-left">
+                <div className="my-3 flex items-start gap-2.5 rounded-[10px] border border-amber-300/80 bg-amber-50/90 p-3 text-left">
                   <IconAlertShield />
                   <span className="font-body text-[12px] font-bold leading-relaxed text-amber-950">
                     {lang === 'en'
@@ -374,7 +374,7 @@ export default function PolicyModal({ open, onClose, onAgreeAndConfirm }: Policy
                   )}
                 </p>
                 <motion.button
-                  whileTap={{ scale: 0.96 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                   onClick={onAgreeAndConfirm}
                   className="shimmer-sheen flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[13.5px] font-body text-[15px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03]"

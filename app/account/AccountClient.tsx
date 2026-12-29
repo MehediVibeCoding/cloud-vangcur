@@ -111,7 +111,7 @@ function IconEmptyBox({ className = '' }: { className?: string }) {
 
 function IconCalendarSmall({ className = '' }: { className?: string }) {
   return (
-    <svg className={className} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="5" width="18" height="16" rx="2.5" />
       <path d="M3 10h18" />
       <path d="M8 3v4M16 3v4" />
@@ -126,7 +126,7 @@ function ItemThumb({ imgVal }: { imgVal?: string }) {
       <img
         src={optimizeCloudinaryUrl(imgVal, 120)}
         alt=""
-        className="h-10 w-10 shrink-0 rounded-xl border border-white/90 bg-white object-cover object-top shadow-xs"
+        className="h-10 w-10 shrink-0 rounded-[14px] border border-white/90 bg-white object-cover object-top shadow-xs"
         loading="lazy"
         decoding="async"
         onError={(e) => { e.currentTarget.style.display = 'none'; }}
@@ -134,7 +134,7 @@ function ItemThumb({ imgVal }: { imgVal?: string }) {
     );
   }
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-bg/40 text-brand-light shadow-xs">
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-brand-bg/40 text-brand-light shadow-xs">
       <IconOrdersBox className="h-5 w-5" />
     </div>
   );
@@ -142,7 +142,7 @@ function ItemThumb({ imgVal }: { imgVal?: string }) {
 
 function IconEdit() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
       <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
     </svg>
@@ -151,7 +151,7 @@ function IconEdit() {
 
 function IconLogout() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
       <polyline points="16 17 21 12 16 7" />
       <line x1="21" y1="12" x2="9" y2="12" />
@@ -170,7 +170,7 @@ function IconTrash({ className = 'h-3.5 w-3.5' }: { className?: string }) {
 
 function IconSun() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="4" />
       <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
     </svg>
@@ -179,7 +179,7 @@ function IconSun() {
 
 function IconMoon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
     </svg>
   );
@@ -187,7 +187,7 @@ function IconMoon() {
 
 function IconCrownNavbar() {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
     </svg>
   );
@@ -550,13 +550,13 @@ export default function AccountClient() {
                       <button
                         key={tab.id}
                         aria-label={tab.label}
-                        className="relative flex items-center justify-center rounded-[9px] p-2 text-ink transition-brand duration-brand hover:bg-surface-muted hover:text-brand-light"
+                        className="relative flex items-center justify-center rounded-[10px] p-2 text-ink transition-brand duration-brand hover:bg-surface-muted hover:text-brand-light"
                         onClick={tab.onSelect}
                         title={tab.label}
                       >
                         <span className="[&_svg]:!h-5 [&_svg]:!w-5">{tab.icon}</span>
                         {!!tab.badge && tab.badge > 0 && (
-                          <span className="absolute right-[1px] top-[1px] inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-brand-light px-[3px] pt-px text-[9px] font-bold leading-none tabular-nums text-white animate-badge-hot-glow">
+                          <span className="absolute right-[1px] top-[1px] inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-brand-light px-[3px] pt-px text-[10px] font-bold leading-none tabular-nums text-white animate-badge-hot-glow">
                             {tab.badge}
                           </span>
                         )}
@@ -600,7 +600,7 @@ export default function AccountClient() {
             </p>
             <button
               onClick={() => setLoginOpen(true)}
-              className="w-full rounded-full bg-gradient-to-r from-info to-brand-light py-3 font-body text-sm font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-95"
+              className="w-full rounded-full bg-gradient-to-r from-info to-brand-light py-3 font-body text-sm font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-[0.97]"
             >
               {t('লগইন করুন')}
             </button>
@@ -631,7 +631,7 @@ export default function AccountClient() {
                 {/* ১. লাইভ ওয়েদার ও সেলেস্টিয়াল কার্ড */}
                 <div
                   ref={cardRef}
-                  className={`relative flex flex-col justify-between overflow-hidden rounded-[24px] p-5 shadow-sh2 select-none ${
+                  className={`relative flex flex-col justify-between overflow-hidden rounded-[20px] p-5 shadow-sh2 select-none ${
                     STATE_BG[celestial.state] || STATE_BG.noon
                   }`}
                   style={{ minHeight: 280 }}
@@ -708,7 +708,7 @@ export default function AccountClient() {
                         fill="none"
                         style={{ animation: 'birdFly 14s linear infinite 0s' }}
                       >
-                        <path d="M1 7 Q5 0 10 7 Q15 0 19 7" stroke="rgba(255,255,255,0.85)" strokeWidth="1.8" strokeLinecap="round" />
+                        <path d="M1 7 Q5 0 10 7 Q15 0 19 7" stroke="rgba(255,255,255,0.85)" strokeWidth="2" strokeLinecap="round" />
                       </svg>
                       <svg
                         className="absolute left-0 top-8 h-2.5 w-4"
@@ -819,7 +819,7 @@ export default function AccountClient() {
                       </div>
                       <div className="truncate font-body text-[12px] text-white/80">{currentUser.email || '-'}</div>
                       {createdStr && (
-                        <div className="mt-0.5 flex items-center gap-1 font-body text-[10.5px] text-white/70">
+                        <div className="mt-0.5 flex items-center gap-1 font-body text-[11px] text-white/70">
                           <IconCalendarSmall />
                           {t('অ্যাকাউন্ট তৈরি:')} {createdStr}
                         </div>
@@ -831,14 +831,14 @@ export default function AccountClient() {
                   <div className="relative z-20 mt-auto pt-3">
                     {profileComplete === false && (
                       <div className="mb-2 flex items-center gap-1.5 font-body text-[11px] font-bold text-amber-200">
-                        <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-amber-300 text-[9px] font-black text-amber-950">!</span>
+                        <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-amber-300 text-[10px] font-black text-amber-950">!</span>
                         <span className="truncate">{t('ভেরিফাইড ব্যাজ পেতে প্রোফাইল সম্পূর্ণ করুন')}</span>
                       </div>
                     )}
                     <div className="flex gap-2 border-t border-white/[0.16] pt-3">
                       <button
                         onClick={() => setCompleteProfileOpen(true)}
-                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-full border py-2 font-body text-xs font-bold text-white shadow-xs backdrop-blur-md transition-all active:scale-95 ${
+                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-full border py-2 font-body text-xs font-bold text-white shadow-xs backdrop-blur-md transition-all active:scale-[0.97] ${
                           profileComplete === false
                             ? 'border-brand-light/80 bg-brand-light/35 hover:bg-brand-light/45'
                             : 'border-white/25 bg-white/15 hover:bg-white/25'
@@ -849,7 +849,7 @@ export default function AccountClient() {
                       </button>
                       <button
                         onClick={() => setShowLogoutConfirm(true)}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-white/15 py-2 font-body text-xs font-bold text-white shadow-xs backdrop-blur-md transition-all hover:bg-white/25 active:scale-95"
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-white/15 py-2 font-body text-xs font-bold text-white shadow-xs backdrop-blur-md transition-all hover:bg-white/25 active:scale-[0.97]"
                       >
                         <IconLogout />
                         <span>{t('লগআউট')}</span>
@@ -872,7 +872,7 @@ export default function AccountClient() {
                     onClick={toggleTheme}
                     aria-label="Toggle dark mode"
                     title={theme === 'dark' ? (lang === 'en' ? 'Switch to Light Mode' : 'লাইট মোডে যান') : (lang === 'en' ? 'Switch to Dark Mode' : 'ডার্ক মোডে যান')}
-                    className="flex flex-col items-center justify-center rounded-[20px] border border-white/80 bg-white/85 py-3.5 px-2 text-center shadow-xs backdrop-blur-md transition-all hover:border-brand-light/40 active:scale-95"
+                    className="flex flex-col items-center justify-center rounded-[20px] border border-white/80 bg-white/85 py-3.5 px-2 text-center shadow-xs backdrop-blur-md transition-all hover:border-brand-light/40 active:scale-[0.97]"
                   >
                     <div className="flex items-center gap-1">
                       <span className={theme === 'light' ? 'text-brand-light' : 'text-muted/50'}>
@@ -892,18 +892,18 @@ export default function AccountClient() {
                     type="button"
                     onClick={() => setMembershipOpen(true)}
                     aria-label={t('মেম্বারশিপ')}
-                    className="flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[20px] border border-white/80 bg-white/85 py-3 px-2 text-center shadow-xs backdrop-blur-md transition-all hover:border-brand-light/40 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
+                    className="flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[20px] border border-white/80 bg-white/85 py-3 px-2 text-center shadow-xs backdrop-blur-md transition-all hover:border-brand-light/40 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
                   >
                     <div className="h-6 w-6" dangerouslySetInnerHTML={{ __html: sanitizedTierIcon }} />
                     <div className="font-body text-[11px] font-extrabold text-brand-light truncate max-w-full">
                       {lang === 'en' ? currentTier.en : currentTier.bn}
                     </div>
-                    <div className="font-body text-[9px] font-semibold text-muted">{t('মেম্বারশিপ')}</div>
+                    <div className="font-body text-[11px] font-semibold text-muted">{t('মেম্বারশিপ')}</div>
                   </button>
                 </div>
 
                 {/* ৩. ভাষা পরিবর্তন উইজেট */}
-                <div className="rounded-[22px] border border-white/80 bg-white/85 p-4 shadow-xs backdrop-blur-md">
+                <div className="rounded-[20px] border border-white/80 bg-white/85 p-4 shadow-xs backdrop-blur-md">
                   <div className="font-body text-[13px] font-bold text-ink">{t('ভাষা')}</div>
                   <div className="mt-0.5 font-body text-[11px] text-muted">{t('ওয়েবসাইটের ভাষা পরিবর্তন করুন')}</div>
                   <div className="mt-2.5 flex gap-2">
@@ -935,7 +935,7 @@ export default function AccountClient() {
 
                 {/* ৪. অসম্পূর্ণ ড্রাফট কার্ড */}
                 {drafts.length > 0 && (
-                  <div className="rounded-[22px] border border-white/80 bg-white/85 p-4 shadow-xs backdrop-blur-md animate-section-reveal">
+                  <div className="rounded-[20px] border border-white/80 bg-white/85 p-4 shadow-xs backdrop-blur-md animate-section-reveal">
                     <div className="mb-3 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-light text-white shadow-xs">
@@ -948,7 +948,7 @@ export default function AccountClient() {
                         onClick={handleClearAllDrafts}
                         title={t('সব মুছুন')}
                         aria-label={t('সব মুছুন')}
-                        className="flex h-7 w-7 items-center justify-center rounded-full border border-border-base bg-white text-muted shadow-2xs transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-500 active:scale-90"
+                        className="flex h-7 w-7 items-center justify-center rounded-full border border-border-base bg-white text-muted shadow-2xs transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-500 active:scale-[0.97]"
                       >
                         <IconTrash className="h-3.5 w-3.5" />
                       </button>
@@ -965,8 +965,8 @@ export default function AccountClient() {
                         const tot = items.reduce((s, i) => s + (i.price || 0) * (i.qty || 1), 0);
 
                         return (
-                          <div key={draft.id} className="rounded-[16px] border border-border-base bg-white/90 p-3 shadow-xs">
-                            <div className="flex items-center gap-1 font-body text-[10.5px] text-muted">
+                          <div key={draft.id} className="rounded-[14px] border border-border-base bg-white/90 p-3 shadow-xs">
+                            <div className="flex items-center gap-1 font-body text-[11px] text-muted">
                               <IconCalendarSmall />
                               {dateStr} · {items.length} {t('আইটেম')}
                             </div>
@@ -988,7 +988,7 @@ export default function AccountClient() {
                               </button>
                               <button
                                 onClick={() => continueFromDraft(draft)}
-                                className="flex-1 rounded-full bg-gradient-to-r from-info to-brand-light py-1.5 font-body text-[11px] font-bold text-white shadow-xs hover:brightness-105 active:scale-95"
+                                className="flex-1 rounded-full bg-gradient-to-r from-info to-brand-light py-1.5 font-body text-[11px] font-bold text-white shadow-xs hover:brightness-105 active:scale-[0.97]"
                               >
                                 {t('চালিয়ে যান')} →
                               </button>
@@ -1002,7 +1002,7 @@ export default function AccountClient() {
 
                 {/* ৫. স্টক নোটিফিকেশন অ্যালার্ট */}
                 {stockNotifs.length > 0 && (
-                  <div className="rounded-[22px] border border-white/80 bg-white/85 p-4 shadow-xs backdrop-blur-md">
+                  <div className="rounded-[20px] border border-white/80 bg-white/85 p-4 shadow-xs backdrop-blur-md">
                     <div className="mb-3 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-light text-white shadow-xs">
@@ -1027,7 +1027,7 @@ export default function AccountClient() {
                         return (
                           <div
                             key={item.key}
-                            className={`flex items-center gap-3 rounded-[16px] border p-3 shadow-xs transition-all duration-brand ${
+                            className={`flex items-center gap-3 rounded-[14px] border p-3 shadow-xs transition-all duration-brand ${
                               isBackInStock
                                 ? 'border-emerald-300/80 bg-emerald-50/70 text-emerald-950'
                                 : 'border-amber-200/80 bg-amber-50/60 text-amber-950'
@@ -1058,14 +1058,14 @@ export default function AccountClient() {
                               {isBackInStock ? (
                                 <button
                                   onClick={() => handleAddToCartFromStock(item)}
-                                  className="rounded-full bg-emerald-600 px-3 py-1.5 font-body text-[11px] font-bold text-white shadow-xs hover:bg-emerald-700 active:scale-95"
+                                  className="rounded-full bg-emerald-600 px-3 py-1.5 font-body text-[11px] font-bold text-white shadow-xs hover:bg-emerald-700 active:scale-[0.97]"
                                 >
                                   {lang === 'en' ? 'Add & Order' : 'অর্ডার করুন'}
                                 </button>
                               ) : (
                                 <button
                                   onClick={() => viewNotifiedProduct(item)}
-                                  className="rounded-full bg-brand-light px-3 py-1.5 font-body text-[11px] font-bold text-white shadow-xs hover:bg-brand-light-hover active:scale-95"
+                                  className="rounded-full bg-brand-light px-3 py-1.5 font-body text-[11px] font-bold text-white shadow-xs hover:bg-brand-light-hover active:scale-[0.97]"
                                 >
                                   {t('দেখুন')}
                                 </button>
@@ -1074,7 +1074,7 @@ export default function AccountClient() {
                                 onClick={() => handleRemoveStockNotif(item.key)}
                                 aria-label={t('সরান')}
                                 title={t('সরান')}
-                                className="flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-white hover:text-red-500 active:scale-95"
+                                className="flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-white hover:text-red-500 active:scale-[0.97]"
                               >
                                 <IconTrash />
                               </button>
@@ -1109,7 +1109,7 @@ export default function AccountClient() {
                   )}
                 </div>
 
-                <div className="rounded-[24px] border border-white/80 bg-white/85 p-5 shadow-xs backdrop-blur-md">
+                <div className="rounded-[20px] border border-white/80 bg-white/85 p-5 shadow-xs backdrop-blur-md">
                   <SkeletonTransition isReady={!loadingOrders} skeleton={<CompactOrderListSkeleton />}>
                     {orders.length === 0 ? (
                       <div className="py-12 text-center">
@@ -1120,7 +1120,7 @@ export default function AccountClient() {
                         <div className="mb-5 font-body text-xs text-muted">{t('অর্ডার করলে এখানে দেখাবে')}</div>
                         <Link prefetch={false}
                           href="/"
-                          className="inline-block rounded-full bg-gradient-to-r from-info to-brand-light px-6 py-2.5 font-body text-xs font-bold text-white shadow-sh1 transition-all hover:brightness-105 active:scale-95"
+                          className="inline-block rounded-full bg-gradient-to-r from-info to-brand-light px-6 py-2.5 font-body text-xs font-bold text-white shadow-sh1 transition-all hover:brightness-105 active:scale-[0.97]"
                         >
                           {t('কেনাকাটা শুরু করুন')} →
                         </Link>
@@ -1167,13 +1167,13 @@ export default function AccountClient() {
             <div className="flex gap-2.5">
               <button
                 onClick={() => setShowLogoutConfirm(false)}
-                className="flex-1 rounded-full border border-border-base bg-white/80 py-2.5 font-body text-[13px] font-bold text-ink shadow-xs transition-all hover:bg-white active:scale-95"
+                className="flex-1 rounded-full border border-border-base bg-white/80 py-2.5 font-body text-[13px] font-bold text-ink shadow-xs transition-all hover:bg-white active:scale-[0.97]"
               >
                 {t('না')}
               </button>
               <button
                 onClick={doLogout}
-                className="flex-1 rounded-full bg-red-500 py-2.5 font-body text-[13px] font-bold text-white shadow-xs transition-all hover:bg-red-600 active:scale-95"
+                className="flex-1 rounded-full bg-red-500 py-2.5 font-body text-[13px] font-bold text-white shadow-xs transition-all hover:bg-red-600 active:scale-[0.97]"
               >
                 {t('লগআউট')}
               </button>

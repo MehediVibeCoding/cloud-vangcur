@@ -76,13 +76,13 @@ export default function BackToTopButton() {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.7, y: 10 }}
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          whileTap={{ scale: 0.88 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           title={t('উপরে যান')}
           aria-label={t('উপরে যান')}
           className="fixed bottom-[164px] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-brand-light text-white shadow-sh3 transition-colors duration-brand hover:bg-brand-light-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2"
         >
-          <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+          <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
             <path d="M12 19V5" />
             <path d="M5 12l7-7 7 7" />
           </svg>

@@ -45,7 +45,7 @@ function HeaderDecor() {
 
 function IconCheckBadge() {
   return (
-    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-600">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-600">
       <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
       <path d="m9 12 2 2 4-4" />
     </svg>
@@ -62,7 +62,7 @@ function IconCheck() {
 
 function IconCopy() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="9" y="9" width="13" height="13" rx="2" />
       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
     </svg>
@@ -272,7 +272,7 @@ export default function BgConfirmPopup() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.18 } }}
             transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
             className="fixed inset-0 bg-ink/55 backdrop-blur-[3px]"
           />
@@ -281,7 +281,7 @@ export default function BgConfirmPopup() {
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 8 }}
+            exit={{ opacity: 0, scale: 0.94, y: 8, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
             role="dialog"
             aria-modal="true"
@@ -310,11 +310,11 @@ export default function BgConfirmPopup() {
             </p>
 
             {/* অর্ডার নম্বর বক্স */}
-            <div className="relative z-10 mb-4 flex items-center justify-center gap-2 rounded-[12px] border border-brand-light/35 bg-white/85 py-2.5 px-3.5 shadow-xs backdrop-blur-md">
+            <div className="relative z-10 mb-4 flex items-center justify-center gap-2 rounded-[10px] border border-brand-light/35 bg-white/85 py-2.5 px-3.5 shadow-xs backdrop-blur-md">
               <span className="font-body text-xs font-bold text-muted">{t('অর্ডার নম্বর:')}</span>
               <span className="font-body text-sm font-extrabold text-brand-light">{order.orderNum}</span>
               <motion.button
-                whileTap={{ scale: 0.9 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={copyOrderNum}
                 className="ml-1 inline-flex items-center gap-1 rounded-full border border-brand-light/40 bg-white px-2.5 py-1 font-body text-[11px] font-bold text-brand-light shadow-xs transition-colors hover:bg-brand-light hover:text-white"
               >
@@ -334,7 +334,7 @@ export default function BgConfirmPopup() {
 
             {/* ইনভয়েস ডাউনলোড সিগনেচার বাটন — স্প্রিং ট্যাপ ফিডব্যাক */}
             <motion.button
-              whileTap={{ scale: 0.96 }}
+              whileTap={{ scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 500, damping: 25 }}
               onClick={downloadInvoice}
               className="relative z-10 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[13.5px] font-body text-[14.5px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03]"

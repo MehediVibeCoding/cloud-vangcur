@@ -386,7 +386,7 @@ export default function GlobalOverlays() {
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-[13.5px] font-body text-[15px] font-bold text-white shadow-sh2 no-underline transition-[filter] duration-brand hover:brightness-[1.03] active:scale-95"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-[13.5px] font-body text-[15px] font-bold text-white shadow-sh2 no-underline transition-[filter] duration-brand hover:brightness-[1.03] active:scale-[0.97]"
               >
                 {lang === 'en' ? 'Tell us on WhatsApp' : 'WhatsApp-এ আমাদের জানান'}
               </a>

@@ -108,7 +108,7 @@ function SolidQuestionBookIcon({ className = '' }: { className?: string }) {
 
 function HeartIcon({ className = '', filled = false }: { className?: string; filled?: boolean }) {
   return (
-    <svg className={className} width="18" height="18" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} width="18" height="18" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
     </svg>
   );
@@ -142,7 +142,7 @@ function BellIcon({ className = '' }: { className?: string }) {
 
 function ChevronIcon({ className = '' }: { className?: string }) {
   return (
-    <svg className={className} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M6 9l6 6 6-6" />
     </svg>
   );
@@ -160,7 +160,7 @@ function CheckBadgeIcon({ className = '' }: { className?: string }) {
 
 function PlugIcon({ className = '' }: { className?: string }) {
   return (
-    <svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 2v6M15 2v6" />
       <path d="M6 8h12v4a6 6 0 0 1-12 0V8z" />
       <line x1="12" y1="18" x2="12" y2="22" />
@@ -180,7 +180,7 @@ function BoxIcon({ className = '' }: { className?: string }) {
 
 function ArrowIcon({ className = '', dir = 'left' }: { className?: string; dir?: 'left' | 'right' }) {
   return (
-    <svg className={className} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
     </svg>
   );
@@ -320,7 +320,7 @@ function GalleryImg({ val, alt, isThumb, baseSrc, zoomed = false, contain = fals
           src={optimizeCloudinaryUrl(val, 120)}
           alt={alt || ''}
           loading="lazy"
-          className={`h-full w-full rounded-[8px] object-cover object-top${waiting ? ' invisible' : ''}`}
+          className={`h-full w-full rounded-[10px] object-cover object-top${waiting ? ' invisible' : ''}`}
           onError={onError}
         />
       );
@@ -374,7 +374,7 @@ const bnNum = (n: number) => String(n).replace(/\d/g, (d) => '০১২৩৪৫
 
 function GalleryArrowIcon({ dir }: { dir: 'left' | 'right' }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
     </svg>
   );
@@ -485,7 +485,7 @@ function SpecCalloutBox({
   const isAmber = tone === 'amber';
   return (
     <div
-      className={`mt-5 rounded-[18px] border p-4 sm:p-5 shadow-xs transition-all duration-brand ${
+      className={`mt-5 rounded-[20px] border p-4 sm:p-5 shadow-xs transition-all duration-brand ${
         isAmber
           ? 'border-amber-200/90 bg-gradient-to-br from-amber-50/90 via-white to-amber-50/40 text-amber-950 dark:border-amber-400/30 dark:from-amber-400/15 dark:via-[#131D31] dark:to-amber-400/10 dark:text-amber-100'
           : 'border-brand-light/35 bg-gradient-to-br from-[#F0F7FF] via-white to-[#EFF6FE]/75 text-ink dark:from-[#16233A] dark:via-[#131D31] dark:to-[#16233A]'
@@ -1181,7 +1181,8 @@ export default function ProductDetailClient({
             onKeyDown={handleGalleryKeyDown}
           >
             <div
-              className={`group/gallery relative flex ${portraitFrame ? 'aspect-[3/4]' : 'aspect-square'} items-center justify-center overflow-hidden rounded-[14px] border border-border-base bg-white shadow-sh1 ${zoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
+              data-vt-hero
+            className={`group/gallery relative flex ${portraitFrame ? 'aspect-[3/4]' : 'aspect-square'} items-center justify-center overflow-hidden rounded-[14px] border border-border-base bg-white shadow-sh1 ${zoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
               onClick={toggleZoom}
               onMouseMove={handleZoomMove}
               onTouchStart={handleGalleryTouchStart}
@@ -1352,7 +1353,7 @@ export default function ProductDetailClient({
                   onClick={toggleWishFromPP}
                   title={t('Wishlist এ যোগ করুন')}
                   aria-label={t('Wishlist এ যোগ করুন')}
-                  className={`flex h-9 w-9 items-center justify-center rounded-[10px] border transition-brand duration-brand active:scale-90 ${
+                  className={`flex h-9 w-9 items-center justify-center rounded-[10px] border transition-brand duration-brand active:scale-[0.97] ${
                     wished
                       ? 'border-[#FF5A6E]/40 bg-[#FF5A6E]/10 text-[#FF5A6E]'
                       : 'border-brand-light/30 bg-brand-bg/35 text-ink hover:bg-brand-bg/55 hover:border-brand-light/60'
@@ -1384,9 +1385,9 @@ export default function ProductDetailClient({
                 onClick={shareProduct}
                 title={t('শেয়ার করুন')}
                 aria-label={t('শেয়ার করুন')}
-                className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-brand-light/30 bg-brand-bg/35 text-ink transition-brand duration-brand hover:border-brand-light/60 hover:bg-brand-bg/55 active:scale-90"
+                className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-brand-light/30 bg-brand-bg/35 text-ink transition-brand duration-brand hover:border-brand-light/60 hover:bg-brand-bg/55 active:scale-[0.97]"
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <circle cx="18" cy="5" r="2.6" />
                   <circle cx="6" cy="12" r="2.6" />
                   <circle cx="18" cy="19" r="2.6" />
@@ -1410,7 +1411,7 @@ export default function ProductDetailClient({
               ) : (
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.96 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                   className="flex w-full items-center justify-center gap-2 rounded-[14px] bg-brand-light py-3.5 font-body text-sm font-bold text-white shadow-sh1 transition-all duration-brand hover:bg-brand-light-hover border-none outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent]"
                   onClick={notifyStock}
@@ -1465,7 +1466,7 @@ export default function ProductDetailClient({
                             ease: [0.22, 0.7, 0.2, 1],
                             times: [0, 0.16, 0.3, 0.42, 0.52, 0.62, 0.72, 0.88, 1],
                           }}
-                          className="absolute -right-3 -top-1 rounded-full border border-brand-light/40 bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-brand-light shadow-sh1"
+                          className="absolute -right-3 -top-1 rounded-full border border-brand-light/40 bg-white px-1.5 py-0.5 text-[11px] font-extrabold text-brand-light shadow-sh1"
                         >
                           Hi!
                         </motion.span>
@@ -1496,7 +1497,7 @@ export default function ProductDetailClient({
 
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.96 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                   onMouseEnter={() => router.prefetch('/checkout')}
                   onTouchStart={() => router.prefetch('/checkout')}
@@ -1568,7 +1569,7 @@ export default function ProductDetailClient({
           <SectionHeading icon={<SolidWrenchIcon />}>
             {t('কারিগরি')} <span className="text-brand-light">{t('স্পেসিফিকেশন')}</span>
           </SectionHeading>
-          <div className="w-full overflow-hidden rounded-[18px] border border-border-base/80 bg-white shadow-xs">
+          <div className="w-full overflow-hidden rounded-[20px] border border-border-base/80 bg-white shadow-xs">
             {/*
               🛡️ Safari/WebKit ফিক্স (ভার্সন ২): মূল কারণ ছিল `border-collapse: collapse`
               মোডে `<tr>`/`<th>`-এর ব্যাকগ্রাউন্ড গ্র্যাডিয়েন্ট Safari প্রতিটা সেল আলাদা করে
@@ -1640,7 +1641,7 @@ export default function ProductDetailClient({
           {(prod.infoBoxes && prod.infoBoxes.length) ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {prod.infoBoxes.map((box, i) => (
-                <div key={i} className="rounded-brand border border-border-base bg-white p-4 shadow-sh1">
+                <div key={i} className="rounded-[10px] border border-border-base bg-white p-4 shadow-sh1">
                   <div className="mb-2 text-[15.5px] font-bold text-ink">{box.title}</div>
                   <div className="whitespace-pre-line font-body text-[15px] leading-[1.85] text-ink/85">{renderLinkedText(box.body)}</div>
                 </div>
@@ -1762,7 +1763,7 @@ export default function ProductDetailClient({
                 <button
                   type="button"
                   disabled
-                  className="inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[12px] bg-brand-light px-4 text-[13px] font-bold text-white shadow-sh1 cursor-default select-none border-none outline-none ring-0"
+                  className="inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[10px] bg-brand-light px-4 text-[13px] font-bold text-white shadow-sh1 cursor-default select-none border-none outline-none ring-0"
                 >
                   <BellIcon className="text-white h-4 w-4" />
                   <span>{lang === 'en' ? 'Notified' : 'জানানো হবে'}</span>
@@ -1770,9 +1771,9 @@ export default function ProductDetailClient({
               ) : (
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.94 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-                  className="inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[12px] bg-brand-light px-4 text-[13px] font-bold text-white shadow-sh1 transition-all duration-brand hover:bg-brand-light-hover border-none outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent]"
+                  className="inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[10px] bg-brand-light px-4 text-[13px] font-bold text-white shadow-sh1 transition-all duration-brand hover:bg-brand-light-hover border-none outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent]"
                   onClick={notifyStock}
                 >
                   <BellIcon className="text-white h-4 w-4" />
@@ -1783,11 +1784,11 @@ export default function ProductDetailClient({
               <>
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.95 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                   onMouseEnter={() => router.prefetch('/checkout')}
                   onTouchStart={() => router.prefetch('/checkout')}
-                  className="shimmer-sheen inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[12px] border-none bg-gradient-to-r from-info to-brand-light px-4 text-[13px] font-bold text-white shadow-sh1 transition-[filter] duration-brand hover:brightness-[1.03] outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent]"
+                  className="shimmer-sheen inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[10px] border-none bg-gradient-to-r from-info to-brand-light px-4 text-[13px] font-bold text-white shadow-sh1 transition-[filter] duration-brand hover:brightness-[1.03] outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent]"
                   onClick={orderNow}
                 >
                   <BoltIcon />
@@ -1795,9 +1796,9 @@ export default function ProductDetailClient({
                 </motion.button>
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.94 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-                  className={`inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[12px] border-[1.5px] px-4 text-[13px] font-bold transition-all duration-200 outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent] ${
+                  className={`inline-flex h-[42px] min-h-[42px] box-border items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] px-4 text-[13px] font-bold transition-all duration-200 outline-none focus:outline-none focus:ring-0 active:outline-none [-webkit-tap-highlight-color:transparent] ${
                     cartButtonState === 'added'
                       ? 'border-emerald-500 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300'
                       : 'border-brand-light/40 bg-brand-bg/35 text-brand-light hover:bg-brand-bg/55'

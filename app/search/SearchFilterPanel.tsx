@@ -52,7 +52,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 
 function FilterIcon() {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
       <circle cx="15" cy="7" r="2.2" />
       <circle cx="9" cy="17" r="2.2" />
@@ -203,7 +203,7 @@ export default function SearchFilterPanel({ filters, onChange, brands, priceBoun
     value: string, setValue: (v: string) => void, label: string, placeholder: string,
   ) => (
     <label className="flex h-[52px] min-w-0 flex-1 flex-col justify-center rounded-[14px] border border-border-base bg-white px-3.5 transition-colors duration-brand focus-within:border-brand-light">
-      <span className="font-body text-[10.5px] font-bold uppercase tracking-[0.4px] text-muted">{label}</span>
+      <span className="font-body text-[11px] font-bold uppercase tracking-[0.4px] text-muted">{label}</span>
       <span className="flex items-center gap-1">
         <span className="text-[13.5px] font-bold text-muted">৳</span>
         <input
@@ -237,8 +237,8 @@ export default function SearchFilterPanel({ filters, onChange, brands, priceBoun
         style={pos ? { top: pos.top, right: pos.right } : undefined}
         className={`fixed z-[1300] flex flex-col overflow-hidden border border-border-base bg-white shadow-sh2 outline-none ${
           pos
-            ? 'max-h-[calc(100vh-110px)] w-[400px] rounded-[24px]'
-            : 'vc-kb-sheet inset-x-0 bottom-0 max-h-[88vh] rounded-t-[28px] border-b-0'
+            ? 'max-h-[calc(100vh-110px)] w-[400px] rounded-[20px]'
+            : 'vc-kb-sheet inset-x-0 bottom-0 max-h-[88vh] supports-[height:100dvh]:max-h-[88dvh] rounded-t-[28px] border-b-0'
         }`}
       >
         {!pos && <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-border-base" aria-hidden />}
@@ -264,9 +264,9 @@ export default function SearchFilterPanel({ filters, onChange, brands, priceBoun
               type="button"
               onClick={() => setOpen(false)}
               aria-label={en ? 'Close' : 'বন্ধ করুন'}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-surface-muted"
+              className="hit-44 flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-surface-muted"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </div>
         </div>
@@ -393,7 +393,7 @@ export default function SearchFilterPanel({ filters, onChange, brands, priceBoun
           <button
             type="button"
             onClick={() => { commitPrice(); setOpen(false); }}
-            className="w-full rounded-full border-none bg-gradient-to-r from-info to-brand-light py-3.5 font-body text-[14.5px] font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-[0.98]"
+            className="w-full rounded-full border-none bg-gradient-to-r from-info to-brand-light py-3.5 font-body text-[14.5px] font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-[0.97]"
           >
             {en ? `Show ${resultCount} products` : `${resultCount}টি পণ্য দেখুন`}
           </button>

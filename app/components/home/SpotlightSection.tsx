@@ -40,7 +40,7 @@ function CheckIcon() {
 
 function StarIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9L12 2.5z" />
     </svg>
   );
@@ -78,7 +78,8 @@ function SpotlightRow({ s, reverse, first }: { s: ShowcaseSpotlight; reverse: bo
 
   const image = (
     <div
-      className={`group relative min-h-[260px] overflow-hidden bg-slate-200 ${reverse ? 'md:order-2' : 'md:order-1'}`}
+      data-fx="tilt"
+      className={`vc-scroll-expand group relative min-h-[260px] overflow-hidden bg-slate-200 ${reverse ? 'md:order-2' : 'md:order-1'}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -163,7 +164,8 @@ function SpotlightRow({ s, reverse, first }: { s: ShowcaseSpotlight; reverse: bo
 
       <Link prefetch={false}
         href={href}
-        className="group mt-1 inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-brand-light px-7 py-3 font-body text-[14px] font-bold text-white shadow-sh2 transition-[background-color,transform,box-shadow] duration-brand hover:bg-[#3C93DE] hover:shadow-sh3 active:scale-95 sm:w-fit sm:py-3.5 sm:text-[15px]"
+        data-fx="magnetic"
+        className="group mt-1 inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-brand-light px-7 py-3 font-body text-[14px] font-bold text-white shadow-sh2 transition-[background-color,transform,box-shadow] duration-brand hover:bg-[#3C93DE] hover:shadow-sh3 active:scale-[0.97] sm:w-fit sm:py-3.5 sm:text-[15px]"
       >
         {pick(s.btn, s.btnEn)}
         <ArrowIcon />
@@ -217,7 +219,7 @@ export default function SpotlightSection({ items }: Props) {
 
       {/* ── জোড়া-লাগানো একটাই কার্ড: মাঝে কোনো ফাঁক নেই ── */}
       <ScrollReveal>
-        <div className="overflow-hidden rounded-[24px] border border-white/70 bg-white shadow-sh2 dark:border-brand-dark-border dark:bg-brand-dark-surface sm:rounded-[28px]">
+        <div className="overflow-hidden rounded-[20px] border border-white/70 bg-white shadow-sh2 dark:border-brand-dark-border dark:bg-brand-dark-surface sm:rounded-[28px]">
           {visible.map((s, i) => (
             <SpotlightRow key={`${s.title}-${i}`} s={s} reverse={i % 2 === 1} first={i === 0} />
           ))}

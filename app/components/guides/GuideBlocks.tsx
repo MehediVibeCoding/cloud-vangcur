@@ -141,7 +141,7 @@ function ImageOrPlaceholder({
 }) {
   if (image?.url) {
     return (
-      <div className={`relative w-full overflow-hidden rounded-2xl bg-brand-bg/40 ${aspect}`}>
+      <div className={`relative w-full overflow-hidden rounded-[14px] bg-brand-bg/40 ${aspect}`}>
         {/* সাধারণ <img>: next.config.js-এ images.remotePatterns নেই, তাই next/image-এ img.vangcur.com-এর ছবি ভাঙত (ImageBlockView-এর মতোই) */}
         <img
           src={optimizeCloudinaryUrl(image.url, 720)}
@@ -156,7 +156,7 @@ function ImageOrPlaceholder({
   }
   return (
     <div
-      className={`flex w-full items-center justify-center rounded-2xl border-2 border-dashed border-border-base bg-brand-bg/20 ${aspect}`}
+      className={`flex w-full items-center justify-center rounded-[14px] border-2 border-dashed border-border-base bg-brand-bg/20 ${aspect}`}
     >
       <span className="px-4 text-center font-body text-[12.5px] text-muted">
         {lang === 'en' ? 'Photo to be added' : 'এখানে বাস্তব ছবি যোগ করা হবে'}
@@ -228,7 +228,7 @@ function CardGridBlockView({ block, lang }: { block: CardGridBlock; lang: Lang }
         {block.cards.map((card, i) => (
           <div
             key={i}
-            className="rounded-2xl border border-border-base bg-white/95 p-5 shadow-xs transition-colors hover:border-brand-light/40"
+            className="rounded-[14px] border border-border-base bg-white/95 p-5 shadow-xs transition-colors hover:border-brand-light/40"
           >
             {/* 🛠️ ফিক্স: card.icon (keyword-ভিত্তিক inference) কোনো কোনো টাইটেলে
                 ম্যাচ পেত, কোনোটায় পেত না ('spark' ডিফল্টে পড়লে হাইড হতো) —
@@ -255,7 +255,7 @@ function PriceTableBlockView({ block, lang }: { block: PriceTableBlock; lang: La
   return (
     <Container className="py-8">
       <BlockHeading text={block.heading} lang={lang} icon={block.headingIcon || 'wallet'} />
-      <div className="sleek-scrollbar overflow-x-auto rounded-2xl border border-border-base shadow-xs">
+      <div className="sleek-scrollbar overflow-x-auto rounded-[14px] border border-border-base shadow-xs">
         <table className="w-full min-w-[500px] border-collapse font-body text-[14px]">
           <thead>
             <tr className="bg-brand-bg/40 text-left">
@@ -290,7 +290,7 @@ function ComparisonTableBlockView({ block, lang }: { block: ComparisonTableBlock
   return (
     <WideContainer className="py-8">
       <BlockHeading text={block.heading} lang={lang} icon={block.headingIcon || 'scale'} />
-      <div className="overflow-x-auto rounded-2xl border border-border-base shadow-xs">
+      <div className="overflow-x-auto rounded-[14px] border border-border-base shadow-xs">
         <table className="w-full min-w-[560px] border-separate border-spacing-0 font-body text-[14px]">
           <thead>
             <tr>
@@ -370,7 +370,7 @@ function StepsBlockView({ block, lang, nextBlock }: { block: StepsBlock; lang: L
         {block.steps.map((step, i) => (
           <div
             key={i}
-            className="flex items-start gap-3.5 rounded-2xl border border-border-base/80 bg-white/90 p-4 sm:p-5 shadow-2xs"
+            className="flex items-start gap-3.5 rounded-[14px] border border-border-base/80 bg-white/90 p-4 sm:p-5 shadow-2xs"
           >
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-bg/60 font-body text-xs font-extrabold text-brand-light mt-0.5">
               {i + 1}
@@ -381,7 +381,7 @@ function StepsBlockView({ block, lang, nextBlock }: { block: StepsBlock; lang: L
                 <p className="font-body text-[14.5px] sm:text-[15px] leading-[1.8] text-muted">{tl(step.description, lang)}</p>
               )}
               {step.warning && (
-                <div className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 font-body text-[13.5px] text-amber-800 leading-relaxed">
+                <div className="mt-2.5 rounded-[14px] border border-amber-200 bg-amber-50 px-3.5 py-2 font-body text-[13.5px] text-amber-800 leading-relaxed">
                   {tl(step.warning, lang)}
                 </div>
               )}
@@ -489,7 +489,7 @@ function ImageBlockView({ block, lang, nextBlock }: { block: ImageBlock; lang: L
             onIndexChange={setSlideIndex}
           />
         ) : url ? (
-          <div className={`relative w-full overflow-hidden rounded-2xl bg-brand-bg/40 ${frame}`}>
+          <div className={`relative w-full overflow-hidden rounded-[14px] bg-brand-bg/40 ${frame}`}>
             <img
               src={optimizeCloudinaryUrl(url, 720)}
               srcSet={buildImageSrcSet(url, IMAGE_BLOCK_SRCSET_WIDTHS)}
@@ -528,9 +528,9 @@ function ProductRecommendationBlockView({
       <BlockHeading text={block.heading} lang={lang} icon={block.headingIcon} />
       <Link prefetch={false}
         href={product.href}
-        className="flex flex-col gap-4 overflow-hidden rounded-2xl border border-brand-light/30 bg-gradient-to-br from-[#F0F7FF] via-white to-white p-4 shadow-sh1 transition-transform hover:scale-[1.01] sm:flex-row sm:items-center"
+        className="flex flex-col gap-4 overflow-hidden rounded-[14px] border border-brand-light/30 bg-gradient-to-br from-[#F0F7FF] via-white to-white p-4 shadow-sh1 transition-transform hover:scale-[1.01] sm:flex-row sm:items-center"
       >
-        <div className="relative flex h-40 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white sm:h-24 sm:w-24">
+        <div className="relative flex h-40 w-full shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-white sm:h-24 sm:w-24">
           {product.image?.trim() ? (
             <img
               src={optimizeCloudinaryUrl(product.image, 400)}
@@ -578,7 +578,7 @@ function FaqBlockView({ block, lang }: { block: FaqBlock; lang: Lang }) {
             <div
               key={i}
               ref={(el) => { itemRefs.current[i] = el; }}
-              className={`overflow-hidden rounded-[16px] border transition-colors duration-200 ${
+              className={`overflow-hidden rounded-[14px] border transition-colors duration-200 ${
                 open
                   ? 'border-brand-light/50 bg-gradient-to-br from-[#F0F7FF] via-white to-white shadow-sh1 ring-1 ring-brand-light/20'
                   : 'border-border-base bg-white/95 shadow-xs hover:border-brand-light/40 hover:bg-white'
@@ -664,7 +664,7 @@ function GalleryBlockView({ block, lang }: { block: GalleryBlock; lang: Lang }) 
       <BlockHeading text={block.heading} lang={lang} icon={block.headingIcon || 'camera'} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {block.items.map((item, i) => (
-          <div key={i} className="overflow-hidden rounded-2xl border border-border-base bg-white shadow-xs">
+          <div key={i} className="overflow-hidden rounded-[14px] border border-border-base bg-white shadow-xs">
             <ImageOrPlaceholder image={item.image} lang={lang} aspect="aspect-square" sizes="240px" />
             {item.caption && (
               <div className="p-2.5 font-body text-[12.5px] sm:text-[13px] leading-snug text-muted">{tl(item.caption, lang)}</div>
@@ -686,7 +686,7 @@ function CtaBlockView({ block, lang, hrefMap }: { block: CtaBlock; lang: Lang; h
         <h2 className="font-body text-[19px] font-extrabold text-ink">{tl(block.heading, lang)}</h2>
         <Link prefetch={false}
           href={resolvedHref}
-          className="shimmer-sheen rounded-full bg-gradient-to-r from-info to-brand-light px-7 py-[13.5px] font-body text-[15px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] active:scale-95"
+          className="shimmer-sheen rounded-full bg-gradient-to-r from-info to-brand-light px-7 py-[13.5px] font-body text-[15px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] active:scale-[0.97]"
         >
           {t(block.buttonLabel, lang)}
         </Link>

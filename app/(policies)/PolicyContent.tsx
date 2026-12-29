@@ -89,7 +89,7 @@ export function PolicyHeader({
   };
 
   return (
-    <div className="relative mb-6 overflow-hidden rounded-[24px] border border-white/80 bg-gradient-to-b from-brand-bg/40 via-[#DCEBFD]/50 to-white/90 p-5 sm:p-7 shadow-sh2 backdrop-blur-md">
+    <div className="relative mb-6 overflow-hidden rounded-[20px] border border-white/80 bg-gradient-to-b from-brand-bg/40 via-[#DCEBFD]/50 to-white/90 p-5 sm:p-7 shadow-sh2 backdrop-blur-md">
       <HeaderDecor />
 
       <div className="relative z-10 mb-4 flex items-center justify-between border-b border-ink/10 pb-3.5">

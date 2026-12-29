@@ -594,7 +594,7 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
                   draggable={false}
                   tabIndex={i >= cards.length ? -1 : undefined}
                   aria-hidden={i >= cards.length ? true : undefined}
-                  className={`group relative flex h-full w-full cursor-pointer flex-col justify-end overflow-hidden rounded-[14px] bg-[#111] shadow-[0_4px_16px_rgba(0,0,0,.08)] transition-transform duration-300 ease-brand [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] hover:-translate-y-0.5 hover:scale-[1.006] active:scale-[.98] ${
+                  className={`group relative flex h-full w-full cursor-pointer flex-col justify-end overflow-hidden rounded-[14px] bg-[#111] shadow-[0_4px_16px_rgba(0,0,0,.08)] transition-transform duration-300 ease-brand [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] hover:-translate-y-0.5 hover:scale-[1.006] active:scale-[0.97] ${
                     isInitialCard ? 'hero-card-anim-in' : ''
                   }`}
                   data-hero-desktop-extra={isDesktopExtra ? 'true' : undefined}
@@ -631,7 +631,7 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
                   />
 
                   <div className="relative z-[2] flex flex-col items-start gap-[5px] px-3 pb-[14px]">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/[.16] px-2.5 py-[4px] text-[10.5px] font-bold uppercase tracking-[.3px] text-white shadow-[0_2px_10px_rgba(0,0,0,.2)] backdrop-blur-[8px] transition-[background,border-color,transform] duration-200 group-hover:translate-x-0.5 group-hover:border-white/50 group-hover:bg-white/[.26]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/[.16] px-2.5 py-[4px] text-[11px] font-bold uppercase tracking-[.3px] text-white shadow-[0_2px_10px_rgba(0,0,0,.2)] backdrop-blur-[8px] transition-[background,border-color,transform] duration-200 group-hover:translate-x-0.5 group-hover:border-white/50 group-hover:bg-white/[.26]">
                       {label}
                     </span>
                   </div>

@@ -140,7 +140,7 @@ function IconSearch() {
 
 function IconCircleTarget() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10" />
       <circle cx="12" cy="12" r="4" />
     </svg>
@@ -149,7 +149,7 @@ function IconCircleTarget() {
 
 function IconCopy() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="9" y="9" width="13" height="13" rx="2" />
       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
     </svg>
@@ -423,7 +423,7 @@ export default function WaitingOverlay() {
   if (minimized) {
     return (
       <motion.button
-        whileTap={{ scale: 0.94 }}
+        whileTap={{ scale: 0.97 }}
         transition={{ type: 'spring', stiffness: 500, damping: 25 }}
         onClick={() => setMinimized(false)}
         className="fixed bottom-[232px] right-4 z-[65] flex items-center gap-2 rounded-full border border-brand-light/35 bg-white/90 px-4 py-2.5 font-body text-[12.5px] font-bold text-ink shadow-sh2 backdrop-blur-md transition-all duration-brand hover:bg-white hover:border-brand-light animate-section-reveal"
@@ -494,21 +494,21 @@ export default function WaitingOverlay() {
               </p>
 
               {/* অর্ডার নম্বর বক্স */}
-              <div className="relative z-10 mb-4 flex items-center justify-center gap-2 rounded-[12px] border border-brand-light/35 bg-white/85 py-2.5 px-3.5 shadow-xs backdrop-blur-md">
+              <div className="relative z-10 mb-4 flex items-center justify-center gap-2 rounded-[10px] border border-brand-light/35 bg-white/85 py-2.5 px-3.5 shadow-xs backdrop-blur-md">
                 <span className="font-body text-xs font-bold text-muted">{t('অর্ডার নম্বর:')}</span>
                 <span className="font-body text-sm font-extrabold text-brand-light">{order.orderNum}</span>
                 <button
                   onClick={copyOrderNum}
-                  className="ml-1 inline-flex items-center gap-1 rounded-full border border-brand-light/40 bg-white px-2.5 py-1 font-body text-[11px] font-bold text-brand-light shadow-xs transition-colors hover:bg-brand-light hover:text-white active:scale-95"
+                  className="ml-1 inline-flex items-center gap-1 rounded-full border border-brand-light/40 bg-white px-2.5 py-1 font-body text-[11px] font-bold text-brand-light shadow-xs transition-colors hover:bg-brand-light hover:text-white active:scale-[0.97]"
                 >
                   {!copied ? <IconCopy /> : <IconCheck />}
                   <span>{copied ? (lang === 'en' ? 'Copied!' : 'কপি হয়েছে!') : (lang === 'en' ? 'Copy' : 'কপি')}</span>
                 </button>
               </div>
 
-              {/* আন-লগইন গেস্ট কার্ড — কনসেন্ট্রিক রেডিয়াস ফিক্স (rounded-[12px]) */}
+              {/* আন-লগইন গেস্ট কার্ড — কনসেন্ট্রিক রেডিয়াস ফিক্স (rounded-[10px]) */}
               {isGuest && (
-                <div className="relative z-10 mb-4 rounded-[12px] border border-amber-200/80 bg-amber-50/90 p-3 text-center font-body text-[12.5px] leading-[1.65] text-amber-900 shadow-xs">
+                <div className="relative z-10 mb-4 rounded-[10px] border border-amber-200/80 bg-amber-50/90 p-3 text-center font-body text-[12.5px] leading-[1.65] text-amber-900 shadow-xs">
                   <IconWarningShield className="relative -top-[1px] mr-1 inline-block align-middle text-amber-600" />
                   {lang === 'en' ? (
                     <>You are currently <strong>not logged in</strong>. To track your order in the future, click the website&apos;s <strong>Login button</strong> to log in.</>
@@ -518,8 +518,8 @@ export default function WaitingOverlay() {
                 </div>
               )}
 
-              {/* ৩-ধাপের স্ট্যাটাস টাইমলাইন — কনসেন্ট্রিক রেডিয়াস ফিক্স (rounded-[12px]) */}
-              <div className="relative z-10 mb-4 rounded-[12px] border border-white/90 bg-white/75 p-3.5 text-left shadow-xs backdrop-blur-md space-y-2.5">
+              {/* ৩-ধাপের স্ট্যাটাস টাইমলাইন — কনসেন্ট্রিক রেডিয়াস ফিক্স (rounded-[10px]) */}
+              <div className="relative z-10 mb-4 rounded-[10px] border border-white/90 bg-white/75 p-3.5 text-left shadow-xs backdrop-blur-md space-y-2.5">
                 {/* ধাপ ১: রিসিভড */}
                 <div className="flex items-center gap-3 border-b border-border-base/70 pb-2.5">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-300 bg-emerald-100 text-emerald-700 shadow-xs">
@@ -567,10 +567,10 @@ export default function WaitingOverlay() {
 
               {/* সোশ্যাল মিডিয়া আইকনসমূহ */}
               <div className="relative z-10 mb-5">
-                <div className="mb-2.5 font-body text-[10.5px] font-bold uppercase tracking-wider text-muted">{t('আমাদের ফলো করুন')}</div>
+                <div className="mb-2.5 font-body text-[11px] font-bold uppercase tracking-wider text-muted">{t('আমাদের ফলো করুন')}</div>
                 <div className="flex justify-center gap-2.5">
                   <a
-                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#1877F2] text-white shadow-xs transition-transform hover:scale-110 active:scale-95 [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
+                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#1877F2] text-white shadow-xs transition-transform hover:scale-110 active:scale-[0.97] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
                     href={DEFAULT_FOOTER.social.fb}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -580,7 +580,7 @@ export default function WaitingOverlay() {
                   </a>
 
                   <a
-                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-gradient-to-tr from-[#FFDC80] via-[#FD1D1D] to-[#833AB4] text-white shadow-xs transition-transform hover:scale-110 active:scale-95 [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
+                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-gradient-to-tr from-[#FFDC80] via-[#FD1D1D] to-[#833AB4] text-white shadow-xs transition-transform hover:scale-110 active:scale-[0.97] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
                     href={DEFAULT_FOOTER.social.ig}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -590,7 +590,7 @@ export default function WaitingOverlay() {
                   </a>
 
                   <a
-                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#010101] text-white shadow-xs transition-transform hover:scale-110 active:scale-95 [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
+                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#010101] text-white shadow-xs transition-transform hover:scale-110 active:scale-[0.97] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
                     href={DEFAULT_FOOTER.social.tk}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -600,7 +600,7 @@ export default function WaitingOverlay() {
                   </a>
 
                   <a
-                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#25D366] text-white shadow-xs transition-transform hover:scale-110 active:scale-95 [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
+                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#25D366] text-white shadow-xs transition-transform hover:scale-110 active:scale-[0.97] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
                     href={DEFAULT_FOOTER.social.wa}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -610,7 +610,7 @@ export default function WaitingOverlay() {
                   </a>
 
                   <a
-                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#FF0000] text-white shadow-xs transition-transform hover:scale-110 active:scale-95 [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
+                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#FF0000] text-white shadow-xs transition-transform hover:scale-110 active:scale-[0.97] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
                     href={DEFAULT_FOOTER.social.yt}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -623,7 +623,7 @@ export default function WaitingOverlay() {
 
               {/* ওয়েবসাইটে ফিরে যাওয়ার প্রাইমারি বাটন — স্প্রিং ফিডব্যাক */}
               <motion.button
-                whileTap={{ scale: 0.96 }}
+                whileTap={{ scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                 onClick={() => setMinimized(true)}
                 className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[13.5px] font-body text-[14.5px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03]"
@@ -653,7 +653,7 @@ export default function WaitingOverlay() {
 
               <div className="relative z-10 flex flex-col gap-2.5">
                 <motion.a
-                  whileTap={{ scale: 0.96 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                   href={DEFAULT_FOOTER.social.wa}
                   target="_blank"
@@ -664,7 +664,7 @@ export default function WaitingOverlay() {
                   <span>{t('WhatsApp এ যোগাযোগ করুন')}</span>
                 </motion.a>
                 <motion.button
-                  whileTap={{ scale: 0.96 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                   onClick={retryOrder}
                   className="w-full rounded-full border border-border-base bg-white py-[12px] font-body text-[13.5px] font-bold text-ink transition-colors duration-brand hover:bg-surface-muted"

@@ -69,7 +69,7 @@ function DesktopSideDecor() {
 
 function SparklesTagIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
       <line x1="7" y1="7" x2="7.01" y2="7" />
     </svg>
@@ -78,7 +78,7 @@ function SparklesTagIcon() {
 
 function ArrowRightIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4.5 12h15M13 5.5 20 12l-7 6.5" />
     </svg>
   );
@@ -210,13 +210,13 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
         <main className="mx-auto w-full max-w-[840px] px-4 sm:px-6 pb-16 pt-3.5 sm:pt-5">
           
           {/* ================= পেজ হেডার ================= */}
-          <div className="relative mb-6 overflow-hidden rounded-[24px] border border-white/80 bg-gradient-to-b from-brand-bg/40 via-[#DCEBFD]/50 to-white/90 p-5 sm:p-7 shadow-sh2 backdrop-blur-md">
+          <div className="relative mb-6 overflow-hidden rounded-[20px] border border-white/80 bg-gradient-to-b from-brand-bg/40 via-[#DCEBFD]/50 to-white/90 p-5 sm:p-7 shadow-sh2 backdrop-blur-md">
             <HeaderDecor />
 
             <div className="relative z-10 mb-4 flex items-center justify-between border-b border-ink/10 pb-3.5">
               <Link prefetch={false}
                 href="/"
-                className="group inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/85 py-1.5 pl-2.5 pr-4 font-body text-xs font-bold text-ink shadow-xs backdrop-blur-md transition-all duration-brand hover:border-brand-light hover:bg-white hover:text-brand-light active:scale-95 no-underline"
+                className="group inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/85 py-1.5 pl-2.5 pr-4 font-body text-xs font-bold text-ink shadow-xs backdrop-blur-md transition-all duration-brand hover:border-brand-light hover:bg-white hover:text-brand-light active:scale-[0.97] no-underline"
               >
                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-light text-white shadow-2xs transition-transform duration-brand group-hover:scale-105">
                   <ArrowLeftIcon />
@@ -247,7 +247,7 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
 
           {/* ================= লোডিং স্পিনার ================= */}
           {loading && (
-            <div className="rounded-[22px] border border-white/80 bg-white/85 p-12 text-center shadow-xs backdrop-blur-md">
+            <div className="rounded-[20px] border border-white/80 bg-white/85 p-12 text-center shadow-xs backdrop-blur-md">
               <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-brand-light/25 border-t-brand-light" />
               <p className="mt-2 font-body text-xs font-semibold text-muted">
                 {t('লোড হচ্ছে...')}
@@ -261,7 +261,7 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
               
               {/* মডেল ১: টেক্সট ক্যাম্পেইন বক্স */}
               {config.active_model === 'model1' && (
-                <div className="relative overflow-hidden rounded-[24px] border border-white/90 bg-white/90 p-6 sm:p-8 shadow-sh2 backdrop-blur-md">
+                <div className="relative overflow-hidden rounded-[20px] border border-white/90 bg-white/90 p-6 sm:p-8 shadow-sh2 backdrop-blur-md">
                   <HeaderDecor />
                   
                   <div className="relative z-10 mb-3 flex items-center gap-2 text-brand-light">
@@ -286,7 +286,7 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
                       <Link
                         prefetch={false}
                         href={sanitizeHref(config.model1.btn_url) || '#'}
-                        className="shimmer-sheen inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light px-7 py-3.5 font-body text-[14.5px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] no-underline cursor-pointer active:scale-95"
+                        className="shimmer-sheen inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light px-7 py-3.5 font-body text-[14.5px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] no-underline cursor-pointer active:scale-[0.97]"
                       >
                         <span>{config.model1.btn_text}</span>
                         <ArrowRightIcon />
@@ -298,7 +298,7 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
 
               {/* মডেল ২: প্রমোশনাল ব্যানার ইমেজ */}
               {config.active_model === 'model2' && (
-                <div className="overflow-hidden rounded-[24px] border border-white/80 bg-white shadow-sh2">
+                <div className="overflow-hidden rounded-[20px] border border-white/80 bg-white shadow-sh2">
                   <Link
                     prefetch={false}
                     href={sanitizeHref(config.model2.url) || '#'}
@@ -318,11 +318,11 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
 
               {/* মডেল ৩: হট ডিল প্রোডাক্ট কার্ড */}
               {config.active_model === 'model3' && model3Product && (
-                <div className="overflow-hidden rounded-[24px] border border-white/90 bg-white/90 p-5 sm:p-7 shadow-sh2 backdrop-blur-md">
+                <div className="overflow-hidden rounded-[20px] border border-white/90 bg-white/90 p-5 sm:p-7 shadow-sh2 backdrop-blur-md">
                   <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-6 items-center">
                     <Link prefetch={false}
                       href={productHref(model3Product)}
-                      className="group relative block aspect-square w-full overflow-hidden rounded-[18px] bg-surface-muted shadow-xs no-underline"
+                      className="group relative block aspect-square w-full overflow-hidden rounded-[20px] bg-surface-muted shadow-xs no-underline"
                     >
                       {config.model3.badge_text && (
                         <span className="absolute left-3 top-3 z-10 rounded-full bg-[#DC2626] px-3 py-1 font-body text-[11px] font-extrabold text-white shadow-xs">
@@ -365,7 +365,7 @@ export default function OffersClient({ initialOffer }: { initialOffer?: ActiveOf
 
                       <div className="mt-5 flex flex-wrap items-center gap-3">
                         <motion.button
-                          whileTap={model3Product.stock > 0 ? { scale: 0.96 } : undefined}
+                          whileTap={model3Product.stock > 0 ? { scale: 0.97 } : undefined}
                           transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                           onClick={() => model3Product.stock > 0 && startQuickOrder(router, model3Product, 1)}
                           disabled={model3Product.stock <= 0}

@@ -9,7 +9,7 @@ export default function AccountMainSkeleton() {
     <>
       {/* Header Title — শিরোনাম + শুভেচ্ছা লাইন + সময়/তারিখ লাইন (৩ লাইন, আগে ৩য়টা মিসিং ছিল) */}
       <div className="mb-6 text-center">
-        <div className="mx-auto h-6 w-48 animate-pulse rounded-lg bg-brand-bg/60 sm:h-7" />
+        <div className="mx-auto h-6 w-48 animate-pulse rounded-[10px] bg-brand-bg/60 sm:h-7" />
         <div className="mx-auto mt-1.5 h-3.5 w-40 animate-pulse rounded bg-surface-muted" />
         <div className="mx-auto mt-1 h-3 w-32 animate-pulse rounded bg-surface-muted" />
       </div>
@@ -19,7 +19,7 @@ export default function AccountMainSkeleton() {
         {/* Left Column Skeleton */}
         <div className="flex flex-col gap-4">
           {/* Weather/Celestial Card — আসলটার সাথে মিলিয়ে minHeight:280px + shadow-sh2 */}
-          <div className="w-full animate-pulse rounded-[24px] bg-brand-bg/40 shadow-sh2" style={{ minHeight: 280 }} />
+          <div className="w-full animate-pulse rounded-[20px] bg-brand-bg/40 shadow-sh2" style={{ minHeight: 280 }} />
 
           {/* ৩টা স্ট্যাট চিপ — আসলটার মতো সাদা ফ্রস্টেড-গ্লাস কার্ড (flat gray না) */}
           <div className="grid grid-cols-3 gap-2.5">
@@ -29,7 +29,7 @@ export default function AccountMainSkeleton() {
           </div>
 
           {/* ভাষা উইজেট — radius 22px, border+shadow-xs সহ */}
-          <div className="h-[108px] w-full animate-pulse rounded-[22px] border border-white/80 bg-white/85 shadow-xs" />
+          <div className="h-[108px] w-full animate-pulse rounded-[20px] border border-white/80 bg-white/85 shadow-xs" />
         </div>
 
         {/* Right Column Skeleton */}
@@ -42,7 +42,7 @@ export default function AccountMainSkeleton() {
             <div className="h-3.5 w-16 animate-pulse rounded bg-surface-muted" />
           </div>
 
-          <div className="rounded-[24px] border border-white/80 bg-white/85 p-5 shadow-xs backdrop-blur-md">
+          <div className="rounded-[20px] border border-white/80 bg-white/85 p-5 shadow-xs backdrop-blur-md">
             <OrderListSkeleton count={2} />
           </div>
         </div>

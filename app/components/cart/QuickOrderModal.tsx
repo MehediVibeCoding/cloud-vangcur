@@ -52,14 +52,14 @@ function CartItemThumb({ emoji }: { emoji?: string }) {
       <img
         src={optimizeCloudinaryUrl(emoji, 120)}
         alt=""
-        className="h-12 w-12 shrink-0 rounded-xl border border-white/80 bg-white object-cover object-top shadow-xs"
+        className="h-12 w-12 shrink-0 rounded-[14px] border border-white/80 bg-white object-cover object-top shadow-xs"
         loading="lazy"
         decoding="async"
       />
     );
   }
   return (
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/80 bg-white/90 text-2xl shadow-xs">
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-white/80 bg-white/90 text-2xl shadow-xs">
       {emoji || '📦'}
     </span>
   );
@@ -67,7 +67,7 @@ function CartItemThumb({ emoji }: { emoji?: string }) {
 
 function TrashIcon() {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
       <line x1="10" y1="11" x2="10" y2="17" />
       <line x1="14" y1="11" x2="14" y2="17" />
@@ -77,7 +77,7 @@ function TrashIcon() {
 
 function CouponSvgIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-brand-light">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-light">
       <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z" />
       <line x1="12" y1="9" x2="12" y2="15" strokeDasharray="2 2" />
     </svg>
@@ -406,9 +406,9 @@ export default function QuickOrderModal() {
             </div>
             <motion.button
               onClick={() => setOpen(false)}
-              whileTap={{ scale: 0.92 }}
+              whileTap={{ scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-brand hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
+              className="hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-brand hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
               aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
             >
               ✕
@@ -486,7 +486,7 @@ export default function QuickOrderModal() {
                     onClick={() => handleRemove(item.id)}
                     title={t('সরান')}
                     aria-label={t('সরান')}
-                    className="mt-2 flex h-7 w-7 items-center justify-center rounded-lg bg-transparent text-muted/40 transition-colors hover:bg-red-50 hover:text-red-500"
+                    className="mt-2 flex h-7 w-7 items-center justify-center rounded-[10px] bg-transparent text-muted/40 transition-colors hover:bg-red-50 hover:text-red-500"
                   >
                     <TrashIcon />
                   </motion.button>
@@ -504,7 +504,7 @@ export default function QuickOrderModal() {
             )}
 
             {appliedCoupon ? (
-              <div className="flex items-center justify-between rounded-[12px] border border-emerald-300/80 bg-emerald-50/80 px-3.5 py-2.5 shadow-xs animate-section-reveal">
+              <div className="flex items-center justify-between rounded-[10px] border border-emerald-300/80 bg-emerald-50/80 px-3.5 py-2.5 shadow-xs animate-section-reveal">
                 <div className="flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white shadow-xs">
                     ✓
@@ -523,7 +523,7 @@ export default function QuickOrderModal() {
                 <motion.button
                   type="button"
                   onClick={handleRemoveCoupon}
-                  whileTap={{ scale: 0.92 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                   className="rounded-full bg-emerald-100 p-1 text-xs font-bold text-emerald-700 hover:bg-emerald-200 transition-colors"
                   title={lang === 'en' ? 'Remove coupon' : 'কুপন মুছুন'}
@@ -567,7 +567,7 @@ export default function QuickOrderModal() {
                       type={isFailedCouponShown ? 'button' : 'submit'}
                       onClick={isFailedCouponShown ? (e) => { e.preventDefault(); e.stopPropagation(); handleClearFailedCoupon(); } : undefined}
                       disabled={couponLoading}
-                      className={`absolute right-3.5 top-1/2 -translate-y-1/2 font-body text-[12.5px] font-bold transition-opacity active:scale-95 ${
+                      className={`absolute right-3.5 top-1/2 -translate-y-1/2 font-body text-[12.5px] font-bold transition-opacity active:scale-[0.97] ${
                         isFailedCouponShown ? 'text-red-500' : 'text-brand-light'
                       } ${
                         isInputFocused && !couponCode.trim() ? 'opacity-40' : 'opacity-100'
@@ -602,7 +602,7 @@ export default function QuickOrderModal() {
           <motion.button
             onClick={handleConfirmOrder}
             disabled={orderStatus !== 'idle' || couponLoading}
-            whileTap={orderStatus === 'idle' && !couponLoading ? { scale: 0.96 } : undefined}
+            whileTap={orderStatus === 'idle' && !couponLoading ? { scale: 0.97 } : undefined}
             transition={{ type: 'spring', stiffness: 500, damping: 25 }}
             className={`flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[13.5px] font-body text-[15px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] disabled:opacity-90 ${
               orderStatus === 'idle' && !couponLoading ? 'shimmer-sheen' : ''

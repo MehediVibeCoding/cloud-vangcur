@@ -101,7 +101,7 @@ export default function OrderRateLimitModal() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="order-rate-limit-title"
-          className="relative flex max-h-[90vh] w-full max-w-[420px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 text-center shadow-sh3 transition-all duration-300 ease-brand animate-section-reveal"
+          className="relative flex max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] w-full max-w-[420px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 text-center shadow-sh3 transition-all duration-300 ease-brand animate-section-reveal"
         >
           
           <HeaderDecor />
@@ -122,7 +122,7 @@ export default function OrderRateLimitModal() {
             )}
           </p>
 
-          <div className="relative z-10 my-4 rounded-[12px] border border-brand-light/35 bg-white/85 p-3.5 text-left shadow-xs backdrop-blur-md">
+          <div className="relative z-10 my-4 rounded-[10px] border border-brand-light/35 bg-white/85 p-3.5 text-left shadow-xs backdrop-blur-md">
             <p className="font-body text-[13px] leading-relaxed text-ink/85">
               {lang === 'en' ? (
                 <>💡 Need to order more items urgently? Please contact our official WhatsApp support directly for immediate processing.</>
@@ -134,7 +134,7 @@ export default function OrderRateLimitModal() {
 
           <div className="relative z-10 flex flex-col gap-2.5 pt-1">
             <motion.button
-              whileTap={{ scale: 0.96 }}
+              whileTap={{ scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 500, damping: 25 }}
               onClick={handleWhatsAppClick}
               className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-[12.5px] font-body text-[14px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-105"
@@ -144,7 +144,7 @@ export default function OrderRateLimitModal() {
             </motion.button>
 
             <motion.button
-              whileTap={{ scale: 0.96 }}
+              whileTap={{ scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 500, damping: 25 }}
               onClick={closeAndGoHome}
               className="w-full rounded-full bg-gradient-to-r from-info to-brand-light py-[12.5px] font-body text-[14px] font-bold text-white shadow-sh1 transition-[filter] duration-brand hover:brightness-[1.03]"

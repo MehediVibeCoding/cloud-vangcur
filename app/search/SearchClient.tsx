@@ -119,7 +119,7 @@ function SearchHeader({ query, onApply, filterSlot }: { query: string; onApply: 
           </Link>
 
           <div className="relative flex-1">
-            <svg className="pointer-events-none absolute left-[15px] top-1/2 -translate-y-1/2 text-brand-light/70" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+            <svg className="pointer-events-none absolute left-[15px] top-1/2 -translate-y-1/2 text-brand-light/70" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
             </svg>
             <input
@@ -157,7 +157,7 @@ function SearchHeader({ query, onApply, filterSlot }: { query: string; onApply: 
                   <motion.button
                     type="button"
                     onClick={clearSearch}
-                    whileTap={{ scale: 0.94 }}
+                    whileTap={{ scale: 0.97 }}
                     transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                     aria-label={t('মুছুন')}
                     className="flex h-7 items-center rounded-full px-2.5 font-body text-[11.5px] font-bold text-muted transition-colors duration-brand hover:bg-surface-muted hover:text-brand-light"
@@ -168,12 +168,12 @@ function SearchHeader({ query, onApply, filterSlot }: { query: string; onApply: 
                   <motion.button
                     type="button"
                     onClick={applySearch}
-                    whileTap={{ scale: 0.94 }}
+                    whileTap={{ scale: 0.97 }}
                     transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                     aria-label={lang === 'en' ? 'Search' : 'সার্চ করুন'}
                     className="flex h-7 w-8 items-center justify-center rounded-full bg-brand-light text-white transition-colors duration-brand hover:brightness-105"
                   >
-                    <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" viewBox="0 0 24 24" aria-hidden="true">
+                    <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" viewBox="0 0 24 24" aria-hidden="true">
                       <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
                     </svg>
                   </motion.button>
@@ -200,7 +200,7 @@ function SearchGlyph() {
 
 function ArrowRightIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4.5 12h15M13 5.5 20 12l-7 6.5" />
     </svg>
   );

@@ -21,7 +21,7 @@ function HeaderDecor() {
 
 function SparklesIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z" />
     </svg>
   );
@@ -41,7 +41,7 @@ export default function About() {
 
         <div className="relative z-10 mx-auto max-w-[860px] text-center">
           
-          <div className="mb-3.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-brand-light/30 bg-white/95 px-3 py-1 min-[380px]:px-4 min-[380px]:py-1.5 font-body text-[9.5px] min-[360px]:text-[10.5px] sm:text-[12px] font-bold uppercase tracking-[0.6px] min-[380px]:tracking-[1.2px] text-brand-light shadow-2xs">
+          <div className="mb-3.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-brand-light/30 bg-white/95 px-3 py-1 min-[380px]:px-4 min-[380px]:py-1.5 font-body text-[11px] min-[360px]:text-[11px] sm:text-[12px] font-bold uppercase tracking-[0.6px] min-[380px]:tracking-[1.2px] text-brand-light shadow-2xs">
             <SparklesIcon />
             <span className="truncate">Vangcur — Your First Choice For Gadgets</span>
           </div>

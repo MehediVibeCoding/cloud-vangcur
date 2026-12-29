@@ -23,7 +23,7 @@ const WISHLIST_PAGE_SIZE = 20;
 
 function ChevronIcon({ dir }: { dir: 'left' | 'right' }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
     </svg>
   );
@@ -36,14 +36,14 @@ function WishImg({ emoji }: { emoji?: string }) {
       <img
         src={optimizeCloudinaryUrl(emoji, 140)}
         alt=""
-        className="h-14 w-14 shrink-0 rounded-2xl border border-white/90 bg-white object-cover object-top shadow-xs"
+        className="h-14 w-14 shrink-0 rounded-[14px] border border-white/90 bg-white object-cover object-top shadow-xs"
         loading="lazy"
         decoding="async"
       />
     );
   }
   return (
-    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/90 bg-white/90 text-2xl shadow-xs">
+    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] border border-white/90 bg-white/90 text-2xl shadow-xs">
       {emoji || '📦'}
     </span>
   );
@@ -59,7 +59,7 @@ function HeartEmptySvgIcon({ className = '' }: { className?: string }) {
 
 function TrashIcon() {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
       <line x1="10" y1="11" x2="10" y2="17" />
       <line x1="14" y1="11" x2="14" y2="17" />
@@ -69,7 +69,7 @@ function TrashIcon() {
 
 function CartPlusIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="9" cy="21" r="1" />
       <circle cx="20" cy="21" r="1" />
       <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
@@ -255,7 +255,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.18 } }}
             transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
             className="fixed inset-0 bg-ink/55 backdrop-blur-[3px]"
             onClick={onClose}
@@ -264,12 +264,12 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 8 }}
+            exit={{ opacity: 0, scale: 0.94, y: 8, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
             role="dialog"
             aria-modal="true"
             aria-label={lang === 'en' ? 'My Wishlist' : 'আপনার Wishlist'}
-            className="relative z-10 flex max-h-[86vh] w-full max-w-[440px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
+            className="relative z-10 flex max-h-[86vh] supports-[height:100dvh]:max-h-[86dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
           >
             <div className="relative shrink-0 overflow-hidden border-b border-ink/10 px-6 pb-3.5 pt-5 text-left">
               <HeaderDecor />
@@ -285,10 +285,10 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                   </p>
                 </div>
                 <motion.button
-                  whileTap={{ scale: 0.92 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                   onClick={onClose}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
+                  className="hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
                   aria-label="Close"
                 >
                   ✕
@@ -309,7 +309,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                     {t('পছন্দের প্রোডাক্ট হার্ট আইকনে ট্যাপ করে সেভ করুন')}
                   </p>
                   <motion.button
-                    whileTap={{ scale: 0.95 }}
+                    whileTap={{ scale: 0.97 }}
                     onClick={goToProducts}
                     className="rounded-full bg-gradient-to-r from-brand-light to-brand-light-hover px-6 py-2.5 font-body text-xs font-bold text-white shadow-sh2 transition-[filter] hover:brightness-[1.03]"
                   >
@@ -365,7 +365,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                             <div className="mt-1 flex items-center gap-2 font-body text-[13px] font-extrabold text-brand-light">
                               <span>৳{Number(displayPrice).toLocaleString('en-US')}</span>
                               {isOutOfStock && (
-                                <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10.5px] font-bold text-red-600">
+                                <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-600">
                                   {lang === 'en' ? 'Out of stock' : 'স্টক শেষ'}
                                 </span>
                               )}
@@ -379,7 +379,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                             onClick={() => removeItem(item.id)}
                             title={t('Wishlist থেকে সরান')}
                             aria-label={t('Wishlist থেকে সরান')}
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-transparent text-muted/35 transition-colors hover:bg-red-50 hover:text-red-500"
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-transparent text-muted/35 transition-colors hover:bg-red-50 hover:text-red-500"
                           >
                             <TrashIcon />
                           </motion.button>
@@ -388,7 +388,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                         <div className="mt-3 flex items-center gap-2.5">
                           <motion.button
                             type="button"
-                            whileTap={{ scale: 0.95 }}
+                            whileTap={{ scale: 0.97 }}
                             transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                             onClick={() => addToCart(item)}
                             className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 rounded-full border border-brand-light/40 bg-white/80 font-body text-xs font-bold text-brand-light shadow-xs transition-colors hover:bg-brand-light hover:text-white hover:border-brand-light"
@@ -398,7 +398,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                           </motion.button>
                           <motion.button
                             type="button"
-                            whileTap={{ scale: 0.95 }}
+                            whileTap={{ scale: 0.97 }}
                             transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                             onClick={() => handleOrderNow(item)}
                             // 🛡️ পারফরম্যান্স ফিক্স: `shimmer-sheen` ক্লাস (6s infinite animation)
@@ -421,7 +421,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                     {safePage > 0 ? (
                       <motion.button
                         type="button"
-                        whileTap={{ scale: 0.9 }}
+                        whileTap={{ scale: 0.97 }}
                         transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                         onClick={() => goPage(safePage - 1)}
                         aria-label={lang === 'en' ? 'Previous page' : 'আগের পৃষ্ঠা'}
@@ -438,7 +438,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                     {safePage < pageCount - 1 ? (
                       <motion.button
                         type="button"
-                        whileTap={{ scale: 0.9 }}
+                        whileTap={{ scale: 0.97 }}
                         transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                         onClick={() => goPage(safePage + 1)}
                         aria-label={lang === 'en' ? 'Next page' : 'পরের পৃষ্ঠা'}

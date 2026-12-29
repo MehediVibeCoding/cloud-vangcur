@@ -49,7 +49,7 @@ function ItemThumbnail({ imgVal }: { imgVal?: string }) {
       <img
         src={optimizeCloudinaryUrl(imgVal, 140)}
         alt="Product"
-        className="h-12 w-12 shrink-0 rounded-xl border border-white/90 bg-white object-cover object-top shadow-xs"
+        className="h-12 w-12 shrink-0 rounded-[14px] border border-white/90 bg-white object-cover object-top shadow-xs"
         loading="lazy"
         decoding="async"
         onError={(e) => { e.currentTarget.style.display = 'none'; }}
@@ -57,8 +57,8 @@ function ItemThumbnail({ imgVal }: { imgVal?: string }) {
     );
   }
   return (
-    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/90 bg-brand-bg/50 text-brand-light shadow-xs">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-white/90 bg-brand-bg/50 text-brand-light shadow-xs">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M16.5 9.4 7.55 4.24a1.8 1.8 0 0 0-1.8 0L2.5 6.1a1.8 1.8 0 0 0-.9 1.56v8.68a1.8 1.8 0 0 0 .9 1.56l3.25 1.86a1.8 1.8 0 0 0 1.8 0l8.95-5.16a1.8 1.8 0 0 0 .9-1.56V9.4z" />
         <polyline points="3.29 7 12 12 20.71 7" />
         <line x1="12" y1="22" x2="12" y2="12" />
@@ -69,7 +69,7 @@ function ItemThumbnail({ imgVal }: { imgVal?: string }) {
 
 function CartPlusIcon() {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="9" cy="21" r="1" />
       <circle cx="20" cy="21" r="1" />
       <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
@@ -268,7 +268,7 @@ export default function BackInStockToast() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="back-in-stock-title"
-        className="relative overflow-hidden rounded-[24px] border border-white/80 bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-5 shadow-sh3 ring-1 ring-white/70 backdrop-blur-md"
+        className="relative overflow-hidden rounded-[20px] border border-white/80 bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-5 shadow-sh3 ring-1 ring-white/70 backdrop-blur-md"
       >
         
         <HeaderDecor />
@@ -276,9 +276,9 @@ export default function BackInStockToast() {
         <motion.button
           type="button"
           onClick={handleDismissAll}
-          whileTap={{ scale: 0.92 }}
+          whileTap={{ scale: 0.97 }}
           transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-          className="absolute right-3.5 top-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-xs backdrop-blur-[8px] transition-colors duration-brand hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60"
+          className="hit-44 absolute right-3.5 top-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-xs backdrop-blur-[8px] transition-colors duration-brand hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60"
           aria-label={t('বন্ধ করুন')}
           title={t('বন্ধ করুন')}
         >
@@ -302,7 +302,7 @@ export default function BackInStockToast() {
 
         {!isMultiple && (
           <>
-            <div className="relative z-10 my-3 rounded-[16px] border border-white/90 bg-white/80 p-2.5 shadow-xs backdrop-blur-md">
+            <div className="relative z-10 my-3 rounded-[14px] border border-white/90 bg-white/80 p-2.5 shadow-xs backdrop-blur-md">
               <div className="flex items-center gap-3">
                 <ItemThumbnail imgVal={(inStockItems[0].imgs || [''])[0]} />
                 <div className="min-w-0 flex-1">
@@ -323,7 +323,7 @@ export default function BackInStockToast() {
               </div>
             </div>
 
-            <div className="relative z-10 mb-3.5 flex items-center gap-2 rounded-[12px] border border-emerald-300/80 bg-emerald-50/90 px-3 py-1.5 shadow-xs">
+            <div className="relative z-10 mb-3.5 flex items-center gap-2 rounded-[10px] border border-emerald-300/80 bg-emerald-50/90 px-3 py-1.5 shadow-xs">
               <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 animate-pulse" />
               <span className="font-body text-[11.5px] font-bold text-emerald-800">
                 {lang === 'en' ? 'In Stock — Limited Units' : 'স্টকে আছে — দ্রুত অর্ডার করুন'}
@@ -332,7 +332,7 @@ export default function BackInStockToast() {
 
             <button
               onClick={() => handleAddSingleToCart(inStockItems[0])}
-              className="relative z-10 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[11.5px] font-body text-[13.5px] font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-95"
+              className="relative z-10 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[11.5px] font-body text-[13.5px] font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-[0.97]"
             >
               <CartPlusIcon />
               <span>{lang === 'en' ? 'Add to Cart & Apply Coupon' : 'কার্টে যোগ ও কুপন দেখুন'}</span>
@@ -359,7 +359,7 @@ export default function BackInStockToast() {
                   </div>
                   <button
                     onClick={() => handleAddSingleToCart(item)}
-                    className="shrink-0 rounded-full border border-brand-light/40 bg-white px-2.5 py-1 font-body text-[11px] font-bold text-brand-light shadow-xs transition-colors hover:bg-brand-light hover:text-white active:scale-95"
+                    className="shrink-0 rounded-full border border-brand-light/40 bg-white px-2.5 py-1 font-body text-[11px] font-bold text-brand-light shadow-xs transition-colors hover:bg-brand-light hover:text-white active:scale-[0.97]"
                   >
                     {lang === 'en' ? 'Add' : 'যোগ'}
                   </button>
@@ -369,7 +369,7 @@ export default function BackInStockToast() {
 
             <button
               onClick={handleAddAllToCart}
-              className="relative z-10 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[11.5px] font-body text-[13.5px] font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-95"
+              className="relative z-10 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[11.5px] font-body text-[13.5px] font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-[0.97]"
             >
               <CartPlusIcon />
               <span>{lang === 'en' ? 'Add All to Cart & Checkout' : 'সবগুলো কার্টে যোগ ও অর্ডার করুন'}</span>

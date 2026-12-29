@@ -122,15 +122,15 @@ export default function BulkOrderModal() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="bulk-order-modal-title"
-          className="relative flex max-h-[90vh] w-full max-w-[430px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 text-center shadow-sh3 transition-all duration-300 ease-brand animate-section-reveal"
+          className="relative flex max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] w-full max-w-[430px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 text-center shadow-sh3 transition-all duration-300 ease-brand animate-section-reveal"
         >
           
           <HeaderDecor />
           <motion.button
             onClick={close}
-            whileTap={{ scale: 0.92 }}
+            whileTap={{ scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-            className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-brand hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60"
+            className="hit-44 absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-brand hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60"
             aria-label="Close"
           >
             ✕
@@ -152,7 +152,7 @@ export default function BulkOrderModal() {
             )}
           </p>
 
-          <div className="relative z-10 my-4 rounded-[12px] border border-brand-light/35 bg-white/85 p-3.5 text-left shadow-xs backdrop-blur-md">
+          <div className="relative z-10 my-4 rounded-[10px] border border-brand-light/35 bg-white/85 p-3.5 text-left shadow-xs backdrop-blur-md">
             <div className="font-body text-[13px] leading-relaxed text-ink/85">
               {lang === 'en' ? (
                 <>✨ Our dedicated support manager will immediately assist you on WhatsApp to confirm your items, apply bulk deals, and arrange secure fast home delivery.</>
@@ -164,7 +164,7 @@ export default function BulkOrderModal() {
 
           <div className="relative z-10 flex flex-col gap-2.5 pt-1">
             <motion.button
-              whileTap={{ scale: 0.96 }}
+              whileTap={{ scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 500, damping: 25 }}
               onClick={handleWhatsAppOrder}
               className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-[13px] font-body text-[14.5px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-105"
@@ -174,7 +174,7 @@ export default function BulkOrderModal() {
             </motion.button>
 
             <motion.button
-              whileTap={{ scale: 0.96 }}
+              whileTap={{ scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 500, damping: 25 }}
               onClick={handleModifyCart}
               className="w-full rounded-full border border-border-base bg-white/80 py-[11.5px] font-body text-[13.5px] font-bold text-ink transition-colors duration-brand hover:bg-white"

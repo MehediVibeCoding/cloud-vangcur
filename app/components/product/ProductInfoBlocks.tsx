@@ -10,7 +10,7 @@ import { badgeColorClass } from '@/lib/badgeStyle';
 
 export function ShieldIcon({ className = '' }: { className?: string }) {
   return (
-    <svg className={className} aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z" />
       <path d="M9 12l2 2 4-4" />
     </svg>
@@ -86,7 +86,7 @@ export function WarrantyBanner({ warranty, onClick }: { warranty: string; onClic
         <ShieldIcon className="text-success" /> {formatWarrantyLabel(warranty, lang === 'en' ? 'en' : 'bn')}
       </span>
       <span
-        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-success/40 text-[10.5px] font-bold text-success"
+        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-success/40 text-[11px] font-bold text-success"
         title={t('ওয়ারেন্টি বিস্তারিত')}
       >
         ?

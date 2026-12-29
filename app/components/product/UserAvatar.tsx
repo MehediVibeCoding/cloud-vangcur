@@ -49,7 +49,7 @@ export default function UserAvatar({
   const colorClass = getColorClass(name, isAdmin);
 
   const sizeClasses = {
-    sm: 'h-7 w-7 text-[10.5px]',
+    sm: 'h-7 w-7 text-[11px]',
     md: 'h-9 w-9 text-[12px]',
     lg: 'h-11 w-11 text-[14px]',
   }[size];

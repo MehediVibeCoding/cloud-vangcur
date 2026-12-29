@@ -47,7 +47,7 @@ const lineIcon = {
 
 function CrownBadgeIcon({ className = '' }: { className?: string }) {
   return (
-    <svg className={className} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
     </svg>
   );
@@ -71,7 +71,7 @@ function HeaderDecor() {
 
 function IconCopy() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="9" y="9" width="13" height="13" rx="2" />
       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
     </svg>
@@ -88,7 +88,7 @@ function IconCheck() {
 
 function IconSparkles() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z" />
     </svg>
   );
@@ -101,7 +101,7 @@ function TierEndedMessage({ lang, variant }: { lang: 'bn' | 'en'; variant: 'miss
     disabled: { bn: 'এই মুহূর্তে এই সুবিধাটি ব্যবহারযোগ্য নয়', en: 'This reward is currently unavailable' },
   };
   return (
-    <div className="rounded-[16px] border border-border-base bg-white/70 p-5 text-center shadow-xs">
+    <div className="rounded-[14px] border border-border-base bg-white/70 p-5 text-center shadow-xs">
       <div className="font-body text-[13px] font-bold text-muted">
         {lang === 'en' ? copy[variant].en : copy[variant].bn}
       </div>
@@ -125,7 +125,7 @@ function TierExpiredCard({
   accentTo: string;
 }) {
   return (
-    <div className="rounded-[16px] border border-amber-300/80 bg-amber-50/90 p-4 text-center shadow-xs animate-section-reveal">
+    <div className="rounded-[14px] border border-amber-300/80 bg-amber-50/90 p-4 text-center shadow-xs animate-section-reveal">
       <div className="font-body text-[14px] font-extrabold text-amber-900">
         {lang === 'en' ? `Your ${reward.slice.labelEn} reward expired` : `আপনার ${reward.slice.label} পুরস্কারের মেয়াদ শেষ হয়ে গেছে`}
       </div>
@@ -135,7 +135,7 @@ function TierExpiredCard({
           : 'আবার চালু করলে একই পুরস্কার ব্যবহারের জন্য আরও ২৪ ঘণ্টা পাবেন'}
       </p>
       <motion.button
-        whileTap={{ scale: 0.96 }}
+        whileTap={{ scale: 0.97 }}
         disabled={isReactivating}
         onClick={onReactivate}
         className={`mt-3.5 rounded-full bg-gradient-to-r ${accentFrom} ${accentTo} px-5 py-2 font-body text-xs font-extrabold text-white shadow-sh2 disabled:opacity-60`}
@@ -436,7 +436,7 @@ export default function MembershipModal({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.18 } }}
             transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
             className="fixed inset-0 bg-ink/55 backdrop-blur-[3px]"
             onClick={close}
@@ -445,12 +445,12 @@ export default function MembershipModal({
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 8 }}
+            exit={{ opacity: 0, scale: 0.94, y: 8, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
             role="dialog"
             aria-modal="true"
             aria-labelledby="membership-modal-title"
-            className="relative z-10 flex max-h-[92vh] w-full max-w-[440px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
+            className="relative z-10 flex max-h-[92vh] supports-[height:100dvh]:max-h-[92dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
           >
             <div className="relative shrink-0 overflow-hidden border-b border-ink/10 px-6 pb-3.5 pt-5 text-left">
               <HeaderDecor />
@@ -469,10 +469,10 @@ export default function MembershipModal({
                   </div>
                 </div>
                 <motion.button
-                  whileTap={{ scale: 0.92 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                   onClick={close}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60"
+                  className="hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/60"
                   aria-label={t('বন্ধ করুন')}
                 >
                   ✕
@@ -487,7 +487,7 @@ export default function MembershipModal({
 
                 return (
                   <motion.button
-                    whileTap={{ scale: 0.94 }}
+                    whileTap={{ scale: 0.97 }}
                     key={tier.key}
                     onClick={() => handleSelectTier(tier.key)}
                     className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 font-body text-[11.5px] font-bold transition-all shadow-2xs ${
@@ -503,14 +503,14 @@ export default function MembershipModal({
                       dangerouslySetInnerHTML={{ __html: sanitizeSvgHtml(crownSVG(tier.crown)) }}
                     />
                     <span>{lang === 'en' ? tier.en.replace(' Member', '') : tier.bn}</span>
-                    {isUnlocked && <span className="text-[10.5px] font-bold">✓</span>}
+                    {isUnlocked && <span className="text-[11px] font-bold">✓</span>}
                   </motion.button>
                 );
               })}
             </div>
 
             <div className="sleek-scrollbar flex-1 overflow-y-auto px-6 py-4 space-y-4">
-              <div className="rounded-[18px] border border-white/90 bg-white/85 p-4 text-center shadow-xs backdrop-blur-md">
+              <div className="rounded-[20px] border border-white/90 bg-white/85 p-4 text-center shadow-xs backdrop-blur-md">
                 <div
                   className="mx-auto mb-2 flex h-11 w-11 items-center justify-center drop-shadow-md"
                   dangerouslySetInnerHTML={{ __html: sanitizeSvgHtml(crownSVG(selectedTier.crown)) }}
@@ -537,7 +537,7 @@ export default function MembershipModal({
                     <span>{lang === 'en' ? 'Unlocked & Active' : 'আনলকড ও সক্রিয়'}</span>
                   </div>
                 ) : (
-                  <div className="mt-2.5 rounded-[12px] border border-amber-300/80 bg-amber-50/90 px-3 py-1.5 font-body text-[11px] font-extrabold text-amber-900 shadow-2xs">
+                  <div className="mt-2.5 rounded-[10px] border border-amber-300/80 bg-amber-50/90 px-3 py-1.5 font-body text-[11px] font-extrabold text-amber-900 shadow-2xs">
                     {lang === 'en'
                       ? `Complete ${Math.max(0, selectedTier.min - effectiveCount)} more ${Math.max(0, selectedTier.min - effectiveCount) === 1 ? 'order' : 'orders'} to unlock these rewards!`
                       : `এই রিওয়ার্ডগুলো আনলক করতে আপনার আর মাত্র ${Math.max(0, selectedTier.min - effectiveCount)}টি সফল অর্ডার প্রয়োজন!`}
@@ -546,7 +546,7 @@ export default function MembershipModal({
               </div>
 
               {selectedTier.key === 'regular' && (
-                <div className="rounded-[18px] border border-dashed border-border-base bg-white/70 p-5 text-center shadow-xs backdrop-blur-md">
+                <div className="rounded-[20px] border border-dashed border-border-base bg-white/70 p-5 text-center shadow-xs backdrop-blur-md">
                   <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-brand-bg/50 text-xl text-brand-light shadow-xs">
                     🎁
                   </div>
@@ -562,7 +562,7 @@ export default function MembershipModal({
               )}
 
               {selectedTier.key === 'silver' && (
-                <div className="rounded-[18px] border border-white/90 bg-white/85 p-4 text-center shadow-xs backdrop-blur-md">
+                <div className="rounded-[20px] border border-white/90 bg-white/85 p-4 text-center shadow-xs backdrop-blur-md">
                   <div className="mb-2.5 flex items-center justify-center gap-1.5 font-body text-[13px] font-extrabold text-brand-light">
                     <IconSparkles />
                     <span>{lang === 'en' ? 'Silver Lucky Cash Spin Wheel' : 'সিলভার লাকি ক্যাশ স্পিন হুইল'}</span>
@@ -630,7 +630,7 @@ export default function MembershipModal({
                       </div>
 
                       <motion.button
-                        whileTap={{ scale: 0.96 }}
+                        whileTap={{ scale: 0.97 }}
                         transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                         onClick={() => handleTriggerSpin(SILVER_SPIN_SLICES)}
                         disabled={isSpinning || silverUIState.status !== 'available'}
@@ -644,7 +644,7 @@ export default function MembershipModal({
                       </motion.button>
                     </div>
                   ) : silverUIState.status === 'active' && silverUIState.reward ? (
-                    <div className="rounded-[16px] border border-emerald-300/80 bg-emerald-50/90 p-4 text-center shadow-xs animate-section-reveal">
+                    <div className="rounded-[14px] border border-emerald-300/80 bg-emerald-50/90 p-4 text-center shadow-xs animate-section-reveal">
                       <div className="font-body text-[15px] font-extrabold text-emerald-900">
                         {lang === 'en' ? `You Won ${silverUIState.reward.slice.labelEn}!` : `আপনি জিতেছেন ${silverUIState.reward.slice.label}!`}
                       </div>
@@ -654,12 +654,12 @@ export default function MembershipModal({
                           : `সর্বনিম্ন ৳${silverUIState.reward.slice.minOrder.toLocaleString('en-US')} টাকার অর্ডারে প্রযোজ্য`}
                       </p>
 
-                      <div className="my-3 flex items-center justify-between rounded-xl border border-dashed border-emerald-400 bg-white/95 px-3.5 py-2">
+                      <div className="my-3 flex items-center justify-between rounded-[14px] border border-dashed border-emerald-400 bg-white/95 px-3.5 py-2">
                         <span className="font-body text-sm font-extrabold tracking-wider text-emerald-800">
                           {silverUIState.reward.code}
                         </span>
                         <motion.button
-                          whileTap={{ scale: 0.9 }}
+                          whileTap={{ scale: 0.97 }}
                           onClick={() => handleCopyCode(silverUIState.reward!.code)}
                           className="flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 font-body text-[11px] font-bold text-white shadow-xs hover:bg-emerald-700"
                         >
@@ -668,7 +668,7 @@ export default function MembershipModal({
                         </motion.button>
                       </div>
 
-                      <div className="font-body text-[10.5px] font-bold text-amber-700">
+                      <div className="font-body text-[11px] font-bold text-amber-700">
                         {lang === 'en' ? `Expires in: ${countdownText}` : `মেয়াদ আর মাত্র: ${countdownText}`}
                       </div>
                     </div>
@@ -691,7 +691,7 @@ export default function MembershipModal({
               )}
 
               {selectedTier.key === 'gold' && (
-                <div className="rounded-[18px] border border-white/90 bg-white/85 p-4 text-center shadow-xs backdrop-blur-md">
+                <div className="rounded-[20px] border border-white/90 bg-white/85 p-4 text-center shadow-xs backdrop-blur-md">
                   <div className="mb-2.5 flex items-center justify-center gap-1.5 font-body text-[13px] font-extrabold text-amber-700">
                     <IconSparkles />
                     <span>{lang === 'en' ? 'Gold VIP Magic Spinner' : 'গোল্ড ভিআইপি ম্যাজিক স্পিনার'}</span>
@@ -759,7 +759,7 @@ export default function MembershipModal({
                       </div>
 
                       <motion.button
-                        whileTap={{ scale: 0.96 }}
+                        whileTap={{ scale: 0.97 }}
                         transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                         onClick={() => handleTriggerSpin(GOLD_SPIN_SLICES)}
                         disabled={isSpinning || goldUIState.status !== 'available'}
@@ -773,7 +773,7 @@ export default function MembershipModal({
                       </motion.button>
                     </div>
                   ) : goldUIState.status === 'active' && goldUIState.reward ? (
-                    <div className="rounded-[16px] border border-emerald-300/80 bg-emerald-50/90 p-4 text-center shadow-xs animate-section-reveal">
+                    <div className="rounded-[14px] border border-emerald-300/80 bg-emerald-50/90 p-4 text-center shadow-xs animate-section-reveal">
                       <div className="font-body text-[15px] font-extrabold text-emerald-900">
                         {lang === 'en' ? `You Won ${goldUIState.reward.slice.labelEn}!` : `আপনি জিতেছেন ${goldUIState.reward.slice.label}!`}
                       </div>
@@ -783,12 +783,12 @@ export default function MembershipModal({
                           : (lang === 'en' ? `Valid on orders above ৳${goldUIState.reward.slice.minOrder.toLocaleString('en-US')}` : `সর্বনিম্ন ৳${goldUIState.reward.slice.minOrder.toLocaleString('en-US')} টাকার অর্ডারে প্রযোজ্য`)}
                       </p>
 
-                      <div className="my-3 flex items-center justify-between rounded-xl border border-dashed border-emerald-400 bg-white/95 px-3.5 py-2">
+                      <div className="my-3 flex items-center justify-between rounded-[14px] border border-dashed border-emerald-400 bg-white/95 px-3.5 py-2">
                         <span className="font-body text-sm font-extrabold tracking-wider text-emerald-800">
                           {goldUIState.reward.code}
                         </span>
                         <motion.button
-                          whileTap={{ scale: 0.9 }}
+                          whileTap={{ scale: 0.97 }}
                           onClick={() => handleCopyCode(goldUIState.reward!.code)}
                           className="flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 font-body text-[11px] font-bold text-white shadow-xs hover:bg-emerald-700"
                         >
@@ -797,7 +797,7 @@ export default function MembershipModal({
                         </motion.button>
                       </div>
 
-                      <div className="font-body text-[10.5px] font-bold text-amber-700">
+                      <div className="font-body text-[11px] font-bold text-amber-700">
                         {lang === 'en' ? `Expires in: ${countdownText}` : `মেয়াদ আর মাত্র: ${countdownText}`}
                       </div>
                     </div>
@@ -820,21 +820,21 @@ export default function MembershipModal({
               )}
 
               {selectedTier.key === 'diamond' && (
-                <div className="rounded-[18px] border border-brand-light/35 bg-white/90 p-4 text-left shadow-xs backdrop-blur-md space-y-3 animate-section-reveal">
+                <div className="rounded-[20px] border border-brand-light/35 bg-white/90 p-4 text-left shadow-xs backdrop-blur-md space-y-3 animate-section-reveal">
                   <div className="text-center pb-2 border-b border-ink/10">
                     <span className="inline-block font-body text-[14px] font-extrabold text-brand-light">
                       {lang === 'en' ? 'Diamond VIP Guaranteed Perks' : 'ডায়মন্ড মেম্বার ডাবল প্রিভিলেজ'}
                     </span>
                   </div>
 
-                  <div className="flex items-start gap-2.5 rounded-[12px] border border-brand-light/25 bg-brand-bg/25 p-3">
+                  <div className="flex items-start gap-2.5 rounded-[10px] border border-brand-light/25 bg-brand-bg/25 p-3">
                     <span className="mt-0.5 text-base">🎁</span>
                     <div className="min-w-0 flex-1">
                       <div className="font-body text-[13px] font-bold text-ink">
                         {lang === 'en' ? 'Flat ৳150 OFF Guaranteed Coupon' : 'ফ্ল্যাট ৳১৫০ ছাড়ের এক্সক্লুসিভ কুপন'}
                       </div>
 
-                      <div className="mt-2 flex items-center justify-between rounded-xl border border-dashed border-brand-light/50 bg-white px-3.5 py-2">
+                      <div className="mt-2 flex items-center justify-between rounded-[14px] border border-dashed border-brand-light/50 bg-white px-3.5 py-2">
                         {isSelectedTierUnlocked ? (
                           <span className="font-body text-sm font-extrabold tracking-wider text-brand-light">
                             {diamondCode ?? '••••••••••'}
@@ -844,7 +844,7 @@ export default function MembershipModal({
                             <span className="font-body text-sm font-extrabold tracking-wider text-brand-light/60 blur-[3px] select-none" aria-hidden="true">
                               ••••••••••
                             </span>
-                            <span className="rounded-md bg-amber-100 px-2 py-0.5 font-body text-[10px] font-bold text-amber-800">
+                            <span className="rounded-[10px] bg-amber-100 px-2 py-0.5 font-body text-[11px] font-bold text-amber-800">
                               🔒 {lang === 'en' ? 'Locked' : 'লকড'}
                             </span>
                           </div>
@@ -852,7 +852,7 @@ export default function MembershipModal({
 
                         {isSelectedTierUnlocked ? (
                           <motion.button
-                            whileTap={{ scale: 0.9 }}
+                            whileTap={{ scale: 0.97 }}
                             onClick={() => diamondCode && handleCopyCode(diamondCode, true)}
                             disabled={!diamondCode}
                             className="flex items-center gap-1 rounded-full bg-brand-light px-3 py-1 font-body text-[11px] font-bold text-white shadow-xs hover:bg-brand-light-hover disabled:opacity-50"
@@ -869,14 +869,14 @@ export default function MembershipModal({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5 rounded-[12px] border border-white/80 bg-white/80 p-3 shadow-2xs">
+                  <div className="flex items-center gap-2.5 rounded-[10px] border border-white/80 bg-white/80 p-3 shadow-2xs">
                     <span className="text-base">⚡</span>
                     <div className="font-body text-[13px] font-bold text-ink">
                       {lang === 'en' ? 'Priority 1-Day Dispatch & Courier Handover' : 'সবার আগে ১ দিনে কুরিয়ারে অগ্রাধিকার হ্যান্ডওভার'}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5 rounded-[12px] border border-white/80 bg-white/80 p-3 shadow-2xs">
+                  <div className="flex items-center gap-2.5 rounded-[10px] border border-white/80 bg-white/80 p-3 shadow-2xs">
                     <span className="text-base">✨</span>
                     <div className="font-body text-[13px] font-bold text-ink">
                       {lang === 'en' ? 'Free Mystery Tech Accessory with every parcel' : 'প্রতিটি অর্ডারের সাথে সারপ্রাইজ গ্যাজেট গিফট'}
@@ -886,7 +886,7 @@ export default function MembershipModal({
               )}
 
               {selectedTier.key === 'legendary' && (
-                <div className="rounded-[18px] border border-amber-300/80 bg-gradient-to-br from-amber-50 via-white to-[#FFFBEB] p-5 text-center shadow-xs backdrop-blur-md animate-section-reveal">
+                <div className="rounded-[20px] border border-amber-300/80 bg-gradient-to-br from-amber-50 via-white to-[#FFFBEB] p-5 text-center shadow-xs backdrop-blur-md animate-section-reveal">
                   <div
                     className="mx-auto mb-2 flex h-12 w-12 items-center justify-center drop-shadow-md"
                     dangerouslySetInnerHTML={{ __html: sanitizeSvgHtml(crownSVG(selectedTier.crown)) }}
@@ -923,7 +923,7 @@ export default function MembershipModal({
                     </div>
                   ) : (
                     <motion.button
-                      whileTap={{ scale: 0.96 }}
+                      whileTap={{ scale: 0.97 }}
                       disabled={isClaimingLegendary}
                       onClick={handleClaimLegendary}
                       className="mt-3.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-400 px-5 py-2 font-body text-xs font-extrabold text-white shadow-sh2 disabled:opacity-60"
@@ -940,7 +940,7 @@ export default function MembershipModal({
 
             <div className="shrink-0 px-6 pb-6 pt-2">
               <motion.button
-                whileTap={{ scale: 0.96 }}
+                whileTap={{ scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                 onClick={close}
                 className="w-full rounded-full bg-gradient-to-r from-info to-brand-light py-[12.5px] font-body text-[14px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03]"

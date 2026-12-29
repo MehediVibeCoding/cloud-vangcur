@@ -293,11 +293,11 @@ export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = f
         />
 
         {sold ? (
-          <div className="absolute left-[4.5%] top-[4.5%] z-[2] rounded-full bg-[#5A6578] px-2.5 py-1 text-[10.5px] font-bold text-white shadow-xs">
+          <div className="absolute left-[4.5%] top-[4.5%] z-[2] rounded-full bg-[#5A6578] px-2.5 py-1 text-[11px] font-bold text-white shadow-xs">
             {lang === 'en' ? 'Sold Out' : 'স্টক শেষ'}
           </div>
         ) : p.badge && (
-          <div className={`absolute left-[4.5%] top-[4.5%] z-[2] rounded-full ${badgeColorClass(p.badge)} px-2.5 py-1 text-[10px] font-bold shadow-sh1`}>
+          <div className={`absolute left-[4.5%] top-[4.5%] z-[2] rounded-full ${badgeColorClass(p.badge)} px-2.5 py-1 text-[11px] font-bold shadow-sh1`}>
             {p.badge}
           </div>
         )}
@@ -308,7 +308,7 @@ export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = f
             onClick={handleWish}
             title="Wishlist"
             aria-label="Wishlist"
-            className={`flex h-full w-full shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-110 active:scale-90 ${
+            className={`hit-44 flex h-full w-full shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-110 active:scale-[0.97] ${
               wished
                 ? 'bg-white/95 text-[#FF5A6E] shadow-xs'
                 : 'border border-white/40 bg-black/25 text-white hover:bg-black/35'
@@ -339,7 +339,7 @@ export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = f
           >
             {p.name}
           </Link>
-          <div className="mt-0.5 flex items-center gap-1 font-body text-[9px] sm:mt-1 sm:text-[11px]">
+          <div className="mt-0.5 flex items-center gap-1 font-body text-[11px] sm:mt-1 sm:text-[11px]">
             <StarRating rating={p.rating || 4.5} />
             <span className="text-white/75">{(p.rating || 4.5).toFixed(1)}</span>
           </div>
@@ -347,7 +347,7 @@ export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = f
             <span className="text-sm font-extrabold text-white sm:text-lg xl:text-sm">৳{p.price.toLocaleString('en-US')}</span>
             {p.old > p.price && (
               <>
-                <span className="text-[10px] text-white/50 line-through sm:text-xs">৳{p.old.toLocaleString('en-US')}</span>
+                <span className="text-[11px] text-white/50 line-through sm:text-xs">৳{p.old.toLocaleString('en-US')}</span>
                 {showDiscBadge && (
                   <span className="whitespace-nowrap text-[12px] font-bold text-success sm:text-[14px] xl:text-[13px]">-{discPct}%</span>
                 )}
@@ -370,7 +370,7 @@ export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = f
                 <div className="relative shrink-0">
                   <button
                     type="button"
-                    className={`box-border flex aspect-square h-8 shrink-0 items-center justify-center rounded-full border border-white/50 bg-white/20 text-white shadow-[0_2px_8px_rgba(0,0,0,0.15)] transition-[scale,background-color,border-color] duration-150 hover:bg-white/30 hover:border-white/70 active:[scale:0.85] sm:h-9 lg:h-9 ${
+                    className={`hit-40 box-border flex aspect-square h-8 shrink-0 items-center justify-center rounded-full border border-white/50 bg-white/20 text-white shadow-[0_2px_8px_rgba(0,0,0,0.15)] transition-[scale,background-color,border-color] duration-150 hover:bg-white/30 hover:border-white/70 active:[scale:0.85] sm:h-9 lg:h-9 ${
                       cartPop ? (cartPop % 2 ? 'animate-[vcCartPopA_0.5s_ease-out]' : 'animate-[vcCartPopB_0.5s_ease-out]') : ''
                     }`}
                     title={t('কার্টে যোগ করুন')}
@@ -388,7 +388,7 @@ export default function ProductCard({ prod: p, isFirst, index = 0, lazyImage = f
                   {cartPop && (
                     <span
                       key={cartPop}
-                      className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 animate-[vcPlusOne_0.75s_cubic-bezier(0.22,0.7,0.2,1)_forwards] whitespace-nowrap rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow-sh1"
+                      className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 animate-[vcPlusOne_0.75s_cubic-bezier(0.22,0.7,0.2,1)_forwards] whitespace-nowrap rounded-full bg-emerald-500 px-1.5 py-0.5 text-[11px] font-extrabold text-white shadow-sh1"
                     >
                       +1
                     </span>

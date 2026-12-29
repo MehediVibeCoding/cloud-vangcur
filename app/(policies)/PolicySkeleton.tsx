@@ -48,7 +48,7 @@ export default function PolicySkeleton({ sections }: { sections: SkeletonSection
   return (
     <div className="animate-section-reveal" aria-hidden="true">
       {/* হেডার কার্ড — PolicyHeader-এর মতো: ফিরে যান বাটন + তারিখ, নিচে আইকন + শিরোনাম */}
-      <div className="relative mb-6 overflow-hidden rounded-[24px] border border-white/80 bg-gradient-to-b from-brand-bg/40 via-[#DCEBFD]/50 to-white/90 p-5 shadow-sh2 backdrop-blur-md sm:p-7">
+      <div className="relative mb-6 overflow-hidden rounded-[20px] border border-white/80 bg-gradient-to-b from-brand-bg/40 via-[#DCEBFD]/50 to-white/90 p-5 shadow-sh2 backdrop-blur-md sm:p-7">
         <div className="mb-4 flex items-center justify-between border-b border-ink/10 pb-3.5">
           <div className="h-[36px] w-[104px] animate-pulse rounded-full bg-white/80" />
           <Bar w="w-28" h="h-3" />
@@ -56,7 +56,7 @@ export default function PolicySkeleton({ sections }: { sections: SkeletonSection
         <div className="flex items-center gap-3.5">
           <div className="h-12 w-12 shrink-0 animate-pulse rounded-full border border-brand-light/35 bg-white shadow-xs" />
           <div className="min-w-0 flex-1 space-y-2">
-            <div className="h-6 w-3/4 animate-pulse rounded-lg bg-brand-bg/60 sm:h-7" />
+            <div className="h-6 w-3/4 animate-pulse rounded-[10px] bg-brand-bg/60 sm:h-7" />
             <div className="h-3.5 w-1/2 animate-pulse rounded bg-brand-light/30" />
           </div>
         </div>

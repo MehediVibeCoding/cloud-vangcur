@@ -50,7 +50,7 @@ export const ORDER_STATUS_LABEL = ORDER_STATUS_LABEL_EN;
 
 function DocumentSvgIcon() {
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
       <polyline points="14 2 14 8 20 8" />
       <line x1="16" y1="13" x2="8" y2="13" />
@@ -61,7 +61,7 @@ function DocumentSvgIcon() {
 
 function PackageFallbackIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-brand-light">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-light">
       <path d="M16.5 9.4 7.55 4.24a1.8 1.8 0 0 0-1.8 0L2.5 6.1a1.8 1.8 0 0 0-.9 1.56v8.68a1.8 1.8 0 0 0 .9 1.56l3.25 1.86a1.8 1.8 0 0 0 1.8 0l8.95-5.16a1.8 1.8 0 0 0 .9-1.56V9.4z" />
       <polyline points="3.29 7 12 12 20.71 7" />
       <line x1="12" y1="22" x2="12" y2="12" />
@@ -76,7 +76,7 @@ function ItemThumb({ imgVal }: { imgVal?: string }) {
       <img
         src={optimizeCloudinaryUrl(imgVal, 130)}
         alt=""
-        className="h-12 w-12 shrink-0 rounded-xl border border-white/90 bg-white object-cover object-top shadow-xs"
+        className="h-12 w-12 shrink-0 rounded-[14px] border border-white/90 bg-white object-cover object-top shadow-xs"
         loading="lazy"
         decoding="async"
         onError={(e) => { e.currentTarget.style.display = 'none'; }}
@@ -84,7 +84,7 @@ function ItemThumb({ imgVal }: { imgVal?: string }) {
     );
   }
   return (
-    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/90 bg-brand-bg/30 text-brand-light shadow-xs">
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-white/90 bg-brand-bg/30 text-brand-light shadow-xs">
       <PackageFallbackIcon />
     </div>
   );
@@ -92,7 +92,7 @@ function ItemThumb({ imgVal }: { imgVal?: string }) {
 
 function ClockStepIcon() {
   return (
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="9.5" />
       <path d="M12 7v5.3l3.6 2.1" />
     </svg>
@@ -109,7 +109,7 @@ function CheckStepIcon() {
 
 function TruckStepIcon() {
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <g transform="translate(0.9 -1.9)">
         <path d="M1.5 7h11v9h-11z" />
         <path d="M12.5 10.5H17l4 3v2.5h-8.5" />
@@ -122,7 +122,7 @@ function TruckStepIcon() {
 
 function DeliveredStepIcon() {
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 10.2 12 3l9 7.2" />
       <path d="M5 9.3V20h14V9.3" />
       <path d="m9.3 14.3 2 2 3.8-3.8" />
@@ -132,7 +132,7 @@ function DeliveredStepIcon() {
 
 function CalendarMetaIcon() {
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="5" width="18" height="16" rx="2.5" />
       <path d="M3 10h18" />
       <path d="M8 3v4M16 3v4" />
@@ -142,7 +142,7 @@ function CalendarMetaIcon() {
 
 function UserMetaIcon() {
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="8" r="3.6" />
       <path d="M4.5 20c1.4-4 4.2-6 7.5-6s6.1 2 7.5 6" />
     </svg>
@@ -209,7 +209,7 @@ function OrderStatusTimeline({ status, lang }: { status: OrderStatus; lang: 'en'
                 <Icon />
               </motion.span>
               <span
-                className={`font-body text-[9.5px] font-bold ${
+                className={`font-body text-[11px] font-bold ${
                   reached ? 'text-ink/80' : 'text-muted/60'
                 }`}
               >
@@ -274,7 +274,7 @@ export default function OrderCard({ order: o, onInvoice, from }: OrderCardProps)
   const canShowInvoice = o.status === 'confirmed' || o.status === 'shipped' || o.status === 'delivered';
 
   return (
-    <div className="rounded-2xl border border-sky-200 p-4">
+    <div className="rounded-[14px] border border-sky-200 p-4">
       {/* Top Header Row: অর্ডার নং + (টাইমলাইন থাকলে) তারিখ ও নাম, নয়তো স্ট্যাটাস ব্যাজ */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pb-2.5">
         <span className="font-body text-[15px] font-extrabold text-ink tracking-tight">
@@ -354,13 +354,13 @@ export default function OrderCard({ order: o, onInvoice, from }: OrderCardProps)
           <span className="text-[15.5px] font-extrabold text-brand-light">
             ৳{(o.total || 0).toLocaleString('en-US')}
           </span>
-          <span className="ml-1 text-[10.5px] font-normal text-muted">({t('শিপিং সহ')})</span>
+          <span className="ml-1 text-[11px] font-normal text-muted">({t('শিপিং সহ')})</span>
         </div>
 
         {canShowInvoice && (
           <button
             onClick={handleInvoiceNavigation}
-            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-brand-light to-brand-light-hover px-4 py-1.5 font-body text-xs font-bold text-white shadow-xs transition-all hover:brightness-105 active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-brand-light to-brand-light-hover px-4 py-1.5 font-body text-xs font-bold text-white shadow-xs transition-all hover:brightness-105 active:scale-[0.97]"
           >
             <DocumentSvgIcon />
             <span>{lang === 'en' ? 'Invoice' : 'ইনভয়েস'}</span>

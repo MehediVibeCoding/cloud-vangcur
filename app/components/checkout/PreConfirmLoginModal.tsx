@@ -81,7 +81,7 @@ export default function PreConfirmLoginModal({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.18 } }}
             transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
             className="fixed inset-0 bg-ink/55 backdrop-blur-[3px]"
           />
@@ -89,7 +89,7 @@ export default function PreConfirmLoginModal({
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 8 }}
+            exit={{ opacity: 0, scale: 0.94, y: 8, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
             role="dialog"
             aria-modal="true"
@@ -113,7 +113,7 @@ export default function PreConfirmLoginModal({
                 onClick={onLogin}
                 className="shimmer-sheen mt-3.5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white font-body text-[16px] font-extrabold text-info shadow-sh2"
               >
-                <svg width="18" height="18" {...lineIcon} strokeWidth={2.2}>
+                <svg width="18" height="18" {...lineIcon} strokeWidth={2}>
                   <circle cx="12" cy="8" r="4" />
                   <path d="M5 20a7 7 0 0 1 14 0" />
                 </svg>
@@ -132,7 +132,7 @@ export default function PreConfirmLoginModal({
                 const [title, text] = lang === 'en' ? perk.en : perk.bn;
                 return (
                   <li key={perk.key} className="flex items-start gap-3 py-3 [@media(max-height:760px)]:py-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-brand-bg text-info">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-bg text-info">
                       {perk.icon}
                     </span>
                     <div className="min-w-0 flex-1 font-body">
@@ -146,7 +146,7 @@ export default function PreConfirmLoginModal({
 
             <motion.button
               type="button"
-              whileTap={{ scale: 0.98 }}
+              whileTap={{ scale: 0.97 }}
               onClick={onSkip}
               className="mx-6 mb-5 mt-3 min-h-[44px] shrink-0 rounded-full border border-border-base bg-white px-3 py-2 font-body text-[13px] font-bold text-ink/75 transition-colors hover:border-brand-light hover:bg-white hover:text-ink"
             >

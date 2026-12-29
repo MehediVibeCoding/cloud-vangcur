@@ -42,7 +42,7 @@ function ReceiptEmptySvgIcon({ className = '' }: { className?: string }) {
 
 function SparklesCrownSvgIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-brand-light">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-brand-light">
       <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
     </svg>
   );
@@ -224,7 +224,7 @@ export default function TrackOrderModal({ isOpen, onClose }: TrackOrderModalProp
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.18 } }}
               transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
               className="fixed inset-0 bg-ink/55 backdrop-blur-[3px]"
               onClick={onClose}
@@ -233,12 +233,12 @@ export default function TrackOrderModal({ isOpen, onClose }: TrackOrderModalProp
             <motion.div
               initial={{ opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 8 }}
+              exit={{ opacity: 0, scale: 0.94, y: 8, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
               transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
             role="dialog"
             aria-modal="true"
             aria-label={lang === 'en' ? 'Track Order' : 'অর্ডার ট্র্যাক করুন'}
-              className="relative z-10 flex max-h-[88vh] w-full max-w-[460px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
+              className="relative z-10 flex max-h-[88vh] supports-[height:100dvh]:max-h-[88dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
             >
               <div className="relative shrink-0 overflow-hidden border-b border-ink/10 px-6 pb-3.5 pt-5 text-left">
                 <HeaderDecor />
@@ -252,10 +252,10 @@ export default function TrackOrderModal({ isOpen, onClose }: TrackOrderModalProp
                     </h3>
                   </div>
                   <motion.button
-                    whileTap={{ scale: 0.92 }}
+                    whileTap={{ scale: 0.97 }}
                     transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                     onClick={onClose}
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
+                    className="hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
                     aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
                   >
                     ✕
@@ -291,7 +291,7 @@ export default function TrackOrderModal({ isOpen, onClose }: TrackOrderModalProp
                       <button
                         type="button"
                         onClick={handleOpenLogin}
-                        className="w-full rounded-full bg-gradient-to-r from-info to-brand-light py-2.5 font-body text-xs font-bold text-white shadow-sh1 transition-all hover:brightness-[1.03] active:scale-95"
+                        className="w-full rounded-full bg-gradient-to-r from-info to-brand-light py-2.5 font-body text-xs font-bold text-white shadow-sh1 transition-all hover:brightness-[1.03] active:scale-[0.97]"
                       >
                         {t('লগইন করুন')}
                       </button>
@@ -316,7 +316,7 @@ export default function TrackOrderModal({ isOpen, onClose }: TrackOrderModalProp
 
                       {filteredOrders.length === 0 ? (
                         <div className="py-6 text-center">
-                          <svg className="mx-auto mb-2 text-border-base" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <svg className="mx-auto mb-2 text-border-base" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <circle cx="11" cy="11" r="7" />
                             <path d="m21 21-4.3-4.3" />
                           </svg>
@@ -334,7 +334,7 @@ export default function TrackOrderModal({ isOpen, onClose }: TrackOrderModalProp
                         </div>
                       )}
 
-                      <div className="rounded-[18px] border border-brand-light/35 bg-white/75 p-4 shadow-xs backdrop-blur-md">
+                      <div className="rounded-[20px] border border-brand-light/35 bg-white/75 p-4 shadow-xs backdrop-blur-md">
                         <div className="flex items-start gap-3">
                           <SparklesCrownSvgIcon />
                           <div className="flex-1">
@@ -347,7 +347,7 @@ export default function TrackOrderModal({ isOpen, onClose }: TrackOrderModalProp
                                 : 'এই অর্ডারের তথ্য শুধুমাত্র সাময়িক সময়ের জন্য এই ব্রাউজারে সংরক্ষিত রয়েছে। যেকোনো ডিভাইস থেকে অর্ডার ট্র্যাক, হিস্টোরি সংরক্ষণ ও ভাষা পরিবর্তন (বাংলা/English) করতে এখনই অ্যাকাউন্টে লগইন করে নিন। মেম্বারশিপ রিওয়ার্ড বা কুপন অফার থাকলে শর্ত অনুযায়ী নিতে পারবেন।'}
                             </p>
                             <motion.button
-                              whileTap={{ scale: 0.95 }}
+                              whileTap={{ scale: 0.97 }}
                               onClick={handleOpenLogin}
                               className="mt-2.5 inline-flex items-center gap-1 font-body text-[12.5px] font-extrabold text-brand-light transition-colors hover:text-brand-light-hover"
                             >

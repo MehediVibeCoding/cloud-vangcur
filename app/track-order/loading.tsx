@@ -32,7 +32,7 @@ export default function TrackLoading() {
       <div className="mx-auto w-full max-w-[520px] px-5 pb-16 pt-6">
         <div className="mb-6 text-center">
           <div className="mx-auto mb-2 h-10 w-10 animate-pulse rounded-full bg-brand-light/50" />
-          <div className="mx-auto mb-1.5 h-6 w-52 animate-pulse rounded-lg bg-brand-bg/60" />
+          <div className="mx-auto mb-1.5 h-6 w-52 animate-pulse rounded-[10px] bg-brand-bg/60" />
           <div className="mx-auto h-3.5 w-full max-w-[320px] animate-pulse rounded bg-surface-muted" />
         </div>
 

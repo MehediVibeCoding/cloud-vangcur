@@ -227,7 +227,7 @@ function DistrictSelect({
               >
                 <span>{getLabel(d)}</span>
                 {value === d && (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
                 )}
@@ -251,7 +251,7 @@ function IconLock() {
 }
 function IconClose() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
       <path d="M6 6l12 12M18 6L6 18" />
     </svg>
   );
@@ -273,7 +273,7 @@ function IconCheck() {
 function IconChevronDown({ open }: { open: boolean }) {
   return (
     <svg
-      width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+      width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
       className="transition-transform duration-300"
       style={open ? { transform: 'rotate(180deg)' } : undefined}
     >
@@ -356,14 +356,14 @@ function IconCard() {
 }
 function IconArrowRight() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4.5 12h15M13 5.5 20 12l-7 6.5" />
     </svg>
   );
 }
 function IconArrowLeft() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M19.5 12h-15M11 5.5 4 12l7 6.5" />
     </svg>
   );
@@ -1679,7 +1679,7 @@ export default function CheckoutPage() {
 
         <main className="relative z-10 mx-auto min-h-dvh w-full max-w-[580px] overflow-hidden bg-gradient-to-b from-white/95 via-[#F3F8FE]/95 to-white shadow-sh3 sm:min-h-0 sm:rounded-[28px] sm:ring-1 sm:ring-white/80 lg:min-h-0 lg:rounded-[28px] lg:shadow-[0_30px_70px_-24px_rgba(0,88,199,0.32)] dark:lg:shadow-[0_30px_70px_-24px_rgba(0,0,0,0.6)] lg:ring-1 lg:ring-white/80">
 
-          <div className="rounded-b-[22px] rounded-t-none bg-gradient-to-br from-[#85C2FA] to-brand-light px-5 pb-3.5 pt-3.5 shadow-xs">
+          <div className="rounded-b-[20px] rounded-t-none bg-gradient-to-br from-[#85C2FA] to-brand-light px-5 pb-3.5 pt-3.5 shadow-xs">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-brand-light shadow-xs">
@@ -1709,9 +1709,9 @@ export default function CheckoutPage() {
                     // চাপলে আবার চেকআউটে ফিরে আসার কোনো সুযোগ থাকবে না।
                     router.replace('/');
                   }}
-                  whileTap={{ scale: 0.92 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/35 text-white shadow-xs backdrop-blur-[8px] transition-brand hover:bg-white/45"
+                  className="hit-44 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/35 text-white shadow-xs backdrop-blur-[8px] transition-brand hover:bg-white/45"
                 >
                   <IconClose />
                 </motion.button>
@@ -1720,7 +1720,7 @@ export default function CheckoutPage() {
                   onClick={() => goBack(step - 1)}
                   aria-label={t('আগের ধাপে যান')}
                   title={t('আগের ধাপে যান')}
-                  whileTap={{ scale: 0.92 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/35 text-white shadow-xs backdrop-blur-[8px] transition-brand hover:bg-white/45"
                 >
@@ -1731,7 +1731,7 @@ export default function CheckoutPage() {
           </div>
 
           {step === 1 && ((isDirectQuickOrder && cartItems.length === 1) || isResumedDraft) && (
-            <div className="mx-6 mb-2 mt-3 rounded-[18px] border border-brand-light/35 bg-white/90 p-4 shadow-xs backdrop-blur-md">
+            <div className="mx-6 mb-2 mt-3 rounded-[20px] border border-brand-light/35 bg-white/90 p-4 shadow-xs backdrop-blur-md">
               <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-1.5 font-body text-[11.5px] font-bold uppercase tracking-wide text-brand-light">
                   <IconBag /> {lang === 'en' ? 'YOUR ORDER' : 'আপনার অর্ডার'}
@@ -1786,7 +1786,7 @@ export default function CheckoutPage() {
                         type={isFailedCouponShown ? 'button' : 'submit'}
                         onClick={isFailedCouponShown ? (e) => { e.preventDefault(); e.stopPropagation(); handleClearFailedCoupon(); } : undefined}
                         disabled={couponLoading || !couponInput.trim()}
-                        className={`absolute right-3 top-1/2 -translate-y-1/2 flex items-center justify-center font-body text-[12.5px] font-bold transition-colors disabled:opacity-40 active:scale-95 ${
+                        className={`absolute right-3 top-1/2 -translate-y-1/2 flex items-center justify-center font-body text-[12.5px] font-bold transition-colors disabled:opacity-40 active:scale-[0.97] ${
                           isFailedCouponShown ? 'text-red-500 hover:text-red-600' : 'text-brand-light hover:text-brand-light-hover'
                         }`}
                       >
@@ -1802,7 +1802,7 @@ export default function CheckoutPage() {
 
               {appliedCoupon && (
                 <div className="mt-3 pt-2.5 border-t border-border-base/70">
-                  <div className="flex items-center justify-between rounded-[12px] border border-emerald-300/80 bg-emerald-50/90 px-3.5 py-2 shadow-xs animate-section-reveal">
+                  <div className="flex items-center justify-between rounded-[10px] border border-emerald-300/80 bg-emerald-50/90 px-3.5 py-2 shadow-xs animate-section-reveal">
                     <div className="flex items-center gap-2">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-bold text-white shadow-xs">
                         ✓
@@ -1811,7 +1811,7 @@ export default function CheckoutPage() {
                         <div className="font-body text-[12px] font-extrabold uppercase text-emerald-800 leading-tight">
                           {appliedCoupon.code}
                         </div>
-                        <div className="font-body text-[10.5px] font-semibold text-emerald-700 leading-tight">
+                        <div className="font-body text-[11px] font-semibold text-emerald-700 leading-tight">
                           {appliedCoupon.freeShipping
                             ? (lang === 'en' ? 'Free Delivery Applied' : 'ফ্রি ডেলিভারি প্রযোজ্য')
                             : `${lang === 'en' ? 'Discount:' : 'ছাড়:'} -৳${discountAmount.toLocaleString('en-US')}`}
@@ -1821,7 +1821,7 @@ export default function CheckoutPage() {
                     <motion.button
                       type="button"
                       onClick={handleRemoveCoupon}
-                      whileTap={{ scale: 0.92 }}
+                      whileTap={{ scale: 0.97 }}
                       transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                       className="rounded-full bg-emerald-100 p-1 text-xs font-bold text-emerald-700 hover:bg-emerald-200 transition-colors"
                       title={lang === 'en' ? 'Remove coupon' : 'কুপন মুছুন'}
@@ -2028,7 +2028,7 @@ export default function CheckoutPage() {
                         </div>
                         
                         {appliedCoupon?.freeShipping ? (
-                          <div className="ml-auto flex items-center gap-2 rounded-[12px] border border-emerald-300/80 bg-emerald-50/90 px-3 py-1.5 shadow-xs">
+                          <div className="ml-auto flex items-center gap-2 rounded-[10px] border border-emerald-300/80 bg-emerald-50/90 px-3 py-1.5 shadow-xs">
                             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-bold text-white shadow-xs">
                               ✓
                             </span>
@@ -2036,7 +2036,7 @@ export default function CheckoutPage() {
                               <div className="font-body text-[12px] font-extrabold uppercase leading-tight text-emerald-800">
                                 {appliedCoupon.code}
                               </div>
-                              <div className="font-body text-[10.5px] font-semibold leading-tight text-emerald-700">
+                              <div className="font-body text-[11px] font-semibold leading-tight text-emerald-700">
                                 {lang === 'en' ? 'Free Delivery Applied' : 'ফ্রি ডেলিভারি প্রযোজ্য'}
                               </div>
                             </div>
@@ -2307,7 +2307,7 @@ export default function CheckoutPage() {
                 )}
 
                 {isWallet ? (
-                <div className={`mb-2.5 flex flex-col gap-3 rounded-[16px] border bg-gradient-to-br p-3.5 min-[400px]:p-4 ${th.box}`}>
+                <div className={`mb-2.5 flex flex-col gap-3 rounded-[14px] border bg-gradient-to-br p-3.5 min-[400px]:p-4 ${th.box}`}>
                   <div className="flex items-center justify-between gap-2 min-[400px]:gap-3">
                     <div className="flex items-center gap-2.5 min-[400px]:gap-3 min-w-0">
                       <div className="flex h-11 w-11 min-[400px]:h-[52px] min-[400px]:w-[52px] shrink-0 items-center justify-center rounded-full border border-white/80 bg-white p-1.5 shadow-xs">
@@ -2322,7 +2322,7 @@ export default function CheckoutPage() {
                         />
                       </div>
                       <div className="min-w-0">
-                        <div className="mb-0.5 font-body text-[9.5px] min-[400px]:text-[10px] font-bold uppercase tracking-wide text-muted truncate">{walletName} Send Money</div>
+                        <div className="mb-0.5 font-body text-[11px] min-[400px]:text-[11px] font-bold uppercase tracking-wide text-muted truncate">{walletName} Send Money</div>
                         <div className={`font-body text-[17px] min-[400px]:text-[19px] font-extrabold leading-none tracking-tight min-[400px]:tracking-wide ${th.accent}`}>{walletNum}</div>
                       </div>
                     </div>
@@ -2334,7 +2334,7 @@ export default function CheckoutPage() {
                       title={copyLabel === 'Copy' ? t('কপি করুন') : t('কপি হয়েছে!')}
                     >
                       {copyLabel === 'Copy' ? (
-                        <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                        <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
                       ) : (
                         <IconCheck />
                       )}
@@ -2344,7 +2344,7 @@ export default function CheckoutPage() {
 
                   {payMethod === 'bkash' && (
                     <>
-                      <button type="button" onClick={() => setQrOpen((v) => !v)} className={`mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-[12px] border border-dashed px-3.5 py-2.5 font-body text-[12.5px] font-bold ${th.dashed}`}>
+                      <button type="button" onClick={() => setQrOpen((v) => !v)} className={`mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-dashed px-3.5 py-2.5 font-body text-[12.5px] font-bold ${th.dashed}`}>
                         <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1" /></svg>
                         <span>{qrOpen ? t('QR কোড বন্ধ করুন') : t('QR কোড দিয়ে পেমেন্ট করুন')}</span>
                         <IconChevronDown open={qrOpen} />
@@ -2352,7 +2352,7 @@ export default function CheckoutPage() {
 
                       <div className={`overflow-hidden transition-[max-height,opacity] duration-[400ms] ${qrOpen ? 'mt-2 max-h-[400px] opacity-100' : 'max-h-0 opacity-0'}`}>
                         <div className="flex items-start gap-3.5 rounded-[14px] border border-white/80 bg-white/90 p-3.5">
-                          <img src={QR_IMAGE_URL} alt="bKash QR" width={130} height={130} loading="lazy" decoding="async" className="h-[130px] w-[130px] shrink-0 rounded-xl border border-border-base object-cover" />
+                          <img src={QR_IMAGE_URL} alt="bKash QR" width={130} height={130} loading="lazy" decoding="async" className="h-[130px] w-[130px] shrink-0 rounded-[14px] border border-border-base object-cover" />
                           <div className="pt-0.5">
                             <div className={`mb-1.5 font-body text-[12.5px] font-bold ${th.accent}`}>{t('বিকাশ অ্যাপ দিয়ে স্ক্যান করুন')}</div>
                             <div className="font-body text-[11.5px] leading-[1.85] text-ink/80">
@@ -2369,7 +2369,7 @@ export default function CheckoutPage() {
                   )}
                 </div>
                 ) : (
-                <div className={`mb-2.5 rounded-[16px] border bg-gradient-to-br p-3.5 min-[400px]:p-4 ${th.box}`}>
+                <div className={`mb-2.5 rounded-[14px] border bg-gradient-to-br p-3.5 min-[400px]:p-4 ${th.box}`}>
                   <div className="flex flex-col items-center gap-3.5 min-[460px]:flex-row min-[460px]:items-start">
                     <div className="flex shrink-0 flex-col items-center gap-2">
                       <img
@@ -2379,14 +2379,14 @@ export default function CheckoutPage() {
                         height={140}
                         loading="eager"
                         decoding="sync"
-                        className="h-[140px] w-[140px] min-[460px]:h-[124px] min-[460px]:w-[124px] shrink-0 rounded-xl border border-brand-light/20 bg-white p-1.5 object-contain shadow-xs"
+                        className="h-[140px] w-[140px] min-[460px]:h-[124px] min-[460px]:w-[124px] shrink-0 rounded-[14px] border border-brand-light/20 bg-white p-1.5 object-contain shadow-xs"
                       />
                       <button
                         type="button"
                         onClick={saveQrImage}
                         className={`inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 font-body text-[11.5px] font-bold transition-opacity hover:opacity-85 ${th.pill}`}
                       >
-                        <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
+                        <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
                         <span>{t('QR সেভ করুন')}</span>
                       </button>
                     </div>
@@ -2417,7 +2417,7 @@ export default function CheckoutPage() {
                 </div>
                 )}
 
-                <div className={`mt-3 flex items-start gap-2.5 rounded-r-xl border-l-[3px] px-3.5 py-2.5 font-body text-xs leading-[1.6] text-ink ${th.note}`}>
+                <div className={`mt-3 flex items-start gap-2.5 rounded-r-[14px] border-l-[3px] px-3.5 py-2.5 font-body text-xs leading-[1.6] text-ink ${th.note}`}>
                   <span className={`mt-0.5 ${th.accent}`}><IconInfo /></span>
                   <span>{t('ভুল তথ্য দিলে পেমেন্ট যাচাই সম্ভব হবে না এবং অর্ডার বাতিল হবে।')}</span>
                 </div>

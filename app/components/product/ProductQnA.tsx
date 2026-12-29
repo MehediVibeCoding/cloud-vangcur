@@ -43,7 +43,7 @@ function SolidChatQuestionIcon({ className = '' }: { className?: string }) {
 
 function PlusIcon({ className = '' }: { className?: string }) {
   return (
-    <svg className={className} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <line x1="12" y1="5" x2="12" y2="19" />
       <line x1="5" y1="12" x2="19" y2="12" />
     </svg>
@@ -52,7 +52,7 @@ function PlusIcon({ className = '' }: { className?: string }) {
 
 function ReplyCurveIcon({ className = '' }: { className?: string }) {
   return (
-    <svg className={className} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <polyline points="9 17 4 12 9 7" />
       <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
     </svg>
@@ -397,7 +397,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
 
       <SkeletonTransition isReady={!loading} skeleton={<QnAListSkeleton />}>
       {!hasQuestions ? (
-        <div className="flex flex-col items-center justify-center rounded-[18px] border border-dashed border-border-base bg-surface-muted/50 p-6 text-center">
+        <div className="flex flex-col items-center justify-center rounded-[20px] border border-dashed border-border-base bg-surface-muted/50 p-6 text-center">
           <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-brand-light text-white">
             <SolidChatQuestionIcon className="h-5 w-5 fill-current text-white" />
           </div>
@@ -435,7 +435,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
             return (
               <div
                 key={q.id}
-                className="relative rounded-brand border border-border-base bg-white p-4 shadow-sh1 transition-brand duration-brand hover:border-brand-light/30"
+                className="relative rounded-[10px] border border-border-base bg-white p-4 shadow-sh1 transition-brand duration-brand hover:border-brand-light/30"
               >
                 {/* ১. Question Row */}
                 <div className="flex items-start gap-3">
@@ -506,7 +506,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                       ) : (
                         <div
                           key={a.id}
-                          className="flex items-start gap-3 rounded-[12px] border border-border-base bg-surface-muted/60 p-3 sm:ml-16"
+                          className="flex items-start gap-3 rounded-[10px] border border-border-base bg-surface-muted/60 p-3 sm:ml-16"
                         >
                           <UserAvatar name={a.author_name} size="sm" />
                           <div className="min-w-0 flex-1">
@@ -516,7 +516,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                                   {a.author_name}
                                 </span>
                                 {a.user_id && verifiedMap[a.user_id] && <VerifiedCustomerBadge />}
-                                <span className="rounded-full bg-surface-muted px-2 py-0.5 font-body text-[9.5px] font-semibold text-muted">
+                                <span className="rounded-full bg-surface-muted px-2 py-0.5 font-body text-[11px] font-semibold text-muted">
                                   {t('প্রশ্নকর্তার মন্তব্য')}
                                 </span>
                               </div>
@@ -581,7 +581,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
           className="vc-kb-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px] animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setAskModalOpen(false); }}
         >
-          <div role="dialog" aria-modal="true" aria-label={lang === 'en' ? 'Ask a question' : 'প্রশ্ন করুন'} className="w-full max-w-[440px] rounded-[22px] bg-white p-6 shadow-sh3">
+          <div role="dialog" aria-modal="true" aria-label={lang === 'en' ? 'Ask a question' : 'প্রশ্ন করুন'} className="w-full max-w-[440px] rounded-[20px] bg-white p-6 shadow-sh3">
             <div className="mb-4 flex items-center justify-between border-b border-border-base pb-3">
               <h3 className="flex items-center gap-2 font-body text-base font-bold text-ink">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-light text-white">
@@ -593,9 +593,9 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                 type="button"
                 onClick={() => setAskModalOpen(false)}
                 aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
-                whileTap={{ scale: 0.92 }}
+                whileTap={{ scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-ink"
+                className="hit-44 flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-ink"
               >
                 ✕
               </motion.button>
@@ -615,7 +615,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                   disabled={canLockAskName && !isAdmin}
                   onChange={(e) => setAskName(stripReservedNameTokens(cleanTyping(e.target.value)))}
                   placeholder={t('আপনার নাম লিখুন')}
-                  className="w-full rounded-xl border border-border-base bg-white px-3.5 py-2.5 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light disabled:bg-surface-muted disabled:text-muted"
+                  className="w-full rounded-[14px] border border-border-base bg-white px-3.5 py-2.5 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light disabled:bg-surface-muted disabled:text-muted"
                 />
               </div>
 
@@ -631,12 +631,12 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                   value={askQuestion}
                   onChange={(e) => setAskQuestion(cleanTyping(e.target.value))}
                   placeholder={t('প্রোডাক্ট সম্পর্কে আপনি কী জানতে চান? (কমপক্ষে ১০ অক্ষর)')}
-                  className="w-full rounded-xl border border-border-base bg-white p-3 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
+                  className="w-full rounded-[14px] border border-border-base bg-white p-3 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
                 />
               </div>
 
               {askError && (
-                <div className="rounded-lg bg-red-50 p-2.5 font-body text-xs font-semibold text-red-600">
+                <div className="rounded-[10px] bg-red-50 p-2.5 font-body text-xs font-semibold text-red-600">
                   {askError}
                 </div>
               )}
@@ -659,7 +659,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
           className="vc-kb-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px] animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setReplyTarget(null); }}
         >
-          <div role="dialog" aria-modal="true" aria-label={lang === 'en' ? 'Write a reply' : 'উত্তর লিখুন'} className="w-full max-w-[440px] rounded-[22px] bg-white p-6 shadow-sh3">
+          <div role="dialog" aria-modal="true" aria-label={lang === 'en' ? 'Write a reply' : 'উত্তর লিখুন'} className="w-full max-w-[440px] rounded-[20px] bg-white p-6 shadow-sh3">
             <div className="mb-4 flex items-center justify-between border-b border-border-base pb-3">
               <h3 className="flex items-center gap-2 font-body text-base font-bold text-ink">
                 <ReplyCurveIcon className="text-brand-light" /> 
@@ -669,16 +669,16 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                 type="button"
                 onClick={() => setReplyTarget(null)}
                 aria-label={lang === 'en' ? 'Close' : 'বন্ধ করুন'}
-                whileTap={{ scale: 0.92 }}
+                whileTap={{ scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-ink"
+                className="hit-44 flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-ink"
               >
                 ✕
               </motion.button>
             </div>
 
-            <div className="mb-3 rounded-xl border border-border-base bg-surface-muted/70 p-3">
-              <div className="mb-1.5 flex items-center gap-1.5 font-body text-[10.5px] font-bold uppercase tracking-wide text-muted">
+            <div className="mb-3 rounded-[14px] border border-border-base bg-surface-muted/70 p-3">
+              <div className="mb-1.5 flex items-center gap-1.5 font-body text-[11px] font-bold uppercase tracking-wide text-muted">
                 <ReplyCurveIcon className="text-muted" />
                 {t('আপনি যেটির উত্তরে লিখছেন')}
               </div>
@@ -713,12 +713,12 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
                   value={replyText}
                   onChange={(e) => setReplyText(cleanTyping(e.target.value))}
                   placeholder={isAdmin ? t('সঠিক ও স্পষ্ট উত্তর লিখুন...') : t('আপনার মন্তব্য লিখুন...')}
-                  className="w-full rounded-xl border border-border-base bg-white p-3 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
+                  className="w-full rounded-[14px] border border-border-base bg-white p-3 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
                 />
               </div>
 
               {replyError && (
-                <div className="rounded-lg bg-red-50 p-2.5 font-body text-xs font-semibold text-red-600">
+                <div className="rounded-[10px] bg-red-50 p-2.5 font-body text-xs font-semibold text-red-600">
                   {replyError}
                 </div>
               )}

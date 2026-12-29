@@ -97,7 +97,7 @@ export default function AccountOrdersClient() {
 
       <main className="mx-auto w-full max-w-[760px] px-5 pb-16 pt-6">
         {!authReady || (loading && !orders.length && currentUser) ? (
-          <div className="rounded-[24px] border border-white/80 bg-white/80 p-5 shadow-xs backdrop-blur-md">
+          <div className="rounded-[20px] border border-white/80 bg-white/80 p-5 shadow-xs backdrop-blur-md">
             <OrderListSkeleton />
           </div>
         ) : !currentUser ? (
@@ -116,7 +116,7 @@ export default function AccountOrdersClient() {
             </p>
             <button
               onClick={() => setLoginOpen(true)}
-              className="w-full rounded-full bg-gradient-to-r from-info to-brand-light py-2.5 font-body text-[13.5px] font-bold text-white shadow-sh2 transition-all hover:brightness-105 active:scale-95"
+              className="w-full rounded-full bg-gradient-to-r from-info to-brand-light py-2.5 font-body text-[13.5px] font-bold text-white shadow-sh2 transition-all hover:brightness-105 active:scale-[0.97]"
             >
               {t('লগইন করুন')}
             </button>
@@ -160,7 +160,7 @@ export default function AccountOrdersClient() {
               </div>
             )}
 
-            <div className="rounded-[24px] border border-white/80 bg-white/80 p-5 shadow-xs backdrop-blur-md">
+            <div className="rounded-[20px] border border-white/80 bg-white/80 p-5 shadow-xs backdrop-blur-md">
               <SkeletonTransition isReady={!loading} skeleton={<OrderListSkeleton />}>
                 {orders.length === 0 ? (
                   <div className="py-12 text-center">
@@ -173,14 +173,14 @@ export default function AccountOrdersClient() {
                     <div className="mb-5 font-body text-xs text-muted">{t('অর্ডার করলে এখানে দেখাবে')}</div>
                     <Link prefetch={false}
                       href="/"
-                      className="inline-block rounded-full bg-gradient-to-r from-info to-brand-light px-6 py-2.5 font-body text-[13px] font-bold text-white shadow-sh1 transition-all hover:brightness-105 active:scale-95"
+                      className="inline-block rounded-full bg-gradient-to-r from-info to-brand-light px-6 py-2.5 font-body text-[13px] font-bold text-white shadow-sh1 transition-all hover:brightness-105 active:scale-[0.97]"
                     >
                       {t('কেনাকাটা শুরু করুন')} →
                     </Link>
                   </div>
                 ) : filteredOrders.length === 0 ? (
                   <div className="py-10 text-center">
-                    <svg className="mx-auto mb-2 text-border-base" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <svg className="mx-auto mb-2 text-border-base" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <circle cx="11" cy="11" r="7" />
                       <path d="m21 21-4.3-4.3" />
                     </svg>

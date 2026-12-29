@@ -170,7 +170,7 @@ function IconSearch() {
 
 function IconCircleTarget() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10" />
       <circle cx="12" cy="12" r="4" />
     </svg>
@@ -179,7 +179,7 @@ function IconCircleTarget() {
 
 function IconCopy() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="9" y="9" width="13" height="13" rx="2" />
       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
     </svg>
@@ -208,7 +208,7 @@ function IconWarningShield({ className = 'shrink-0 text-amber-600' }: { classNam
 
 function IconClockCheck() {
   return (
-    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="9.5" />
       <polyline points="12 6.5 12 12 15.5 14" />
     </svg>
@@ -497,7 +497,7 @@ export default function StatusClient() {
   if (!checked || !order) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="animate-spin text-brand-light">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="animate-spin text-brand-light">
           <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
         </svg>
       </div>
@@ -556,7 +556,7 @@ export default function StatusClient() {
                 <span className="font-body text-sm font-extrabold text-brand-light">{order.orderNum}</span>
                 <button
                   onClick={copyOrderNum}
-                  className="ml-1 inline-flex items-center gap-1 rounded-full border border-brand-light/40 bg-white px-2.5 py-1 font-body text-[11px] font-bold text-brand-light shadow-xs transition-colors hover:bg-brand-light hover:text-white active:scale-95"
+                  className="ml-1 inline-flex items-center gap-1 rounded-full border border-brand-light/40 bg-white px-2.5 py-1 font-body text-[11px] font-bold text-brand-light shadow-xs transition-colors hover:bg-brand-light hover:text-white active:scale-[0.97]"
                 >
                   {!copied ? <IconCopy /> : <IconCheck />}
                   <span>{copied ? (lang === 'en' ? 'Copied!' : 'কপি হয়েছে!') : (lang === 'en' ? 'Copy' : 'কপি')}</span>
@@ -564,7 +564,7 @@ export default function StatusClient() {
               </div>
 
               {isGuest && (
-                <div className="relative z-10 mb-4 rounded-[16px] border border-amber-200/80 bg-amber-50/90 p-3 text-center font-body text-[11.5px] leading-[1.65] text-amber-900 shadow-xs">
+                <div className="relative z-10 mb-4 rounded-[14px] border border-amber-200/80 bg-amber-50/90 p-3 text-center font-body text-[11.5px] leading-[1.65] text-amber-900 shadow-xs">
                   <IconWarningShield className="relative -top-[1px] mr-1 inline-block align-middle text-amber-600" />
                   {lang === 'en' ? (
                     <>You are currently <strong>not logged in</strong>. To track your order in the future, click the website&apos;s <strong>Login button</strong> to log in.</>
@@ -574,7 +574,7 @@ export default function StatusClient() {
                 </div>
               )}
 
-              <div className="relative z-10 mb-4 rounded-[18px] border border-white/90 bg-white/75 p-3.5 text-left shadow-xs backdrop-blur-md space-y-2.5">
+              <div className="relative z-10 mb-4 rounded-[20px] border border-white/90 bg-white/75 p-3.5 text-left shadow-xs backdrop-blur-md space-y-2.5">
                 <div className="flex items-center gap-3 border-b border-border-base/70 pb-2.5">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-300 bg-emerald-100 text-emerald-700 shadow-xs">
                     <IconCheck />
@@ -607,7 +607,7 @@ export default function StatusClient() {
               </div>
 
               <WaitingTip
-                className="rounded-[16px]"
+                className="rounded-[14px]"
                 icon={<IconBulb className="relative -top-[1px] mr-1 inline-block align-middle text-brand-light" />}
                 line1={t('আপনি চাইলে এখন ওয়েবসাইট ব্রাউজ করতে পারেন অথবা গেম খেলতে পারেন।')}
                 line2={t('অর্ডার কনফার্ম হলে স্বয়ংক্রিয় নোটিফিকেশন দেখাবে।')}
@@ -617,10 +617,10 @@ export default function StatusClient() {
               <WaitingGame variant="page" active={isPending && !timedOut} />
 
               <div className="relative z-10 mb-5">
-                <div className="mb-2.5 font-body text-[10.5px] font-bold uppercase tracking-wider text-muted">{t('আমাদের ফলো করুন')}</div>
+                <div className="mb-2.5 font-body text-[11px] font-bold uppercase tracking-wider text-muted">{t('আমাদের ফলো করুন')}</div>
                 <div className="flex justify-center gap-2.5">
                   <a
-                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#1877F2] text-white shadow-xs transition-transform hover:scale-110 active:scale-95 [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
+                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#1877F2] text-white shadow-xs transition-transform hover:scale-110 active:scale-[0.97] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
                     href={DEFAULT_FOOTER.social.fb}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -630,7 +630,7 @@ export default function StatusClient() {
                   </a>
 
                   <a
-                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-gradient-to-tr from-[#FFDC80] via-[#FD1D1D] to-[#833AB4] text-white shadow-xs transition-transform hover:scale-110 active:scale-95 [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
+                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-gradient-to-tr from-[#FFDC80] via-[#FD1D1D] to-[#833AB4] text-white shadow-xs transition-transform hover:scale-110 active:scale-[0.97] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
                     href={DEFAULT_FOOTER.social.ig}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -640,7 +640,7 @@ export default function StatusClient() {
                   </a>
 
                   <a
-                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#010101] text-white shadow-xs transition-transform hover:scale-110 active:scale-95 [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
+                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#010101] text-white shadow-xs transition-transform hover:scale-110 active:scale-[0.97] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
                     href={DEFAULT_FOOTER.social.tk}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -650,7 +650,7 @@ export default function StatusClient() {
                   </a>
 
                   <a
-                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#25D366] text-white shadow-xs transition-transform hover:scale-110 active:scale-95 [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
+                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#25D366] text-white shadow-xs transition-transform hover:scale-110 active:scale-[0.97] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
                     href={DEFAULT_FOOTER.social.wa}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -660,7 +660,7 @@ export default function StatusClient() {
                   </a>
 
                   <a
-                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#FF0000] text-white shadow-xs transition-transform hover:scale-110 active:scale-95 [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
+                    className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#FF0000] text-white shadow-xs transition-transform hover:scale-110 active:scale-[0.97] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:fill-white"
                     href={DEFAULT_FOOTER.social.yt}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -673,7 +673,7 @@ export default function StatusClient() {
 
               <Link prefetch={false}
                 href="/"
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[13.5px] font-body text-[14.5px] font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-95 no-underline"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[13.5px] font-body text-[14.5px] font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-[0.97] no-underline"
               >
                 <IconHome />
                 <span>{t('ওয়েবসাইটে ফিরে যান')}</span>
@@ -702,7 +702,7 @@ export default function StatusClient() {
                 )}
               </p>
 
-              <div className="mb-5 rounded-[16px] border border-brand-light/30 bg-brand-bg/30 p-3.5 text-center font-body text-[12.5px] leading-[1.75] text-ink/85">
+              <div className="mb-5 rounded-[14px] border border-brand-light/30 bg-brand-bg/30 p-3.5 text-center font-body text-[12.5px] leading-[1.75] text-ink/85">
                 <div className="mb-1 flex items-center justify-center">
                   <IconBulb />
                 </div>
@@ -716,7 +716,7 @@ export default function StatusClient() {
               <button
                 type="button"
                 onClick={leaveToHome}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[13.5px] font-body text-[14.5px] font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-95"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[13.5px] font-body text-[14.5px] font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-[0.97]"
               >
                 <IconHome />
                 <span>{lang === 'en' ? 'OK, back to home' : 'ঠিক আছে (হোমে ফিরে যান)'}</span>
@@ -742,14 +742,14 @@ export default function StatusClient() {
                   href={DEFAULT_FOOTER.social.wa}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-[13px] font-body text-sm font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-105 active:scale-95 no-underline"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-[13px] font-body text-sm font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-105 active:scale-[0.97] no-underline"
                 >
                   <IconWhatsApp />
                   <span>{t('WhatsApp এ যোগাযোগ করুন')}</span>
                 </a>
                 <button
                   onClick={retryOrder}
-                  className="w-full rounded-full border border-border-base bg-white py-[12px] font-body text-[13.5px] font-bold text-ink transition-all duration-brand hover:bg-surface-muted active:scale-95"
+                  className="w-full rounded-full border border-border-base bg-white py-[12px] font-body text-[13.5px] font-bold text-ink transition-all duration-brand hover:bg-surface-muted active:scale-[0.97]"
                 >
                   {t('আবার চেষ্টা করুন')}
                 </button>

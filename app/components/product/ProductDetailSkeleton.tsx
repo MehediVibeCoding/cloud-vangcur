@@ -22,7 +22,7 @@ import { GalleryBadge, PriceRow, StockLine, WarrantyBanner } from './ProductInfo
 // আসল পেজের (ProductDetailClient) আইকনগুলোর হুবহু কপি — স্কেলেটনে আসল রূপে দেখাতে
 function HeartIconTwin({ filled }: { filled: boolean }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
     </svg>
   );
@@ -80,7 +80,7 @@ export default function ProductDetailSkeleton({ imgCount, product }: ProductDeta
         {/* ---------- বাম কলাম: ছবি গ্যালারি ---------- */}
         <div>
           {/* বাইরের বাক্স আসল পেজের সাথে এক (bg-white + border + shadow + radius); ভেতরের রঙ স্থির */}
-          <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-[14px] border border-border-base bg-white shadow-sh1">
+          <div data-vt-hero className="relative flex aspect-square items-center justify-center overflow-hidden rounded-[14px] border border-border-base bg-white shadow-sh1">
             {product && <GalleryBadge sold={sold} badge={product.badge} />}
             <div className="relative h-full w-full bg-brand-bg/30">
               {cardImgIsUrl && (
@@ -132,7 +132,7 @@ export default function ProductDetailSkeleton({ imgCount, product }: ProductDeta
             <div className="mb-3">
               {[100, 66].map((w) => (
                 <div key={w} className="flex h-[28.875px] items-center sm:h-[33px]">
-                  <div className="h-[18px] animate-soft-pulse rounded-lg bg-surface-muted sm:h-5" style={{ width: `${w}%` }} />
+                  <div className="h-[18px] animate-soft-pulse rounded-[10px] bg-surface-muted sm:h-5" style={{ width: `${w}%` }} />
                 </div>
               ))}
             </div>
@@ -143,7 +143,7 @@ export default function ProductDetailSkeleton({ imgCount, product }: ProductDeta
             <PriceRow price={product.price} old={product.old} />
           ) : (
             <div className="mb-3 flex h-[42px] items-center gap-x-2.5 sm:h-12">
-              <div className="h-8 w-28 animate-soft-pulse rounded-lg bg-brand-light/30 sm:h-9" />
+              <div className="h-8 w-28 animate-soft-pulse rounded-[10px] bg-brand-light/30 sm:h-9" />
               <div className="h-4 w-16 animate-soft-pulse rounded bg-surface-muted" />
             </div>
           )}
@@ -215,7 +215,7 @@ export default function ProductDetailSkeleton({ imgCount, product }: ProductDeta
                 <HeartIconTwin filled={wished} />
               </span>
               <span className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-brand-light/30 bg-brand-bg/35 text-ink">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <circle cx="18" cy="5" r="2.6" />
                   <circle cx="6" cy="12" r="2.6" />
                   <circle cx="18" cy="19" r="2.6" />

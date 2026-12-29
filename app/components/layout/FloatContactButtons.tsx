@@ -100,7 +100,7 @@ export default function FloatContactButtons() {
           <span className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#25D366]">
             <WhatsAppIcon size={14} />
           </span>
-          <span className="-ml-2.5 whitespace-nowrap rounded-full border border-border-base/70 bg-white/95 py-1 pl-4 pr-3 font-body text-[10.5px] font-normal tracking-wide text-ink">
+          <span className="-ml-2.5 whitespace-nowrap rounded-full border border-border-base/70 bg-white/95 py-1 pl-4 pr-3 font-body text-[11px] font-normal tracking-wide text-ink">
             WhatsApp
           </span>
         </a>
@@ -115,7 +115,7 @@ export default function FloatContactButtons() {
           <span className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0084FF]">
             <MessengerIcon size={13} />
           </span>
-          <span className="-ml-2.5 whitespace-nowrap rounded-full border border-border-base/70 bg-white/95 py-1 pl-4 pr-3 font-body text-[10.5px] font-normal tracking-wide text-ink">
+          <span className="-ml-2.5 whitespace-nowrap rounded-full border border-border-base/70 bg-white/95 py-1 pl-4 pr-3 font-body text-[11px] font-normal tracking-wide text-ink">
             Messenger
           </span>
         </a>

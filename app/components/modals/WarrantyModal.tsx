@@ -49,7 +49,7 @@ function HeaderDecor() {
 
 function ArrowLinkIcon() {
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M7 17l9.2-9.2M17 17V8H8" />
     </svg>
   );
@@ -160,7 +160,7 @@ export default function WarrantyModal({ isOpen, onClose, warrantyText }: Warrant
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.18 } }}
             transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
             className="fixed inset-0 bg-ink/55 backdrop-blur-[3px]"
             onClick={onClose}
@@ -169,9 +169,9 @@ export default function WarrantyModal({ isOpen, onClose, warrantyText }: Warrant
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 8 }}
+            exit={{ opacity: 0, scale: 0.94, y: 8, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 flex max-h-[92vh] w-full max-w-[460px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
+            className="relative z-10 flex max-h-[92vh] supports-[height:100dvh]:max-h-[92dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
           >
             <div className="relative shrink-0 overflow-hidden border-b border-ink/10 px-6 pb-3.5 pt-5 text-left">
               <HeaderDecor />
@@ -190,10 +190,10 @@ export default function WarrantyModal({ isOpen, onClose, warrantyText }: Warrant
                   </div>
                 </div>
                 <motion.button
-                  whileTap={{ scale: 0.92 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                   onClick={onClose}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none"
+                  className="hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none"
                   aria-label={t('বন্ধ করুন')}
                 >
                   ✕
@@ -202,7 +202,7 @@ export default function WarrantyModal({ isOpen, onClose, warrantyText }: Warrant
             </div>
 
             <div className="sleek-scrollbar flex-1 overflow-y-auto px-6 pb-4 pt-4 space-y-3.5">
-              <div className="rounded-[16px] border border-white/90 bg-white/85 p-4 shadow-xs backdrop-blur-md">
+              <div className="rounded-[14px] border border-white/90 bg-white/85 p-4 shadow-xs backdrop-blur-md">
                 <h4 className="font-body text-[15px] font-bold text-ink leading-snug">
                   {content.title}
                 </h4>
@@ -281,7 +281,7 @@ export default function WarrantyModal({ isOpen, onClose, warrantyText }: Warrant
 
             <div className="shrink-0 px-6 pb-6 pt-2">
               <motion.button
-                whileTap={{ scale: 0.96 }}
+                whileTap={{ scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                 onClick={onClose}
                 className="w-full rounded-full bg-gradient-to-r from-info to-brand-light py-[13px] font-body text-[14.5px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] focus-visible:outline-none"

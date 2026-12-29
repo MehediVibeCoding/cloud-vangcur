@@ -77,7 +77,7 @@ function SolidStarIcon() {
 
 function PlusIcon({ className = '' }: { className?: string }) {
   return (
-    <svg className={className} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <line x1="12" y1="5" x2="12" y2="19" />
       <line x1="5" y1="12" x2="19" y2="12" />
     </svg>
@@ -102,7 +102,7 @@ function HeartIcon({ filled = false }: { filled?: boolean }) {
 
 function ChevronIcon({ dir }: { dir: 'left' | 'right' }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d={dir === 'left' ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} />
     </svg>
   );
@@ -110,7 +110,7 @@ function ChevronIcon({ dir }: { dir: 'left' | 'right' }) {
 
 function CameraPhotoIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
       <circle cx="12" cy="13" r="4" />
     </svg>
@@ -826,7 +826,7 @@ export default function ProductReviews({
 
       <SkeletonTransition isReady={!loading} skeleton={<ReviewGallerySkeleton />}>
       {galleryItems.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-[18px] border border-dashed border-border-base bg-surface-muted/50 p-6 text-center">
+        <div className="flex flex-col items-center justify-center rounded-[20px] border border-dashed border-border-base bg-surface-muted/50 p-6 text-center">
           <div className="mb-2 flex gap-1">
             {[1, 2, 3, 4, 5].map((star) => (
               <StarIcon key={star} filled={star <= Math.round(defaultRating)} />
@@ -924,7 +924,7 @@ export default function ProductReviews({
                         setActiveCardIdx(i);
                       }
                     }}
-                    className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[380px] w-[230px] min-[400px]:w-[245px] sm:h-[420px] sm:w-[270px] md:h-[450px] md:w-[290px] shrink-0 select-none overflow-hidden rounded-[24px] transition-all duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] [-webkit-tap-highlight-color:transparent] ${
+                    className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[380px] w-[230px] min-[400px]:w-[245px] sm:h-[420px] sm:w-[270px] md:h-[450px] md:w-[290px] shrink-0 select-none overflow-hidden rounded-[20px] transition-all duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] [-webkit-tap-highlight-color:transparent] ${
                       isActive
                         ? 'border border-white/85 shadow-sh1 ring-1 ring-black/[0.03] cursor-zoom-in'
                         : 'cursor-pointer opacity-70 hover:opacity-90'
@@ -975,7 +975,7 @@ export default function ProductReviews({
                             </p>
                           </div>
                           {isOwnPending && (
-                            <span className="rounded-full bg-amber-500/90 px-2 py-0.5 font-body text-[9px] font-bold text-white shadow-xs">
+                            <span className="rounded-full bg-amber-500/90 px-2 py-0.5 font-body text-[11px] font-bold text-white shadow-xs">
                               {t('অনুমোদনের অপেক্ষায়')}
                             </span>
                           )}
@@ -990,7 +990,7 @@ export default function ProductReviews({
                                 <span className="truncate">{item.userName}</span>
                                 {item.userId && verifiedMap[item.userId] && <VerifiedCustomerBadge />}
                               </div>
-                              <div className="flex items-center gap-1 font-body text-[10px] text-white/80 drop-shadow-sm">
+                              <div className="flex items-center gap-1 font-body text-[11px] text-white/80 drop-shadow-sm">
                                 <span>{dateStr}</span>
                               </div>
                             </div>
@@ -1000,10 +1000,10 @@ export default function ProductReviews({
                             type="button"
                             onClick={(e) => handleLikeClick(e, item.reviewId)}
                             aria-label={t('লাইক')}
-                            className={`relative flex h-7 items-center gap-1 rounded-full bg-black/40 px-2.5 backdrop-blur-md transition-transform before:absolute before:-inset-2.5 before:content-[''] [touch-action:manipulation] active:scale-90 ${isLiked ? 'text-[#FF5A6E]' : 'text-white'}`}
+                            className={`relative flex h-7 items-center gap-1 rounded-full bg-black/40 px-2.5 backdrop-blur-md transition-transform before:absolute before:-inset-2.5 before:content-[''] [touch-action:manipulation] active:scale-[0.97] ${isLiked ? 'text-[#FF5A6E]' : 'text-white'}`}
                           >
                             <AnimatedLikeHeart reviewId={item.reviewId} filled={isLiked} />
-                            <span className="font-body text-[10.5px] font-bold text-white">
+                            <span className="font-body text-[11px] font-bold text-white">
                               {item.likeCount || 0}
                             </span>
                           </button>
@@ -1018,7 +1018,7 @@ export default function ProductReviews({
                             ))}
                           </div>
                           {isOwnPending && (
-                            <span className="rounded-full bg-amber-500/90 px-2 py-0.5 font-body text-[9px] font-bold text-white shadow-xs">
+                            <span className="rounded-full bg-amber-500/90 px-2 py-0.5 font-body text-[11px] font-bold text-white shadow-xs">
                               {t('অনুমোদনের অপেক্ষায়')}
                             </span>
                           )}
@@ -1038,7 +1038,7 @@ export default function ProductReviews({
                                 <span className="truncate">{item.userName}</span>
                                 {item.userId && verifiedMap[item.userId] && <VerifiedCustomerBadge />}
                               </div>
-                              <div className="flex items-center gap-1 font-body text-[10px] text-muted">
+                              <div className="flex items-center gap-1 font-body text-[11px] text-muted">
                                 <span>{dateStr}</span>
                               </div>
                             </div>
@@ -1048,10 +1048,10 @@ export default function ProductReviews({
                             type="button"
                             onClick={(e) => handleLikeClick(e, item.reviewId)}
                             aria-label={t('লাইক')}
-                            className={`relative flex h-7 items-center gap-1 rounded-full px-2 transition-transform before:absolute before:-inset-2.5 before:content-[''] [touch-action:manipulation] active:scale-90 ${isLiked ? 'bg-red-50 text-[#FF5A6E]' : 'bg-surface-muted text-muted'}`}
+                            className={`relative flex h-7 items-center gap-1 rounded-full px-2 transition-transform before:absolute before:-inset-2.5 before:content-[''] [touch-action:manipulation] active:scale-[0.97] ${isLiked ? 'bg-red-50 text-[#FF5A6E]' : 'bg-surface-muted text-muted'}`}
                           >
                             <AnimatedLikeHeart reviewId={item.reviewId} filled={isLiked} />
-                            <span className="font-body text-[10.5px] font-bold">
+                            <span className="font-body text-[11px] font-bold">
                               {item.likeCount || 0}
                             </span>
                           </button>
@@ -1067,7 +1067,7 @@ export default function ProductReviews({
                             type="button"
                             onClick={(e) => handleAdminApprove(e, item.reviewId)}
                             title="Approve"
-                            className="rounded-full bg-emerald-600 px-2 py-0.5 font-body text-[9.5px] font-bold text-white hover:bg-emerald-500"
+                            className="rounded-full bg-emerald-600 px-2 py-0.5 font-body text-[11px] font-bold text-white hover:bg-emerald-500"
                           >
                             ✓
                           </button>
@@ -1077,7 +1077,7 @@ export default function ProductReviews({
                             type="button"
                             onClick={(e) => handleAdminReject(e, item.reviewId)}
                             title="Reject"
-                            className="rounded-full bg-amber-600 px-2 py-0.5 font-body text-[9.5px] font-bold text-white hover:bg-amber-500"
+                            className="rounded-full bg-amber-600 px-2 py-0.5 font-body text-[11px] font-bold text-white hover:bg-amber-500"
                           >
                             ✕
                           </button>
@@ -1105,7 +1105,7 @@ export default function ProductReviews({
                   type="button"
                   onClick={() => slide(-1)}
                   aria-label="Previous"
-                  className="absolute left-2 top-1/2 z-30 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-white/90 text-ink shadow-sh2 backdrop-blur-sm transition-all duration-brand hover:border-brand-light hover:bg-white active:scale-95 sm:flex"
+                  className="absolute left-2 top-1/2 z-30 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-white/90 text-ink shadow-sh2 backdrop-blur-sm transition-all duration-brand hover:border-brand-light hover:bg-white active:scale-[0.97] sm:flex"
                 >
                   <ChevronIcon dir="left" />
                 </button>
@@ -1113,7 +1113,7 @@ export default function ProductReviews({
                   type="button"
                   onClick={() => slide(1)}
                   aria-label="Next"
-                  className="absolute right-2 top-1/2 z-30 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-white/90 text-ink shadow-sh2 backdrop-blur-sm transition-all duration-brand hover:border-brand-light hover:bg-white active:scale-95 sm:flex"
+                  className="absolute right-2 top-1/2 z-30 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-white/90 text-ink shadow-sh2 backdrop-blur-sm transition-all duration-brand hover:border-brand-light hover:bg-white active:scale-[0.97] sm:flex"
                 >
                   <ChevronIcon dir="right" />
                 </button>
@@ -1142,7 +1142,7 @@ export default function ProductReviews({
               <button
                 type="button"
                 onClick={handleOpenWriteReview}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-light px-6 font-body text-xs font-bold text-white shadow-sh1 transition-brand duration-brand hover:bg-brand-light-hover active:scale-95"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-light px-6 font-body text-xs font-bold text-white shadow-sh1 transition-brand duration-brand hover:bg-brand-light-hover active:scale-[0.97]"
               >
                 <PlusIcon /> {t('আপনার রিভিউ যুক্ত করুন')}
               </button>
@@ -1158,7 +1158,7 @@ export default function ProductReviews({
           className="vc-kb-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px] animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setWriteModalOpen(false); }}
         >
-          <div role="dialog" aria-modal="true" aria-label={t('আপনার রিভিউ যুক্ত করুন')} className="w-full max-w-[460px] rounded-[22px] bg-white p-6 shadow-sh3">
+          <div role="dialog" aria-modal="true" aria-label={t('আপনার রিভিউ যুক্ত করুন')} className="w-full max-w-[460px] rounded-[20px] bg-white p-6 shadow-sh3">
             <div className="mb-4 flex items-center justify-between border-b border-border-base pb-3">
               <h3 className="flex items-center gap-2 font-body text-base font-bold text-ink">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-light text-white">
@@ -1170,9 +1170,9 @@ export default function ProductReviews({
                 type="button"
                 aria-label={t('বন্ধ করুন')}
                 onClick={() => setWriteModalOpen(false)}
-                whileTap={{ scale: 0.92 }}
+                whileTap={{ scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-ink"
+                className="hit-44 flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-ink"
               >
                 ✕
               </motion.button>
@@ -1199,7 +1199,7 @@ export default function ProductReviews({
                         whileHover={{ scale: 1.22 }}
                         whileTap={{ scale: 0.8 }}
                         transition={{ type: 'spring', stiffness: 500, damping: 16 }}
-                        className="rounded-md p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                        className="rounded-[10px] p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
                       >
                         <motion.span
                           key={isSelected ? `filled-${ratingPop}-${star}` : `star-${star}`}
@@ -1231,7 +1231,7 @@ export default function ProductReviews({
                   value={reviewText}
                   onChange={(e) => setReviewText(cleanTyping(e.target.value))}
                   placeholder={t('প্রোডাক্টের কোয়ালিটি ও ব্যবহারিক অভিজ্ঞতা বিস্তারিত লিখুন (কমপক্ষে ১০ অক্ষর)...')}
-                  className="w-full rounded-xl border border-border-base bg-white p-3 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
+                  className="w-full rounded-[14px] border border-border-base bg-white p-3 font-body text-[13.5px] text-ink outline-none transition-brand focus:border-brand-light"
                 />
               </div>
 
@@ -1244,7 +1244,7 @@ export default function ProductReviews({
                   onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
                   onDragLeave={() => setIsDragging(false)}
                   onDrop={handleDrop}
-                  className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 transition-colors ${
+                  className={`flex flex-col items-center justify-center rounded-[14px] border-2 border-dashed p-4 transition-colors ${
                     isDragging ? 'border-brand-light bg-brand-bg/20' : 'border-border-base bg-surface-muted/40'
                   }`}
                 >
@@ -1252,11 +1252,11 @@ export default function ProductReviews({
                     <div className="flex flex-wrap gap-2.5">
                       {previews.map((url, i) => (
                         <div key={i} className="relative">
-                          <img src={url} alt="Preview" className="h-16 w-16 rounded-lg border border-border-base object-cover shadow-sm" />
+                          <img src={url} alt="Preview" className="h-16 w-16 rounded-[10px] border border-border-base object-cover shadow-sm" />
                           <motion.button
                             type="button"
                             onClick={() => handleRemoveFile(i)}
-                            whileTap={{ scale: 0.92 }}
+                            whileTap={{ scale: 0.97 }}
                             transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                             className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white shadow"
                           >
@@ -1265,7 +1265,7 @@ export default function ProductReviews({
                         </div>
                       ))}
                       {previews.length < 3 && (
-                        <label className="flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-brand-light/50 bg-white/80 text-brand-light transition-colors hover:border-brand-light hover:bg-brand-bg/30" title={t('আরও ছবি যোগ করুন')} aria-label={t('আরও ছবি যোগ করুন')}>
+                        <label className="flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-[10px] border border-dashed border-brand-light/50 bg-white/80 text-brand-light transition-colors hover:border-brand-light hover:bg-brand-bg/30" title={t('আরও ছবি যোগ করুন')} aria-label={t('আরও ছবি যোগ করুন')}>
                           <PlusIcon />
                           <input
                             type="file"
@@ -1281,7 +1281,7 @@ export default function ProductReviews({
                     <label className="flex cursor-pointer flex-col items-center gap-1 text-center font-body text-xs text-muted hover:text-brand-light">
                       <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-bg/40 text-brand-light"><CameraPhotoIcon /></span>
                       <span className="font-semibold">{t('ছবি ড্র্যাগ করে আনুন অথবা ব্রাউজ করুন')}</span>
-                      <span className="text-[10.5px] text-muted/70">{t('(JPG, PNG, WEBP — সর্বোচ্চ ২০MB)')}</span>
+                      <span className="text-[11px] text-muted/70">{t('(JPG, PNG, WEBP — সর্বোচ্চ ২০MB)')}</span>
                       <input
                         type="file"
                         multiple
@@ -1295,7 +1295,7 @@ export default function ProductReviews({
               </div>
 
               {errorMessage && (
-                <div className="rounded-lg bg-red-50 p-2.5 font-body text-xs font-semibold text-red-600">
+                <div className="rounded-[10px] bg-red-50 p-2.5 font-body text-xs font-semibold text-red-600">
                   {errorMessage}
                 </div>
               )}
@@ -1318,7 +1318,7 @@ export default function ProductReviews({
           className="fixed inset-0 z-[1250] flex items-center justify-center bg-ink/60 p-4 backdrop-blur-[2px] animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setRejectedReviewNotice(null); }}
         >
-          <div role="dialog" aria-modal="true" aria-label={t('আপনার রিভিউটি গ্রহণ করা সম্ভব হয়নি')} className="w-full max-w-[420px] rounded-[24px] bg-white p-6 text-center shadow-sh3">
+          <div role="dialog" aria-modal="true" aria-label={t('আপনার রিভিউটি গ্রহণ করা সম্ভব হয়নি')} className="w-full max-w-[420px] rounded-[20px] bg-white p-6 text-center shadow-sh3">
             <h3 className="mb-1 font-body text-base font-bold text-ink">
               {t('আপনার রিভিউটি গ্রহণ করা সম্ভব হয়নি')}
             </h3>
@@ -1329,7 +1329,7 @@ export default function ProductReviews({
               {t('দুঃখিত, আপনার সাবমিট করা রিভিউটি আমাদের রিভিউ নীতিমালা ও গাইডলাইনের সাথে সামঞ্জস্যপূর্ণ না হওয়ায় অ্যাডমিন কর্তৃক প্রত্যাখ্যাত হয়েছে।')}
             </p>
             {rejectedReviewNotice.rejection_reason && (
-              <div className="mb-4 rounded-xl border border-red-200 bg-red-50/60 p-3 text-left font-body text-xs text-red-800">
+              <div className="mb-4 rounded-[14px] border border-red-200 bg-red-50/60 p-3 text-left font-body text-xs text-red-800">
                 <strong>{t('কারণ')}:</strong> {rejectedReviewNotice.rejection_reason}
               </div>
             )}
@@ -1375,7 +1375,7 @@ export default function ProductReviews({
           className="fixed inset-0 z-[1200] flex items-center justify-center bg-ink/60 p-4 backdrop-blur-[2px] animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setLimitModalOpen(false); }}
         >
-          <div role="dialog" aria-modal="true" aria-label={t('রিভিউ সীমা অতিক্রম করেছে')} className="w-full max-w-[400px] rounded-[24px] bg-white p-6 text-center shadow-sh3">
+          <div role="dialog" aria-modal="true" aria-label={t('রিভিউ সীমা অতিক্রম করেছে')} className="w-full max-w-[400px] rounded-[20px] bg-white p-6 text-center shadow-sh3">
             <h3 className="mb-2 font-body text-base font-bold text-ink">
               {t('রিভিউ সীমা অতিক্রম করেছে')}
             </h3>
@@ -1410,7 +1410,7 @@ export default function ProductReviews({
               <button
                 type="button"
                 onClick={resetZoom}
-                className="flex items-center gap-1 rounded-full bg-white/20 px-3 py-1.5 font-body text-xs font-bold text-white backdrop-blur-md hover:bg-white/30 active:scale-95"
+                className="flex items-center gap-1 rounded-full bg-white/20 px-3 py-1.5 font-body text-xs font-bold text-white backdrop-blur-md hover:bg-white/30 active:scale-[0.97]"
               >
                 <span>Reset (1x)</span>
               </button>
@@ -1418,9 +1418,9 @@ export default function ProductReviews({
             <motion.button
               type="button"
               onClick={closeLightbox}
-              whileTap={{ scale: 0.92 }}
+              whileTap={{ scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-md hover:bg-white hover:text-ink"
+              className="hit-44 flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-md hover:bg-white hover:text-ink"
               aria-label={t('বন্ধ করুন')}
             >
               ✕
@@ -1446,7 +1446,7 @@ export default function ProductReviews({
                 transition: isPanning ? 'none' : 'transform 0.2s cubic-bezier(0.25, 1, 0.5, 1)',
                 transformOrigin: 'center center',
               }}
-              className="max-h-[85vh] max-w-[92vw] rounded-xl object-contain shadow-2xl pointer-events-none select-none"
+              className="max-h-[85vh] supports-[height:100dvh]:max-h-[85dvh] max-w-[92vw] rounded-[14px] object-contain shadow-2xl pointer-events-none select-none"
               draggable={false}
             />
           </div>
@@ -1460,7 +1460,7 @@ export default function ProductReviews({
                 if (zoomScale <= 1.5) setZoomTranslate({ x: 0, y: 0 });
               }}
               disabled={zoomScale <= 1}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-lg font-bold text-white hover:bg-white/20 disabled:opacity-30 active:scale-90"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-lg font-bold text-white hover:bg-white/20 disabled:opacity-30 active:scale-[0.97]"
               aria-label="Zoom Out"
             >
               −
@@ -1472,7 +1472,7 @@ export default function ProductReviews({
               type="button"
               onClick={() => setZoomScale((prev) => Math.min(4, prev + 0.5))}
               disabled={zoomScale >= 4}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-lg font-bold text-white hover:bg-white/20 disabled:opacity-30 active:scale-90"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-lg font-bold text-white hover:bg-white/20 disabled:opacity-30 active:scale-[0.97]"
               aria-label="Zoom In"
             >
               +

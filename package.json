@@ -29,7 +29,7 @@
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.47.10",
     "critters": "^0.0.25",
-    "dompurify": "^3.2.4",
+    "dompurify": "^3.5.2",
     "motion": "^13.0.0",
     "next": "^16.4.2",
     "react": "^19.3.1",

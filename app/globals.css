@@ -1027,3 +1027,67 @@ html.vc-kb-open .vc-kb-overlay > *:not(.fixed) > *:not(.absolute),
 html.vc-kb-open .vc-kb-sheet > *:not(.absolute) {
   flex: 0 0 auto !important;
 }
+
+/* ══════════════ ডিজাইন সিস্টেম ফিক্স (ডিসেম্বর ২০২৬) ══════════════ */
+@layer components {
+  /* আগে এই ক্লাসের কোনো স্টাইলই তৈরি হতো না */
+  .transition-brand {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter;
+    transition-duration: 250ms;
+    transition-timing-function: cubic-bezier(.4,0,.2,1);
+  }
+  /* দেখতে একই থাকে, শুধু চাপার জায়গা বড় হয় (৩২px → ৪৪px) */
+  :where(.hit-44, .hit-40) { position: relative; }
+  .hit-44::before, .hit-40::before { content: ''; position: absolute; inset: -6px; border-radius: inherit; }
+  .hit-40::before { inset: -4px; }
+}
+
+h1, h2, h3, h4 { text-wrap: balance; }
+
+/* লাইট মোডে হালকা স্বচ্ছ বর্ডার (:where — focus/active বর্ডারের রঙ আগের মতোই জিতবে) */
+:where(html:not(.dark)) .border-border-base { border-color: rgba(15, 23, 42, .09); }
+
+/* ডার্ক মোড: ভাসমান প্যানেল কার্ডের চেয়ে হালকা */
+.dark [role="dialog"].bg-white,
+.dark [role="dialog"] > .bg-white { background-color: #1E2A45; }
+
+/* iPhone: ১৬px-এর ছোট ইনপুটে চাপ দিলে Safari স্ক্রিন জুম করে */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([class*="text-[2"]):not([class*="text-lg"]):not([class*="text-xl"]):not([class*="text-2xl"]),
+  textarea, select { font-size: 16px !important; }
+}
+
+/* Squircle কোণা — যে ব্রাউজার চেনে না সেখানে সাধারণ গোল কোণাই থাকবে */
+@supports (corner-shape: squircle) {
+  .rounded-\[14px\], .rounded-\[20px\], .rounded-\[28px\] { corner-shape: squircle; }
+}
+
+/* Spotlight ছবি স্ক্রল করলে ধীরে ধীরে পুরোটা খোলে */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .vc-scroll-expand {
+      animation: vcScrollExpand linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 40%;
+    }
+    @keyframes vcScrollExpand {
+      from { clip-path: inset(7% 6% round 28px); }
+      to { clip-path: inset(0 0 round 0px); }
+    }
+  }
+}
+
+/* ডেস্কটপ ইফেক্ট (app/components/DesktopFx.tsx) */
+@media (hover: hover) and (pointer: fine) {
+  [data-fx="spotlight"]::after {
+    content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
+    border-radius: inherit; transition: opacity .25s ease;
+    background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.28), transparent 65%);
+  }
+  [data-fx="spotlight"]:hover::after { opacity: 1; }
+  [data-fx="magnetic"] { transition-property: translate, background-color, box-shadow, transform; transition-duration: .2s; }
+}
+
+/* কার্ডের ছবি → প্রোডাক্ট পেজ */
+::view-transition-group(vc-hero) { animation-duration: .32s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }

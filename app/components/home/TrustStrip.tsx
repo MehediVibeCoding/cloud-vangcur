@@ -108,7 +108,7 @@ export default function TrustStrip() {
           transform: none !important;
         }
       `}</style>
-      <div className="grid grid-cols-3 gap-x-2 gap-y-0 rounded-2xl border border-white/70 bg-white/80 px-4 py-3 shadow-sh1 backdrop-blur-[10px] md:grid-cols-5 md:gap-x-4 md:px-7 md:py-4">
+      <div className="grid grid-cols-3 gap-x-2 gap-y-0 rounded-[14px] border border-white/70 bg-white/80 px-4 py-3 shadow-sh1 backdrop-blur-[10px] md:grid-cols-5 md:gap-x-4 md:px-7 md:py-4">
         {TRUST_ITEMS.map((item, i) => (
           <div
             key={item.label}
@@ -124,7 +124,7 @@ export default function TrustStrip() {
               <div className="truncate font-body text-[11px] font-bold text-ink md:text-[12.5px]">
                 {t(item.label)}
               </div>
-              <div className="truncate font-body text-[10px] text-muted md:text-[11px]">
+              <div className="truncate font-body text-[11px] text-muted md:text-[11px]">
                 {t(item.sub)}
               </div>
             </div>

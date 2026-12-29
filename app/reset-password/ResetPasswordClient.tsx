@@ -25,7 +25,7 @@ const lineIcon = {
 
 function IconLock() {
   return (
-    <svg {...lineIcon} width="16" height="16" strokeWidth={1.7}>
+    <svg {...lineIcon} width="16" height="16" strokeWidth={2}>
       <rect x="5" y="10.5" width="14" height="9" rx="2" />
       <path d="M7.5 10.5V7.8a4.5 4.5 0 0 1 9 0v2.7" />
     </svg>
@@ -33,7 +33,7 @@ function IconLock() {
 }
 function IconEye({ off }: { off?: boolean }) {
   return (
-    <svg {...lineIcon} width="17" height="17" strokeWidth={1.7}>
+    <svg {...lineIcon} width="17" height="17" strokeWidth={2}>
       <path d="M2.5 12S5.8 6 12 6s9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6z" />
       <circle cx="12" cy="12" r="2.6" />
       {off && <path d="M4 4l16 16" />}
@@ -51,7 +51,7 @@ function IconAlert() {
 }
 function IconCheck() {
   return (
-    <svg {...lineIcon} width="26" height="26" strokeWidth={1.8}>
+    <svg {...lineIcon} width="26" height="26" strokeWidth={2}>
       <circle cx="12" cy="12" r="9" />
       <path d="M8.5 12.3l2.4 2.4 4.8-5.4" />
     </svg>
@@ -270,7 +270,7 @@ export default function ResetPasswordClient() {
                 <FieldError text={confirmErr} />
               </div>
               {genErr && (
-                <div className="flex items-center gap-2 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2.5 font-body text-[12.5px] font-semibold text-[#B91C1C]">
+                <div className="flex items-center gap-2 rounded-[14px] border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2.5 font-body text-[12.5px] font-semibold text-[#B91C1C]">
                   <IconAlert />
                   <span>{genErr}</span>
                 </div>

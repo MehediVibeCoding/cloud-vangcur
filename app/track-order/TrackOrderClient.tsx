@@ -39,7 +39,7 @@ function ReceiptEmptySvgIcon({ className = '' }: { className?: string }) {
 
 function SparklesCrownSvgIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-brand-light">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-brand-light">
       <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
     </svg>
   );
@@ -180,7 +180,7 @@ export default function TrackOrderClient() {
                 </p>
                 <button
                   onClick={handleOpenLogin}
-                  className="rounded-full bg-gradient-to-r from-brand-light to-brand-light-hover px-7 py-2.5 font-body text-xs font-bold text-white shadow-sh2 transition-brand hover:brightness-[1.03] active:scale-95"
+                  className="rounded-full bg-gradient-to-r from-brand-light to-brand-light-hover px-7 py-2.5 font-body text-xs font-bold text-white shadow-sh2 transition-brand hover:brightness-[1.03] active:scale-[0.97]"
                 >
                   {t('লগইন করুন')}
                 </button>
@@ -193,7 +193,7 @@ export default function TrackOrderClient() {
                   ))}
                 </div>
 
-                <div className="rounded-[22px] border border-brand-light/35 bg-white/75 p-4 shadow-xs backdrop-blur-md">
+                <div className="rounded-[20px] border border-brand-light/35 bg-white/75 p-4 shadow-xs backdrop-blur-md">
                   <div className="flex items-start gap-3">
                     <SparklesCrownSvgIcon />
                     <div className="flex-1">
@@ -207,7 +207,7 @@ export default function TrackOrderClient() {
                       </p>
                       <button
                         onClick={handleOpenLogin}
-                        className="mt-2.5 inline-flex items-center gap-1 font-body text-[12.5px] font-extrabold text-brand-light transition-colors hover:text-brand-light-hover active:scale-95"
+                        className="mt-2.5 inline-flex items-center gap-1 font-body text-[12.5px] font-extrabold text-brand-light transition-colors hover:text-brand-light-hover active:scale-[0.97]"
                       >
                         <span>{lang === 'en' ? 'Login to Account →' : 'অ্যাকাউন্টে লগইন করুন →'}</span>
                       </button>

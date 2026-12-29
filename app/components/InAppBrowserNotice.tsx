@@ -128,7 +128,7 @@ export default function InAppBrowserNotice() {
       role="dialog"
       aria-live="polite"
       aria-label={en ? 'Open in Chrome' : 'ক্রোমে খুলুন'}
-      className="fixed inset-x-3 bottom-3 z-[1250] mx-auto max-w-[460px] rounded-2xl border border-brand-light/30 bg-white p-4 font-body shadow-sh3 dark:bg-[#0F172A] dark:text-[#F8FAFC]"
+      className="fixed inset-x-3 bottom-3 z-[1250] mx-auto max-w-[460px] rounded-[14px] border border-brand-light/30 bg-white p-4 font-body shadow-sh3 dark:bg-[#0F172A] dark:text-[#F8FAFC]"
     >
       <p className="text-[13.5px] font-bold leading-snug text-ink dark:text-[#F8FAFC]">
         {en
@@ -144,7 +144,7 @@ export default function InAppBrowserNotice() {
         <button
           type="button"
           onClick={openInChrome}
-          className="flex-1 rounded-full bg-brand-light px-4 py-2.5 text-[13px] font-extrabold text-white shadow-xs transition hover:bg-brand-light-hover active:scale-[0.98]"
+          className="flex-1 rounded-full bg-brand-light px-4 py-2.5 text-[13px] font-extrabold text-white shadow-xs transition hover:bg-brand-light-hover active:scale-[0.97]"
         >
           {en ? 'Open in Chrome' : 'ক্রোমে খুলুন'}
         </button>
@@ -152,7 +152,7 @@ export default function InAppBrowserNotice() {
           <button
             type="button"
             onClick={copyLink}
-            className="rounded-full border border-brand-light/40 px-3.5 py-2.5 text-[12.5px] font-bold text-brand-light transition active:scale-[0.98]"
+            className="rounded-full border border-brand-light/40 px-3.5 py-2.5 text-[12.5px] font-bold text-brand-light transition active:scale-[0.97]"
           >
             {copied ? (en ? 'Copied' : 'কপি হয়েছে') : en ? 'Copy link' : 'লিংক কপি'}
           </button>
@@ -160,7 +160,7 @@ export default function InAppBrowserNotice() {
         <button
           type="button"
           onClick={dismiss}
-          className="rounded-full px-3 py-2.5 text-[12.5px] font-bold text-slate-500 transition hover:text-slate-700 active:scale-[0.98] dark:text-slate-300"
+          className="rounded-full px-3 py-2.5 text-[12.5px] font-bold text-slate-500 transition hover:text-slate-700 active:scale-[0.97] dark:text-slate-300"
         >
           {en ? 'Later' : 'পরে'}
         </button>

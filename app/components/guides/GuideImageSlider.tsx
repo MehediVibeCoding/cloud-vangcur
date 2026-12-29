@@ -96,7 +96,7 @@ export default function GuideImageSlider({
         else if (e.key === 'ArrowRight') { e.preventDefault(); goTo(index + 1); }
       }}
     >
-      <div className={`relative w-full overflow-hidden rounded-2xl bg-brand-bg/40 ${frameClass}`}>
+      <div className={`relative w-full overflow-hidden rounded-[14px] bg-brand-bg/40 ${frameClass}`}>
         <div
           ref={scrollerRef}
           onScroll={handleScroll}
@@ -129,7 +129,7 @@ export default function GuideImageSlider({
           type="button"
           onClick={() => goTo(index - 1)}
           aria-label={prevLabel}
-          className="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-ink shadow-sh1 backdrop-blur-sm transition-transform active:scale-90"
+          className="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-ink shadow-sh1 backdrop-blur-sm transition-transform active:scale-[0.97]"
         >
           <GuideChevronIcon className="h-4 w-4 rotate-90" />
         </button>
@@ -137,7 +137,7 @@ export default function GuideImageSlider({
           type="button"
           onClick={() => goTo(index + 1)}
           aria-label={nextLabel}
-          className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-ink shadow-sh1 backdrop-blur-sm transition-transform active:scale-90"
+          className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-ink shadow-sh1 backdrop-blur-sm transition-transform active:scale-[0.97]"
         >
           <GuideChevronIcon className="h-4 w-4 -rotate-90" />
         </button>

@@ -107,7 +107,7 @@ function unmarkGalleryLiked(id: string) {
 
 function CameraPhotoIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
       <circle cx="12" cy="13" r="4" />
     </svg>
@@ -124,7 +124,7 @@ function HeartIcon({ filled = false }: { filled?: boolean }) {
 
 function ChevronIcon({ dir }: { dir: 'left' | 'right' }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d={dir === 'left' ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} />
     </svg>
   );
@@ -590,7 +590,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
     return (
       <section className="mx-auto mb-14 max-w-[1300px] px-4 sm:px-5 overflow-hidden">
         {headerBlock}
-        <div className="rounded-[22px] border border-border-base/80 bg-white/70 py-10 text-center font-body text-sm font-semibold text-muted shadow-xs backdrop-blur-sm">
+        <div className="rounded-[20px] border border-border-base/80 bg-white/70 py-10 text-center font-body text-sm font-semibold text-muted shadow-xs backdrop-blur-sm">
           <p>{t('এখনো কোনো রিভিউ নেই।')}</p>
         </div>
       </section>
@@ -678,7 +678,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
                         handleCardClick(i, r);
                       }
                     }}
-                    className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[360px] w-[220px] min-[400px]:w-[235px] sm:h-[420px] sm:w-[270px] md:h-[460px] md:w-[295px] shrink-0 overflow-hidden rounded-[24px] transition-all duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] [-webkit-tap-highlight-color:transparent] ${
+                    className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[360px] w-[220px] min-[400px]:w-[235px] sm:h-[420px] sm:w-[270px] md:h-[460px] md:w-[295px] shrink-0 overflow-hidden rounded-[20px] transition-all duration-[500ms] ease-[cubic-bezier(0.22,1,0.36,1)] [-webkit-tap-highlight-color:transparent] ${
                       isActive
                         ? 'border border-white/90 shadow-sh1 ring-1 ring-white/80 cursor-zoom-in'
                         : 'cursor-pointer hover:opacity-80'
@@ -717,7 +717,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
                         <div className="relative h-[36px] w-[36px]">
                           <button
                             type="button"
-                            className="relative flex h-full w-full items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md shadow-md transition-transform duration-200 before:absolute before:-inset-3 before:content-[''] [touch-action:manipulation] [-webkit-tap-highlight-color:transparent] hover:bg-black/65 active:scale-90"
+                            className="relative flex h-full w-full items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md shadow-md transition-transform duration-200 before:absolute before:-inset-3 before:content-[''] [touch-action:manipulation] [-webkit-tap-highlight-color:transparent] hover:bg-black/65 active:scale-[0.97]"
                             onClick={(e) => handleHeart(e, r)}
                             aria-label={t('লাইক')}
                           >
@@ -751,7 +751,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
 
             <button
               type="button"
-              className="absolute left-2 top-1/2 z-30 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-white/90 text-ink shadow-sh2 backdrop-blur-sm transition-all duration-brand hover:border-brand-light hover:bg-white active:scale-95 sm:flex cursor-pointer"
+              className="absolute left-2 top-1/2 z-30 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-white/90 text-ink shadow-sh2 backdrop-blur-sm transition-all duration-brand hover:border-brand-light hover:bg-white active:scale-[0.97] sm:flex cursor-pointer"
               onClick={() => slide(-1)}
               aria-label={t('আগের')}
             >
@@ -760,7 +760,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
 
             <button
               type="button"
-              className="absolute right-2 top-1/2 z-30 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-white/90 text-ink shadow-sh2 backdrop-blur-sm transition-all duration-brand hover:border-brand-light hover:bg-white active:scale-95 sm:flex cursor-pointer"
+              className="absolute right-2 top-1/2 z-30 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-white/90 text-ink shadow-sh2 backdrop-blur-sm transition-all duration-brand hover:border-brand-light hover:bg-white active:scale-[0.97] sm:flex cursor-pointer"
               onClick={() => slide(1)}
               aria-label={t('পরের')}
             >
@@ -804,7 +804,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
               <button
                 type="button"
                 onClick={resetZoom}
-                className="flex items-center gap-1 rounded-full bg-white/20 px-3 py-1.5 font-body text-xs font-bold text-white backdrop-blur-md hover:bg-white/30 active:scale-95 cursor-pointer"
+                className="flex items-center gap-1 rounded-full bg-white/20 px-3 py-1.5 font-body text-xs font-bold text-white backdrop-blur-md hover:bg-white/30 active:scale-[0.97] cursor-pointer"
               >
                 <span>Reset (1x)</span>
               </button>
@@ -812,9 +812,9 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
             <motion.button
               type="button"
               onClick={closeLightbox}
-              whileTap={{ scale: 0.92 }}
+              whileTap={{ scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-md hover:bg-white hover:text-ink cursor-pointer"
+              className="hit-44 flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-md hover:bg-white hover:text-ink cursor-pointer"
               aria-label={t('বন্ধ করুন')}
             >
               ✕
@@ -840,7 +840,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
                 transition: isPanning ? 'none' : 'transform 0.2s cubic-bezier(0.25, 1, 0.5, 1)',
                 transformOrigin: 'center center',
               }}
-              className="max-h-[85vh] max-w-[92vw] rounded-xl object-contain shadow-2xl pointer-events-none select-none"
+              className="max-h-[85vh] supports-[height:100dvh]:max-h-[85dvh] max-w-[92vw] rounded-[14px] object-contain shadow-2xl pointer-events-none select-none"
               draggable={false}
             />
           </div>
@@ -854,7 +854,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
                 if (zoomScale <= 1.5) setZoomTranslate({ x: 0, y: 0 });
               }}
               disabled={zoomScale <= 1}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-lg font-bold text-white hover:bg-white/20 disabled:opacity-30 active:scale-90 cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-lg font-bold text-white hover:bg-white/20 disabled:opacity-30 active:scale-[0.97] cursor-pointer"
               aria-label="Zoom Out"
             >
               −
@@ -866,7 +866,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
               type="button"
               onClick={() => setZoomScale((prev) => Math.min(4, prev + 0.5))}
               disabled={zoomScale >= 4}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-lg font-bold text-white hover:bg-white/20 disabled:opacity-30 active:scale-90 cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-lg font-bold text-white hover:bg-white/20 disabled:opacity-30 active:scale-[0.97] cursor-pointer"
               aria-label="Zoom In"
             >
               +

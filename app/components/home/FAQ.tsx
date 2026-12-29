@@ -8,7 +8,7 @@ import { renderLinkedText } from '@/lib/linkedText';
 
 function ChevronIcon({ className = '' }: { className?: string }) {
   return (
-    <svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M6 9l6 6 6-6" />
     </svg>
   );
@@ -16,7 +16,7 @@ function ChevronIcon({ className = '' }: { className?: string }) {
 
 function SupportHelpIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10" />
       <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
       <line x1="12" y1="17" x2="12.01" y2="17" />
@@ -69,7 +69,7 @@ export default function FAQ() {
             <div
               key={i}
               ref={(el) => { itemRefs.current[i] = el; }}
-              className={`overflow-hidden rounded-[16px] border transition-colors duration-200 [contain:paint_layout] [transform:translateZ(0)] ${
+              className={`overflow-hidden rounded-[14px] border transition-colors duration-200 [contain:paint_layout] [transform:translateZ(0)] ${
                 open
                   ? 'border-brand-light/50 bg-gradient-to-br from-[#F0F7FF] via-white to-white shadow-sh1 ring-1 ring-brand-light/20'
                   : 'border-border-base bg-gradient-to-br from-[#F0F7FF] via-white to-[#EFF6FE]/75 shadow-xs hover:border-brand-light/40'

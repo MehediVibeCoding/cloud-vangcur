@@ -40,7 +40,7 @@ function HeaderDecor() {
 
 function ClockIcon() {
   return (
-    <svg {...lineIcon} width="32" height="32" strokeWidth="1.9">
+    <svg {...lineIcon} width="32" height="32" strokeWidth="2">
       <circle cx="12" cy="12" r="9.5" />
       <polyline points="12 6.5 12 12 15.5 14" />
     </svg>
@@ -138,7 +138,7 @@ export default function PendingLockModal() {
 
         <motion.button
           type="button"
-          whileTap={{ scale: 0.96 }}
+          whileTap={{ scale: 0.97 }}
           transition={{ type: 'spring', stiffness: 500, damping: 25 }}
           onClick={close}
           className="relative z-10 mt-5 w-full rounded-full bg-gradient-to-r from-info to-brand-light py-[13px] font-body text-[14px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03]"

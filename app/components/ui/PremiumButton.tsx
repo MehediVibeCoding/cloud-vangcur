@@ -79,7 +79,7 @@ export default function PremiumButton({
   return (
     <motion.button
       // ক্লিক করামাত্র হালকা দেবে যাওয়া (স্প্রিং), ছেড়ে দিলে হালকা বাউন্স করে ফেরত
-      whileTap={disabled || isBusy || shouldReduceMotion ? undefined : { scale: 0.96 }}
+      whileTap={disabled || isBusy || shouldReduceMotion ? undefined : { scale: 0.97 }}
       transition={{ type: 'spring', stiffness: 500, damping: 25 }}
       disabled={disabled || isBusy}
       aria-busy={status === 'loading'}

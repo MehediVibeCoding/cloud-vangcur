@@ -7,7 +7,7 @@ export default function CheckoutLoading() {
       <DesktopBackdrop />
       <div className="relative z-10 mx-auto min-h-dvh w-full max-w-[580px] overflow-hidden bg-[#EFF6FE] sm:my-6 sm:min-h-0 sm:rounded-[28px] sm:shadow-sh3 sm:ring-1 sm:ring-border-base lg:min-h-0 lg:max-w-[580px] lg:rounded-[28px] lg:shadow-sh3 lg:ring-1 lg:ring-border-base">
         {/* ================= হেডার (গ্র্যাডিয়েন্ট + লক আইকন) ================= */}
-        <div className="rounded-b-[22px] rounded-t-none bg-gradient-to-br from-[#90C8FA] to-[#72B2F5] px-5 pb-3.5 pt-4">
+        <div className="rounded-b-[20px] rounded-t-none bg-gradient-to-br from-[#90C8FA] to-[#72B2F5] px-5 pb-3.5 pt-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <div className="h-8 w-8 shrink-0 animate-pulse rounded-full bg-white/70" />
@@ -42,27 +42,27 @@ export default function CheckoutLoading() {
           {/* পূর্ণ নাম */}
           <div className="mb-[15px] space-y-1.5">
             <div className="h-2.5 w-16 animate-pulse rounded bg-surface-muted" />
-            <div className="h-11 w-full animate-pulse rounded-[12px] bg-brand-bg/20" />
+            <div className="h-11 w-full animate-pulse rounded-[10px] bg-brand-bg/20" />
           </div>
           {/* ফোন নম্বর */}
           <div className="mb-[15px] space-y-1.5">
             <div className="h-2.5 w-32 animate-pulse rounded bg-surface-muted" />
-            <div className="h-11 w-full animate-pulse rounded-[12px] bg-brand-bg/20" />
+            <div className="h-11 w-full animate-pulse rounded-[10px] bg-brand-bg/20" />
           </div>
           {/* জেলা (select) */}
           <div className="mb-[15px] space-y-1.5">
             <div className="h-2.5 w-14 animate-pulse rounded bg-surface-muted" />
-            <div className="h-11 w-full animate-pulse rounded-[12px] bg-brand-bg/20" />
+            <div className="h-11 w-full animate-pulse rounded-[10px] bg-brand-bg/20" />
           </div>
           {/* সম্পূর্ণ ঠিকানা (textarea, ৩ লাইন) */}
           <div className="mb-[15px] space-y-1.5">
             <div className="h-2.5 w-40 animate-pulse rounded bg-surface-muted" />
-            <div className="h-[76px] w-full animate-pulse rounded-[12px] bg-brand-bg/20" />
+            <div className="h-[76px] w-full animate-pulse rounded-[10px] bg-brand-bg/20" />
           </div>
           {/* ইমেইল */}
           <div className="mb-[15px] space-y-1.5">
             <div className="h-2.5 w-44 animate-pulse rounded bg-surface-muted" />
-            <div className="h-11 w-full animate-pulse rounded-[12px] bg-brand-bg/20" />
+            <div className="h-11 w-full animate-pulse rounded-[10px] bg-brand-bg/20" />
           </div>
           {/* শিপিং অপশন কার্ড */}
           <div className="mb-[15px] space-y-1.5">

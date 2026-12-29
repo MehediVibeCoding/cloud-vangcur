@@ -14,6 +14,9 @@ import Analytics from './components/Analytics';
 import RegisterSW from './components/RegisterSW';
 import { getServerLang } from '@/lib/i18n/getServerLang';
 import { STATIC_ORIGIN, staticUrl } from '@/lib/staticUrl';
+import MotionProvider from '@/app/components/MotionProvider';
+import DialogFocusTrap from '@/app/components/DialogFocusTrap';
+import DesktopFx from '@/app/components/DesktopFx';
 
 const SITE_URL = 'https://vangcur.com';
 
@@ -193,6 +196,7 @@ export default async function RootLayout({
           aria-hidden="true"
           className="fixed inset-0 -z-10 bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white dark:from-[#090D16] dark:via-[#0F172A] dark:to-[#0B0F19]"
         />
+        <MotionProvider>
         {children}
         <Analytics />
         <StaleTabReload />
@@ -203,6 +207,9 @@ export default async function RootLayout({
         <KeyboardInsetFix />
         <CleanTrackingUrl />
         <RegisterSW />
+        <DialogFocusTrap />
+        <DesktopFx />
+        </MotionProvider>
       </body>
     </html>
   );

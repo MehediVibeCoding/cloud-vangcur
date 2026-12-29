@@ -140,7 +140,7 @@ export default function PostReceiveInfoModal() {
           role="dialog"
           aria-modal="true"
           aria-label={lang === 'en' ? 'Important: What to do After Delivery' : 'প্রোডাক্ট পাওয়ার পর করণীয়'}
-          className="no-scrollbar relative w-full max-w-[440px] max-h-[92vh] overflow-y-auto overflow-x-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 sm:p-7 text-center shadow-sh3 ring-1 ring-white/80 animate-section-reveal"
+          className="no-scrollbar relative w-full max-w-[440px] max-h-[92vh] supports-[height:100dvh]:max-h-[92dvh] overflow-y-auto overflow-x-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white p-6 sm:p-7 text-center shadow-sh3 ring-1 ring-white/80 animate-section-reveal"
         >
           <HeaderDecor />
 
@@ -158,7 +158,7 @@ export default function PostReceiveInfoModal() {
               : 'ওয়ারেন্টি ক্লেইম নির্বিঘ্নে করতে নিচের নিয়মগুলো অবশ্যই মেনে চলুন।'}
           </p>
 
-          <div className="relative z-10 mb-4 rounded-[12px] border border-white/90 bg-white/75 p-3.5 text-left shadow-xs backdrop-blur-md">
+          <div className="relative z-10 mb-4 rounded-[10px] border border-white/90 bg-white/75 p-3.5 text-left shadow-xs backdrop-blur-md">
             <div className="mb-3 flex items-center gap-1.5 font-body text-[11px] font-bold uppercase tracking-wider text-brand-light">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand-light" />
               {lang === 'en' ? 'Record Unboxing Video' : 'আনবক্সিং ভিডিও করুন'}
@@ -193,7 +193,7 @@ export default function PostReceiveInfoModal() {
           </div>
 
           <motion.button
-            whileTap={{ scale: 0.96 }}
+            whileTap={{ scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 500, damping: 25 }}
             onClick={close}
             className="relative z-10 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-info to-brand-light py-[13.5px] font-body text-[14.5px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03]"

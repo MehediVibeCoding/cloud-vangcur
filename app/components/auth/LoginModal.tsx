@@ -60,14 +60,14 @@ const lineIcon = {
 
 function IconClose() {
   return (
-    <svg {...lineIcon} width="16" height="16" strokeWidth={2.2}>
+    <svg {...lineIcon} width="16" height="16" strokeWidth={2}>
       <path d="M6 6l12 12M18 6L6 18" />
     </svg>
   );
 }
 function IconMail() {
   return (
-    <svg {...lineIcon} width="16" height="16" strokeWidth={1.7}>
+    <svg {...lineIcon} width="16" height="16" strokeWidth={2}>
       <path d="M4 6h16v12H4z" />
       <path d="M4.5 6.5L12 12.5l7.5-6" />
     </svg>
@@ -75,7 +75,7 @@ function IconMail() {
 }
 function IconLock() {
   return (
-    <svg {...lineIcon} width="16" height="16" strokeWidth={1.7}>
+    <svg {...lineIcon} width="16" height="16" strokeWidth={2}>
       <rect x="5" y="10.5" width="14" height="9" rx="2" />
       <path d="M7.5 10.5V7.8a4.5 4.5 0 0 1 9 0v2.7" />
     </svg>
@@ -83,7 +83,7 @@ function IconLock() {
 }
 function IconUser() {
   return (
-    <svg {...lineIcon} width="16" height="16" strokeWidth={1.7}>
+    <svg {...lineIcon} width="16" height="16" strokeWidth={2}>
       <circle cx="12" cy="8" r="3.4" />
       <path d="M5 20c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2" />
     </svg>
@@ -91,14 +91,14 @@ function IconUser() {
 }
 function IconPhone() {
   return (
-    <svg {...lineIcon} width="16" height="16" strokeWidth={1.7}>
+    <svg {...lineIcon} width="16" height="16" strokeWidth={2}>
       <path d="M6 3.5h3.2l1.3 4-2 1.6a11 11 0 0 0 5.4 5.4l1.6-2 4 1.3V17c0 1.4-1.2 2.5-2.6 2.3C10.5 18.4 5.6 13.5 4.7 7.1 4.5 5.7 5.6 3.5 6 3.5z" />
     </svg>
   );
 }
 function IconEye({ off }: { off?: boolean }) {
   return (
-    <svg {...lineIcon} width="17" height="17" strokeWidth={1.7}>
+    <svg {...lineIcon} width="17" height="17" strokeWidth={2}>
       <path d="M2.5 12S5.8 6 12 6s9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6z" />
       <circle cx="12" cy="12" r="2.6" />
       {off && <path d="M4 4l16 16" />}
@@ -136,7 +136,7 @@ function IconGmail() {
 }
 function IconArrowLeft() {
   return (
-    <svg {...lineIcon} width="12" height="12" strokeWidth={2.4}>
+    <svg {...lineIcon} width="12" height="12" strokeWidth={2}>
       <path d="M19 12H5M11 6l-6 6 6 6" />
     </svg>
   );
@@ -187,7 +187,7 @@ function CheckInboxScreen({ email, message, openLabel, openOtherLabel, spamHint,
       </div>
       <p className="font-body text-[14px] leading-relaxed text-ink">{message}</p>
       {inApp ? (
-        <p className="mt-4 rounded-2xl border border-brand-light/35 bg-white/85 p-3.5 font-body text-[13.5px] font-bold leading-relaxed text-ink">
+        <p className="mt-4 rounded-[14px] border border-brand-light/35 bg-white/85 p-3.5 font-body text-[13.5px] font-bold leading-relaxed text-ink">
           {lang === 'en'
             ? 'Open the Gmail or email app on your phone and tap the link. Then come back here.'
             : 'ফোনের Gmail বা ইমেইল অ্যাপ খুলে লিংকে ক্লিক করুন, তারপর এখানে ফিরে আসুন।'}
@@ -242,7 +242,7 @@ function HeaderDecor() {
 
 function ErrMsg({ text }: { text: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2.5 font-body text-[12.5px] font-semibold text-[#B91C1C]">
+    <div className="flex items-center gap-2 rounded-[14px] border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2.5 font-body text-[12.5px] font-semibold text-[#B91C1C]">
       <IconAlert />
       <span>{text}</span>
     </div>
@@ -643,7 +643,7 @@ export default function LoginModal({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.18 } }}
             transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
             className="fixed inset-0 bg-ink/55 backdrop-blur-[3px]"
             onClick={onClose}
@@ -652,22 +652,22 @@ export default function LoginModal({
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 8 }}
+            exit={{ opacity: 0, scale: 0.94, y: 8, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="no-scrollbar relative z-10 max-h-[92vh] w-full max-w-[400px] overflow-y-auto overflow-x-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
+            className="no-scrollbar relative z-10 max-h-[92vh] supports-[height:100dvh]:max-h-[92dvh] w-full max-w-[400px] overflow-y-auto overflow-x-hidden rounded-[28px] bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white shadow-sh3 ring-1 ring-white/80"
           >
             <div className={`relative overflow-hidden px-7 pt-8 text-center ${(mode === 'forgot' && forgotSubmitted) || (mode === 'register' && registerSent) ? 'pb-3' : 'pb-5'}`}>
               <HeaderDecor />
               <motion.button
-                whileTap={{ scale: 0.92 }}
+                whileTap={{ scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                 onClick={onClose}
                 title={t('বন্ধ করুন')}
                 aria-label={t('বন্ধ করুন')}
-                className="absolute right-3.5 top-3.5 z-[1] flex h-[32px] w-[32px] items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
+                className="hit-44 absolute right-3.5 top-3.5 z-[1] flex h-[32px] w-[32px] items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/60 shadow-sh1 backdrop-blur-[8px] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/50"
               >
                 <IconClose />
               </motion.button>

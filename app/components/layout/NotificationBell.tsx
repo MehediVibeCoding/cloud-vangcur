@@ -145,7 +145,7 @@ function IconStar({ className = '' }: { className?: string }) {
 
 function IconCrown({ className = '' }: { className?: string }) {
   return (
-    <svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 8l4 4 5-7 5 7 4-4-2 11H5L3 8z" />
     </svg>
   );
@@ -254,7 +254,7 @@ function NotificationRow({
           }}
           className="group flex items-center gap-3 bg-white px-4 py-3 transition-colors hover:bg-surface-muted/70"
         >
-          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tileColorForType(item.type)}`}>
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px] ${tileColorForType(item.type)}`}>
             {iconForType(item.type)}
           </span>
           <div className="min-w-0 flex-1">
@@ -296,7 +296,7 @@ function NotificationRow({
             </button>
           )}
 
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 text-muted ${!isMobile ? 'group-hover:hidden' : ''}`}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 text-muted ${!isMobile ? 'group-hover:hidden' : ''}`}>
             <path d="M9 18l6-6-6-6" />
           </svg>
         </Link>
@@ -511,7 +511,7 @@ export default function NotificationBell({ className = '' }: { className?: strin
     <div className={`relative ${className}`} ref={wrapRef}>
       <motion.button
         ref={btnRef}
-        whileTap={{ scale: 0.88 }}
+        whileTap={{ scale: 0.97 }}
         transition={{ type: 'spring', stiffness: 500, damping: 24 }}
         onClick={handleToggle}
         title={lang === 'en' ? 'Notifications' : 'নোটিফিকেশন'}
@@ -519,7 +519,7 @@ export default function NotificationBell({ className = '' }: { className?: strin
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls={open ? panelId : undefined}
-        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light cursor-pointer"
+        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light cursor-pointer"
       >
         <IconBell />
         {hasUnread && (
@@ -546,11 +546,12 @@ export default function NotificationBell({ className = '' }: { className?: strin
               role="dialog"
               aria-label={lang === 'en' ? 'Notifications' : 'নোটিফিকেশন'}
               tabIndex={-1}
-              initial={{ opacity: 0, y: 8, scale: 0.96 }}
+              initial={{ opacity: 0, y: -8, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.96 }}
+              exit={{ opacity: 0, y: -8, scale: 0.96, transition: { duration: 0.18 } }}
+              style={{ transformOrigin: 'top right' }}
               transition={{ type: 'spring', bounce: 0, duration: 0.26 }}
-              className="fixed inset-x-3 top-[84px] z-[960] max-h-[75vh] overflow-hidden rounded-[24px] border border-border-base bg-white shadow-sh3 outline-none sm:absolute sm:inset-x-auto sm:top-[calc(100%+20px)] sm:right-0 sm:w-[360px] sm:rounded-[22px]"
+              className="fixed inset-x-3 top-[84px] z-[960] max-h-[75vh] supports-[height:100dvh]:max-h-[75dvh] overflow-hidden rounded-[20px] border border-border-base bg-white shadow-sh3 outline-none sm:absolute sm:inset-x-auto sm:top-[calc(100%+20px)] sm:right-0 sm:w-[360px] sm:rounded-[20px]"
             >
               <div className="flex items-center justify-between border-b border-border-base bg-white px-4 py-3">
                 <span className="font-body text-[14px] font-extrabold text-ink">
@@ -559,9 +560,9 @@ export default function NotificationBell({ className = '' }: { className?: strin
                 <motion.button
                   onClick={() => setOpen(false)}
                   whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.88 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 480, damping: 28 }}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-border-base/70 bg-surface-muted text-muted shadow-2xs transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-500 sm:hidden cursor-pointer"
+                  className="hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-border-base/70 bg-surface-muted text-muted shadow-2xs transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-500 sm:hidden cursor-pointer"
                   aria-label={t('বন্ধ করুন')}
                 >
                   <IconCloseX />

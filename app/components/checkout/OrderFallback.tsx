@@ -10,7 +10,7 @@ export function WhatsAppOrderButton({ href, lang }: { href: string; lang: Lang }
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-[13.5px] font-body text-[15px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] active:scale-95"
+      className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-[13.5px] font-body text-[15px] font-bold text-white shadow-sh2 transition-[filter] duration-brand hover:brightness-[1.03] active:scale-[0.97]"
     >
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5Z" />
@@ -76,7 +76,7 @@ export function InlineNotice({ message, tone = 'warn' }: { message: string; tone
   return (
     <p
       role="alert"
-      className={`mt-3 rounded-[16px] border px-4 py-3 text-center font-body text-[12.5px] font-bold leading-[1.6] text-ink ${
+      className={`mt-3 rounded-[14px] border px-4 py-3 text-center font-body text-[12.5px] font-bold leading-[1.6] text-ink ${
         tone === 'info' ? 'border-sky-200 bg-sky-50' : 'border-amber-300/80 bg-amber-50'
       }`}
     >

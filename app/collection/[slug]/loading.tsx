@@ -8,7 +8,7 @@ export default function CollectionLoading() {
 
         <main className="mx-auto mb-11 mt-4 max-w-[1300px] px-5" aria-busy="true">
           <div className="mb-5 border-l-[3px] border-brand-light pl-3">
-            <div className="h-7 w-48 animate-pulse rounded-md bg-brand-bg/60" />
+            <div className="h-7 w-48 animate-pulse rounded-[10px] bg-brand-bg/60" />
           </div>
 
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">

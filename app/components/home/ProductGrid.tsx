@@ -25,7 +25,7 @@ function EmptyBoxIcon() {
 
 function ArrowRightIcon() {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M4.5 12h15M13 5.5 20 12l-7 6.5" />
     </svg>
   );
@@ -34,7 +34,7 @@ function ArrowRightIcon() {
 // "সকল প্রোডাক্ট দেখুন" CTA — "ওয়েবসাইটে ফিরে যান" বাটনের মতোই সিগনেচার গ্রেডিয়েন্ট পিল (একই উচ্চতা, ছায়া ও হোভার);
 // ডানে ছোট (২৮px) সাদা তীর-চিপ থাকে, যা বাটনের উচ্চতা বাড়ায় না। হোভারে শুধু তীর সামান্য ডানে সরে।
 const viewAllBtnClass =
-  'group relative inline-flex h-[49px] cursor-pointer items-center gap-3 whitespace-nowrap rounded-full bg-gradient-to-r from-info to-brand-light py-0 pl-6 pr-[10px] font-body text-[14.5px] font-bold text-white no-underline shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-95';
+  'group relative inline-flex h-[49px] cursor-pointer items-center gap-3 whitespace-nowrap rounded-full bg-gradient-to-r from-info to-brand-light py-0 pl-6 pr-[10px] font-body text-[14.5px] font-bold text-white no-underline shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-[0.97]';
 
 function ViewAllLabel({ children }: { children: React.ReactNode }) {
   return (

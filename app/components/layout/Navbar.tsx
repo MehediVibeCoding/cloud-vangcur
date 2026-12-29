@@ -92,7 +92,7 @@ function getNavbarInitials(name?: string | null): string {
 
 function SearchIcon({ className = '' }: { className?: string }) {
   return (
-    <svg className={className} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
+    <svg className={className} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
       <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
     </svg>
   );
@@ -129,9 +129,9 @@ function NavWishlistIcon({
 function SearchThumb({ imgVal }: { imgVal?: string }) {
   const isUrl = typeof imgVal === 'string' && (imgVal.startsWith('http://') || imgVal.startsWith('https://'));
   return (
-    <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-[9px] bg-surface-muted text-[22px]">
+    <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-surface-muted text-[22px]">
       {isUrl
-        ? <img src={optimizeCloudinaryUrl(imgVal, 120)} alt="" className="h-10 w-10 rounded-md object-cover" loading="lazy" decoding="async" />
+        ? <img src={optimizeCloudinaryUrl(imgVal, 120)} alt="" className="h-10 w-10 rounded-[10px] object-cover" loading="lazy" decoding="async" />
         : <span className="text-2xl">{imgVal || '📦'}</span>}
     </div>
   );
@@ -143,12 +143,12 @@ function CategoryIcon({ icon }: { icon?: string }) {
   if (isSvg) {
     return (
       <div
-        className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[9px] bg-brand-bg vc-cat-icon text-brand-light [&_svg]:!h-[22px] [&_svg]:!w-[22px]"
+        className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[10px] bg-brand-bg vc-cat-icon text-brand-light [&_svg]:!h-[22px] [&_svg]:!w-[22px]"
         dangerouslySetInnerHTML={{ __html: sanitizeSvgHtml(scopeSvgIds(brandifyCategoryIcon(icon), uid)) }}
       />
     );
   }
-  return <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[9px] bg-brand-bg text-xl">{icon || '📂'}</div>;
+  return <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[10px] bg-brand-bg text-xl">{icon || '📂'}</div>;
 }
 
 function matchCategoryList(cats: Category[], q: string): Category[] {
@@ -192,7 +192,7 @@ function SearchDefaultPanel({
     <div className="py-1.5">
       {recentSearches.length > 0 ? (
         <>
-          <div className="flex items-center justify-between px-3.5 pb-1.5 pt-1.5 text-[10.5px] font-bold uppercase tracking-[.5px] text-muted">
+          <div className="flex items-center justify-between px-3.5 pb-1.5 pt-1.5 text-[11px] font-bold uppercase tracking-[.5px] text-muted">
             <span>{t('সাম্প্রতিক অনুসন্ধান')}</span>
             <button type="button" className="cursor-pointer text-[11px] font-semibold uppercase text-brand-light hover:underline" onClick={(e) => { e.stopPropagation(); onClearRecent(); }}>{t('সব মুছুন')}</button>
           </div>
@@ -212,7 +212,7 @@ function SearchDefaultPanel({
                 </button>
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.92 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                   className="flex h-[16px] w-[16px] shrink-0 items-center justify-center rounded-full text-muted hover:bg-white hover:text-brand-light"
                   onClick={(e) => { e.stopPropagation(); onRemoveRecent(term); }}
@@ -227,7 +227,7 @@ function SearchDefaultPanel({
         </>
       ) : popularSearches.length > 0 && (
         <>
-          <div className="px-3.5 pb-1.5 pt-1.5 text-[10.5px] font-bold uppercase tracking-[.5px] text-muted">
+          <div className="px-3.5 pb-1.5 pt-1.5 text-[11px] font-bold uppercase tracking-[.5px] text-muted">
             {t('জনপ্রিয় সার্চ')}
           </div>
           <div className="flex flex-wrap gap-2 px-3.5 pb-2.5">
@@ -248,7 +248,7 @@ function SearchDefaultPanel({
       )}
       {popularCategories.length > 0 && (
         <>
-          <div className="flex items-center justify-between px-3.5 pb-2 pt-1.5 text-[10.5px] font-bold uppercase tracking-[.5px] text-muted">
+          <div className="flex items-center justify-between px-3.5 pb-2 pt-1.5 text-[11px] font-bold uppercase tracking-[.5px] text-muted">
             <span>{t('জনপ্রিয় ক্যাটাগরি')}</span>
           </div>
           <div className="grid grid-cols-4 gap-2 px-3.5 pb-3">
@@ -256,7 +256,7 @@ function SearchDefaultPanel({
               <button
                 type="button"
                 key={c.id}
-                className="flex flex-col items-center gap-1.5 rounded-[12px] p-1.5 text-center transition-colors hover:bg-surface-muted"
+                className="flex flex-col items-center gap-1.5 rounded-[10px] p-1.5 text-center transition-colors hover:bg-surface-muted"
                 onClick={() => onGoToCat(c.id)}
               >
                 <CategoryIcon icon={c.icon} />
@@ -295,7 +295,7 @@ function SearchDropdown({
   const catName = (catId: string) => (catResults.find((c) => c.id === catId) || {}).name || catId;
   return (
     <div
-      className={`search-dropdown-reveal search-dropdown-glass ${positioned ? `absolute z-[1100] ${wide ? '-left-5 -right-5' : 'left-0 right-0'}` : 'relative z-[1100] w-full'} ${tall ? 'max-h-[55vh]' : 'max-h-[420px]'} flex flex-col overflow-hidden rounded-[14px] border border-white/60 bg-white/95 shadow-sh1 backdrop-blur-[8px]`}
+      className={`search-dropdown-reveal search-dropdown-glass ${positioned ? `absolute z-[1100] ${wide ? '-left-5 -right-5' : 'left-0 right-0'}` : 'relative z-[1100] w-full'} ${tall ? 'max-h-[55vh] supports-[height:100dvh]:max-h-[55dvh]' : 'max-h-[420px]'} flex flex-col overflow-hidden rounded-[14px] border border-white/60 bg-white/95 shadow-sh1 backdrop-blur-[8px]`}
       style={positioned ? { top: 'calc(100% + 14px)' } : undefined}
     >
       {isDefaultView ? (
@@ -324,11 +324,11 @@ function SearchDropdown({
           <div className="sleek-scrollbar flex-1 overflow-y-auto">
             {searchResults.length > 0 && (
               <>
-                <div className="flex items-center justify-between border-b border-border-base px-3.5 pb-1.5 pt-2 text-[10.5px] font-bold uppercase tracking-[.5px] text-muted">
+                <div className="flex items-center justify-between border-b border-border-base px-3.5 pb-1.5 pt-2 text-[11px] font-bold uppercase tracking-[.5px] text-muted">
                   <span aria-live="polite">{lang === 'en' ? `${searchResults.length} products found` : `${searchResults.length}টি পণ্য পাওয়া গেছে`}</span>
                   <button type="button" className="cursor-pointer text-[11px] font-semibold uppercase text-brand-light hover:underline" onClick={onGoToSearch}>{t('সব দেখুন →')}</button>
                 </div>
-                <div className="px-3.5 pb-1 pt-1.5 text-[10.5px] font-bold uppercase tracking-[.7px] text-muted">{t('পণ্য')}</div>
+                <div className="px-3.5 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-[.7px] text-muted">{t('পণ্য')}</div>
                 {searchResults.map((p) => (
                   <Link prefetch={false}
                     key={p.id}
@@ -351,7 +351,7 @@ function SearchDropdown({
             {catResults.length > 0 && (
               <>
                 {searchResults.length > 0 && <div className="mx-3.5 my-1 h-px bg-border-base" />}
-                <div className="px-3.5 pb-1 pt-2 text-[10.5px] font-bold uppercase tracking-[.7px] text-muted">{t('ক্যাটাগরি')}</div>
+                <div className="px-3.5 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[.7px] text-muted">{t('ক্যাটাগরি')}</div>
                 {catResults.map((c) => (
                   <button type="button" key={c.id} className="flex w-full cursor-pointer items-center gap-3 px-3.5 py-[9px] text-left transition-colors hover:bg-surface-muted" onClick={() => onGoToCat(c.id)}>
                     <CategoryIcon icon={c.icon} />
@@ -367,7 +367,7 @@ function SearchDropdown({
           {searchResults.length > 0 && (
             <div className="shrink-0 border-t border-border-base px-3.5 py-2.5 text-center">
               <button
-                className="flex w-full min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-lg bg-brand-light px-3 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-brand-light-hover"
+                className="flex w-full min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-[10px] bg-brand-light px-3 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-brand-light-hover"
                 onClick={onGoToSearch}
               >
                 <span className="shrink-0"><SearchIcon /></span>
@@ -898,7 +898,7 @@ export default function Navbar({
                   className={`absolute left-0 top-0 h-full w-full rounded-full transition-[left,width] duration-300 ease-out ${desktopSearchExpanded ? 'z-[1000]' : ''}`}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <svg className="pointer-events-none absolute left-[13px] top-1/2 -translate-y-1/2 text-brand-light/70" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <svg className="pointer-events-none absolute left-[13px] top-1/2 -translate-y-1/2 text-brand-light/70" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                     <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
                   </svg>
                   <input
@@ -929,7 +929,7 @@ export default function Navbar({
                       <motion.button
                         type="button"
                         onClick={() => { if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current); setSearchQuery(''); setSearchResults([]); setCatResults([]); setShowDropdown(false); }}
-                        whileTap={{ scale: 0.92 }}
+                        whileTap={{ scale: 0.97 }}
                         transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                         className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-bg text-brand-light transition-colors hover:bg-brand-light hover:text-white"
                         title={t('মুছুন')}
@@ -961,21 +961,21 @@ export default function Navbar({
 
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <motion.button
-                  whileTap={{ scale: 0.88 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
+                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
                   onClick={onWishClick}
                   title="Wishlist"
                   aria-label={`${lang === 'en' ? 'Wishlist' : 'উইশলিস্ট'}${wishCount > 0 ? ` (${wishCount})` : ''}`}
                 >
                   <NavWishlistIcon wrapRef={wishIconWrapRef} liquidPhase={wishLiquidPhase} />
-                  <span className={`absolute right-[2px] top-[2px] h-[15px] w-[15px] items-center justify-center rounded-full bg-brand-light text-[9px] font-bold text-white ${wishCount > 0 ? 'flex animate-badge-hot-glow' : 'hidden'}`}>{wishCount}</span>
+                  <span className={`absolute right-[2px] top-[2px] h-[15px] w-[15px] items-center justify-center rounded-full bg-brand-light text-[10px] font-bold text-white ${wishCount > 0 ? 'flex animate-badge-hot-glow' : 'hidden'}`}>{wishCount}</span>
                 </motion.button>
 
                 <motion.button
-                  whileTap={{ scale: 0.88 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
+                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
                   ref={cartBtnRef}
                   onClick={onCartClick}
                   title={t('কার্ট')}
@@ -985,7 +985,7 @@ export default function Navbar({
                     <circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" />
                     <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
                   </svg>
-                  <span className={`absolute right-[2px] top-[2px] h-[15px] w-[15px] items-center justify-center rounded-full bg-brand-light text-[9px] font-bold text-white ${cartCount > 0 ? 'flex animate-badge-hot-glow' : 'hidden'}`}>{cartCount}</span>
+                  <span className={`absolute right-[2px] top-[2px] h-[15px] w-[15px] items-center justify-center rounded-full bg-brand-light text-[10px] font-bold text-white ${cartCount > 0 ? 'flex animate-badge-hot-glow' : 'hidden'}`}>{cartCount}</span>
                 </motion.button>
 
                 {currentUser ? (
@@ -994,20 +994,20 @@ export default function Navbar({
                   // এখন সবখানেই (হোম পেজের মতোই) অ্যাভাটার + নাম একসাথে দেখাবে —
                   // "ফিরে যান" বাটন দেখানো না-দেখানোর সাথে এর কোনো সম্পর্ক নেই।
                   <motion.button
-                    whileTap={{ scale: 0.95 }}
+                    whileTap={{ scale: 0.97 }}
                     transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                     className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surface-muted p-1 pr-3 font-body text-[13px] font-semibold text-ink transition-colors hover:bg-border-base"
                     onClick={handleAccountClick}
                     title={currentUser.name || t('আমার অ্যাকাউন্ট')}
                   >
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-light text-[10.5px] font-bold text-white shadow-sh1">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-light text-[11px] font-bold text-white shadow-sh1">
                       {getNavbarInitials(currentUser.name)}
                     </div>
                     <span className="font-bold">{formatNavbarName(currentUser.name) || t('অ্যাকাউন্ট')}</span>
                   </motion.button>
                 ) : (
                   <motion.button
-                    whileTap={{ scale: 0.95 }}
+                    whileTap={{ scale: 0.97 }}
                     transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                     className="flex h-9 shrink-0 items-center justify-center rounded-full bg-brand-light px-3.5 font-body text-[13px] font-semibold text-white shadow-sh1 transition-all hover:bg-brand-light-hover hover:shadow-sh2 max-[400px]:px-2.5 max-[400px]:text-[12px] md:px-[18px]"
                     onClick={onLoginClick}
@@ -1017,9 +1017,9 @@ export default function Navbar({
                 )}
 
                 <motion.button
-                  whileTap={{ scale: 0.88 }}
+                  whileTap={{ scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-                  className="hidden min-[401px]:flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
+                  className="hidden min-[401px]:flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light"
                   onClick={handleTrackClick}
                   title={t('অর্ডার ট্র্যাক করুন')}
                   aria-label={t('অর্ডার ট্র্যাক করুন')}
@@ -1032,7 +1032,7 @@ export default function Navbar({
 
                 <button
                   ref={mobileSearchToggleRef}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light md:hidden"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-ink transition-colors hover:bg-surface-muted hover:text-brand-light md:hidden"
                   onClick={(e) => {
                     e.stopPropagation();
                     initSearchData();
@@ -1045,7 +1045,7 @@ export default function Navbar({
                   aria-label={lang === 'en' ? 'Search' : 'সার্চ'}
                   aria-expanded={mobileSearchOpen}
                 >
-                  <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                     <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
                   </svg>
                 </button>
@@ -1060,9 +1060,9 @@ export default function Navbar({
           className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out ${mobileSearchOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'}`}
         >
           <div className="min-h-0 overflow-hidden">
-            <div className="navbar-glass relative z-[900] -mt-px rounded-b-[22px] border border-t-0 border-white/60 bg-white/80 px-5 pb-3 pt-2 backdrop-blur-[8px]">
+            <div className="navbar-glass relative z-[900] -mt-px rounded-b-[20px] border border-t-0 border-white/60 bg-white/80 px-5 pb-3 pt-2 backdrop-blur-[8px]">
               <div className="relative" onClick={(e) => e.stopPropagation()}>
-                <svg className="pointer-events-none absolute left-[13px] top-1/2 -translate-y-1/2 text-brand-light/70" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                <svg className="pointer-events-none absolute left-[13px] top-1/2 -translate-y-1/2 text-brand-light/70" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                   <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
                 </svg>
                 <input
@@ -1096,7 +1096,7 @@ export default function Navbar({
                   // ব্যবহার হয় — স্টাইল অপরিবর্তিত, শুধু পজিশন আর নড়ে না।
                   <div className="absolute inset-y-0 right-2.5 flex items-center">
                     <motion.button
-                      whileTap={{ scale: 0.92 }}
+                      whileTap={{ scale: 0.97 }}
                       transition={{ type: 'spring', stiffness: 480, damping: 28 }}
                       className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-bg text-brand-light transition-colors hover:bg-brand-light hover:text-white"
                       onClick={() => { if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current); setSearchQuery(''); setSearchResults([]); setCatResults([]); setShowDropdown(false); }}

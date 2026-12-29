@@ -14,7 +14,7 @@ function Bar({ className = '' }: { className?: string }) {
 }
 
 function Block({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-xl bg-surface-muted ${className}`} />;
+  return <div className={`animate-pulse rounded-[14px] bg-surface-muted ${className}`} />;
 }
 
 /** একটা OrderCard-এর শেপ নকল করা স্কেলেটন — আসল OrderCard-এর মতোই বর্ডার+radius+padding-ওয়ালা
@@ -22,7 +22,7 @@ function Block({ className = '' }: { className?: string }) {
  * টাইমলাইনের ৪টা ধাপের জায়গাও রাখা হয়েছে যাতে কনটেন্ট আসার পর হাইট না বাড়ে */
 function OrderCardSkeleton() {
   return (
-    <div className="rounded-2xl border border-border-base p-4">
+    <div className="rounded-[14px] border border-border-base p-4">
       {/* Header: অর্ডার# + নাম|তারিখ */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pb-2.5">
         <Bar className="h-3.5 w-20" />
@@ -44,7 +44,7 @@ function OrderCardSkeleton() {
 
       {/* আইটেম */}
       <div className="flex items-start gap-3">
-        <Block className="h-12 w-12 shrink-0 !rounded-xl" />
+        <Block className="h-12 w-12 shrink-0 !rounded-[14px]" />
         <div className="min-w-0 flex-1 space-y-1.5 pt-0.5">
           <Bar className="h-3 w-4/5" />
           <Bar className="h-2.5 w-1/2" />
@@ -91,9 +91,9 @@ export function ReviewGallerySkeleton() {
   return (
     <div className="mx-auto w-full max-w-[960px] overflow-hidden py-2" aria-hidden="true">
       <div className="flex h-[410px] items-center justify-center gap-3 sm:h-[440px] sm:gap-4 md:h-[470px]">
-        <Block className="hidden h-[323px] w-[196px] shrink-0 opacity-60 min-[400px]:block sm:h-[357px] sm:w-[230px] md:h-[383px] md:w-[247px] !rounded-[24px]" />
-        <Block className="h-[380px] w-[230px] shrink-0 min-[400px]:w-[245px] sm:h-[420px] sm:w-[270px] md:h-[450px] md:w-[290px] !rounded-[24px]" />
-        <Block className="hidden h-[323px] w-[196px] shrink-0 opacity-60 min-[400px]:block sm:h-[357px] sm:w-[230px] md:h-[383px] md:w-[247px] !rounded-[24px]" />
+        <Block className="hidden h-[323px] w-[196px] shrink-0 opacity-60 min-[400px]:block sm:h-[357px] sm:w-[230px] md:h-[383px] md:w-[247px] !rounded-[20px]" />
+        <Block className="h-[380px] w-[230px] shrink-0 min-[400px]:w-[245px] sm:h-[420px] sm:w-[270px] md:h-[450px] md:w-[290px] !rounded-[20px]" />
+        <Block className="hidden h-[323px] w-[196px] shrink-0 opacity-60 min-[400px]:block sm:h-[357px] sm:w-[230px] md:h-[383px] md:w-[247px] !rounded-[20px]" />
       </div>
     </div>
   );
@@ -102,7 +102,7 @@ export function ReviewGallerySkeleton() {
 /** প্রশ্নোত্তর (Q&A) কার্ড স্কেলেটন */
 function QnACardSkeleton() {
   return (
-    <div className="rounded-brand border border-border-base bg-white p-4 shadow-sh1">
+    <div className="rounded-[10px] border border-border-base bg-white p-4 shadow-sh1">
       <div className="flex items-start gap-3">
         <Block className="h-9 w-9 shrink-0 !rounded-full" />
         <div className="min-w-0 flex-1 space-y-2">
@@ -166,7 +166,7 @@ export function InvoiceLoadingSkeleton() {
             {/* কাস্টমার ডিটেইলস */}
             <div className="mb-4">
               <Bar className="mb-1.5 h-2.5 w-32" />
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+              <div className="rounded-[14px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
                 <div className="mb-2.5 flex gap-3">
                   <Bar className="h-3 w-1/2" />
                   <Bar className="h-3 w-1/2" />
@@ -184,7 +184,7 @@ export function InvoiceLoadingSkeleton() {
               <div className="mb-2.5 space-y-3 border-b border-[#E2E8F0] pb-2.5">
                 {[1, 2].map((i) => (
                   <div key={i} className="flex items-center gap-2">
-                    <Block className="h-8 w-8 shrink-0 !rounded-lg" />
+                    <Block className="h-8 w-8 shrink-0 !rounded-[10px]" />
                     <Bar className="h-3 flex-1" />
                     <Bar className="h-3 w-12 shrink-0" />
                   </div>
@@ -204,7 +204,7 @@ export function InvoiceLoadingSkeleton() {
             <Bar className="mb-3.5 h-7 w-full !rounded-full bg-brand-bg/50" />
 
             {/* নোটিস বক্স */}
-            <Block className="mb-3.5 h-11 w-full !rounded-xl bg-brand-bg/40" />
+            <Block className="mb-3.5 h-11 w-full !rounded-[14px] bg-brand-bg/40" />
 
             {/* ফুটার: কন্টাক্ট + সোশ্যাল আইকন + ব্র্যান্ড নাম */}
             <div className="border-t border-[#F1F5F9] pt-3 text-center">
@@ -257,7 +257,7 @@ function NavIconSkeleton({
 export function SearchIconSkeleton({ className = '' }: { className?: string }) {
   return (
     <NavIconSkeleton size={20} className={className}>
-      <g strokeWidth="2.2" strokeLinecap="round">
+      <g strokeWidth="2" strokeLinecap="round">
         <circle cx="11" cy="11" r="8" />
         <path d="M21 21l-4.35-4.35" />
       </g>
@@ -302,7 +302,7 @@ export function TrackIconSkeleton({ className = '' }: { className?: string }) {
 export function CrownIconSkeleton({ className = '' }: { className?: string }) {
   return (
     <NavIconSkeleton size={17} className={className}>
-      <path strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
+      <path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
     </NavIconSkeleton>
   );
 }

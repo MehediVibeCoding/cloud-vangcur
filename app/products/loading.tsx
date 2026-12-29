@@ -13,7 +13,7 @@ export default function ProductsLoading() {
         <main className="mx-auto mb-11 mt-4 max-w-[1300px] px-5" aria-busy="true">
           {/* হেডিং — আসল h1-এর বাঁ-বর্ডার সহ; লেখা ক্যাটাগরি-ভেদে বদলায় তাই বারটা স্কেলেটন */}
           <div className="mb-5 border-l-[3px] border-brand-light pl-3">
-            <div className="h-7 w-40 animate-pulse rounded-md bg-brand-bg/60" />
+            <div className="h-7 w-40 animate-pulse rounded-[10px] bg-brand-bg/60" />
           </div>
 
           {/* কার্ড গ্রিড — ProgressiveProductGrid-এর একই ক্লাস ও কার্ড-শেপ */}
