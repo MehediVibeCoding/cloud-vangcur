@@ -16,6 +16,8 @@ const OUT = '.open-next/static-site';
 
 const COPY_DIRS = ['_next/static', 'brands'];
 const COPY_FILES = [
+  // ওয়েলকাম ইন্ট্রোর অ্যানিমেশন (lib/introGate.ts)
+  'intro/vc-intro.js',
   'footer-illustration-desktop.webp',
   'footer-illustration-mobile.webp',
   'vangcur-team-avatar.png',
@@ -81,6 +83,8 @@ const headers = `/*
   Cache-Control: public, max-age=604800
 /fonts/noto-sans-bengali-digits-v1.woff2
   Cache-Control: public, max-age=31536000, immutable
+/intro/*
+  Cache-Control: public, max-age=604800
 /build-id.json
   Cache-Control: no-store
 `;

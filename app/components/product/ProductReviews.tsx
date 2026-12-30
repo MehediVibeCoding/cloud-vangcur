@@ -1000,7 +1000,7 @@ export default function ProductReviews({
                             type="button"
                             onClick={(e) => handleLikeClick(e, item.reviewId)}
                             aria-label={t('লাইক')}
-                            className={`relative flex h-7 items-center gap-1 rounded-full bg-black/40 px-2.5 backdrop-blur-md transition-transform before:absolute before:-inset-2.5 before:content-[''] [touch-action:manipulation] active:scale-[0.97] ${isLiked ? 'text-[#FF5A6E]' : 'text-white'}`}
+                            className={`relative flex h-7 items-center gap-1 rounded-full bg-black/50 px-2.5 transition-transform before:absolute before:-inset-2.5 before:content-[''] [touch-action:manipulation] active:scale-[0.97] ${isLiked ? 'text-[#FF5A6E]' : 'text-white'}`}
                           >
                             <AnimatedLikeHeart reviewId={item.reviewId} filled={isLiked} />
                             <span className="font-body text-[11px] font-bold text-white">
@@ -1010,7 +1010,7 @@ export default function ProductReviews({
                         </div>
                       </div>
                     ) : (
-                      <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-br from-[#E0F2FE]/90 via-white to-[#F0F9FF]/95 p-5 backdrop-blur-md dark:from-[#16233A]/95 dark:via-[#131D31] dark:to-[#16233A]/95">
+                      <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-br from-[#E0F2FE]/90 via-white to-[#F0F9FF]/95 p-5 dark:from-[#16233A]/95 dark:via-[#131D31] dark:to-[#16233A]/95">
                         <div className="flex items-center justify-between">
                           <div className="flex gap-0.5">
                             {[1, 2, 3, 4, 5].map((star) => (
@@ -1061,7 +1061,7 @@ export default function ProductReviews({
 
                     {/* মডারেশন কন্ট্রোলস */}
                     {(isAdmin || (currentUser?.id && item.userId === currentUser.id)) && (
-                      <div className="absolute right-2.5 top-2.5 z-20 flex items-center gap-1 rounded-full bg-black/75 p-1 backdrop-blur-md">
+                      <div className="absolute right-2.5 top-2.5 z-20 flex items-center gap-1 rounded-full bg-black/75 p-1">
                         {isAdmin && !item.isApproved && (
                           <button
                             type="button"
@@ -1155,7 +1155,7 @@ export default function ProductReviews({
       {/* Write Review Modal */}
       {writeModalOpen && (
         <div
-          className="vc-kb-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px] animate-section-reveal"
+          className="vc-kb-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setWriteModalOpen(false); }}
         >
           <div role="dialog" aria-modal="true" aria-label={t('আপনার রিভিউ যুক্ত করুন')} className="w-full max-w-[460px] rounded-[22px] bg-white p-6 shadow-sh3">
@@ -1315,7 +1315,7 @@ export default function ProductReviews({
       {/* Rejection Notice Modal */}
       {rejectedReviewNotice && (
         <div
-          className="fixed inset-0 z-[1250] flex items-center justify-center bg-ink/60 p-4 backdrop-blur-[2px] animate-section-reveal"
+          className="fixed inset-0 z-[1250] flex items-center justify-center bg-ink/60 p-4 animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setRejectedReviewNotice(null); }}
         >
           <div role="dialog" aria-modal="true" aria-label={t('আপনার রিভিউটি গ্রহণ করা সম্ভব হয়নি')} className="w-full max-w-[420px] rounded-[24px] bg-white p-6 text-center shadow-sh3">
@@ -1372,7 +1372,7 @@ export default function ProductReviews({
       {/* Limit Modal */}
       {limitModalOpen && (
         <div
-          className="fixed inset-0 z-[1200] flex items-center justify-center bg-ink/60 p-4 backdrop-blur-[2px] animate-section-reveal"
+          className="fixed inset-0 z-[1200] flex items-center justify-center bg-ink/60 p-4 animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setLimitModalOpen(false); }}
         >
           <div role="dialog" aria-modal="true" aria-label={t('রিভিউ সীমা অতিক্রম করেছে')} className="w-full max-w-[400px] rounded-[24px] bg-white p-6 text-center shadow-sh3">
@@ -1397,7 +1397,7 @@ export default function ProductReviews({
       {zoomImageUrl && (
         <div
           role="dialog" aria-modal="true" aria-label={productName}
-          className="fixed inset-0 z-[1300] flex flex-col items-center justify-center bg-black/95 p-2 sm:p-4 backdrop-blur-md animate-section-reveal select-none touch-none"
+          className="fixed inset-0 z-[1300] flex flex-col items-center justify-center bg-black/95 p-2 sm:p-4 animate-section-reveal select-none touch-none"
           onClick={(e) => {
             if (e.target === e.currentTarget && !isPanning) {
               closeLightbox();

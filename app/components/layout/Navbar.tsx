@@ -881,6 +881,7 @@ export default function Navbar({
                 <span className="flex shrink-0 items-center">
                   <VangcurLogoMark
                     aria-label="Vangcur Gadgets"
+                    data-vc-logo=""
                     className="h-7 w-auto select-none text-brand-light max-[400px]:h-6 md:h-8"
                   />
                 </span>

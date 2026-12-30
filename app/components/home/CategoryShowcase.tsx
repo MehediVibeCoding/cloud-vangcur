@@ -71,7 +71,7 @@ export default function CategoryShowcase({ heading, cards }: Props) {
       {/* ── হেডিং: পিল → মেইন হেডিং → সাবটাইটেল (বাকি সেকশনের সাথে হুবহু একই ধাঁচ) ── */}
       <ScrollReveal>
         <div className="mb-7 text-center sm:mb-9">
-          <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-brand-light/40 bg-white/80 px-3.5 py-1 font-body text-[11px] font-bold uppercase tracking-wider text-brand-light shadow-xs backdrop-blur-md">
+          <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-brand-light/40 bg-white/80 px-3.5 py-1 font-body text-[11px] font-bold uppercase tracking-wider text-brand-light shadow-xs">
             <SparkIcon />
             <span>{pick(heading.hl, heading.hlEn)}</span>
           </div>

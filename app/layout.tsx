@@ -17,6 +17,7 @@ import { STATIC_ORIGIN, staticUrl } from '@/lib/staticUrl';
 import MotionProvider from '@/app/components/MotionProvider';
 import DialogFocusTrap from '@/app/components/DialogFocusTrap';
 import DesktopFx from '@/app/components/DesktopFx';
+import { INTRO_GATE_SCRIPT } from '@/lib/introGate';
 
 const SITE_URL = 'https://vangcur.com';
 
@@ -154,6 +155,7 @@ export default async function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: WEBVIEW_TEXT_SCALE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INTRO_GATE_SCRIPT }} />
         <Script
           id="theme-flicker-guard"
           strategy="beforeInteractive"

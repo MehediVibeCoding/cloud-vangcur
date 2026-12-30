@@ -578,7 +578,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
       {/* Ask Question Modal */}
       {askModalOpen && (
         <div
-          className="vc-kb-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px] animate-section-reveal"
+          className="vc-kb-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setAskModalOpen(false); }}
         >
           <div role="dialog" aria-modal="true" aria-label={lang === 'en' ? 'Ask a question' : 'প্রশ্ন করুন'} className="w-full max-w-[440px] rounded-[22px] bg-white p-6 shadow-sh3">
@@ -656,7 +656,7 @@ export default function ProductQnA({ productId, productName, initialData }: Prod
       {/* Reply/Answer Modal */}
       {replyTarget && (
         <div
-          className="vc-kb-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px] animate-section-reveal"
+          className="vc-kb-overlay fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 animate-section-reveal"
           onClick={(e) => { if (e.target === e.currentTarget) setReplyTarget(null); }}
         >
           <div role="dialog" aria-modal="true" aria-label={lang === 'en' ? 'Write a reply' : 'উত্তর লিখুন'} className="w-full max-w-[440px] rounded-[22px] bg-white p-6 shadow-sh3">

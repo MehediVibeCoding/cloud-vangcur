@@ -140,7 +140,7 @@ export default function BrandMarquee() {
       <style>{CSS}</style>
 
       <div className="mb-8 text-center">
-        <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-brand-light/40 bg-white/80 px-3.5 py-1 font-body text-[11px] font-bold uppercase tracking-wider text-brand-light shadow-xs backdrop-blur-md">
+        <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-brand-light/40 bg-white/80 px-3.5 py-1 font-body text-[11px] font-bold uppercase tracking-wider text-brand-light shadow-xs">
           <TagIcon />
           <span>{en ? 'Brand Collection' : 'ব্র্যান্ড কালেকশন'}</span>
         </div>

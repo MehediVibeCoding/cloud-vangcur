@@ -1215,7 +1215,7 @@ export default function ProductDetailClient({
                   </button>
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute bottom-2.5 right-2.5 z-[5] rounded-full bg-black/45 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm"
+                    className="pointer-events-none absolute bottom-2.5 right-2.5 z-[5] rounded-full bg-black/50 px-2.5 py-0.5 text-[11px] font-semibold text-white"
                   >
                     {lang === 'en' ? `${curImgIdx + 1} / ${imgs.length}` : `${bnNum(curImgIdx + 1)} / ${bnNum(imgs.length)}`}
                   </span>
@@ -1512,7 +1512,7 @@ export default function ProductDetailClient({
         </div>
       </div>
 
-      <div className="sticky top-0 z-30 border-b border-border-base bg-white/95 backdrop-blur-md" ref={tabsWrapRef}>
+      <div className="sticky top-0 z-30 border-b border-border-base bg-white/95" ref={tabsWrapRef}>
         <div
           className="no-scrollbar mx-auto flex max-w-[1100px] gap-1 overflow-x-auto px-4 [overscroll-behavior-x:contain] [touch-action:pan-x_pan-y] md:px-8"
           style={{ WebkitOverflowScrolling: 'touch' }}
@@ -1741,7 +1741,7 @@ export default function ProductDetailClient({
       <div
         inert={!stickyShown || undefined}
         aria-hidden={!stickyShown || undefined}
-        className={`fixed inset-x-0 bottom-0 z-[45] border-t border-border-base bg-white/95 pb-[max(10px,env(safe-area-inset-bottom))] shadow-sh3 backdrop-blur transition-transform duration-300 ${stickyShown ? 'translate-y-0' : 'translate-y-full'}`}
+        className={`fixed inset-x-0 bottom-0 z-[45] border-t border-border-base bg-white/95 pb-[max(10px,env(safe-area-inset-bottom))] shadow-sh3 transition-transform duration-300 ${stickyShown ? 'translate-y-0' : 'translate-y-full'}`}
       >
         <div className="mx-auto flex max-w-[1100px] items-center justify-between gap-3 px-4 pt-2.5 md:px-8">
           <div className="min-w-0 flex flex-1 flex-col justify-center pr-2">

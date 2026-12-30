@@ -1082,3 +1082,17 @@ h1, h2, h3, h4 { text-wrap: balance; }
   [data-fx="spotlight"]:hover::after { opacity: 1; }
   [data-fx="magnetic"] { transition-property: translate, background-color, box-shadow, transform; transition-duration: .2s; }
 }
+
+/* ওয়েলকাম ইন্ট্রো (lib/introGate.ts): অ্যানিমেশন নামার আগ পর্যন্ত পর্দা। স্ক্রিপ্ট না এলে ৬ সেকেন্ডে নিজেই সরে যায়। */
+html.vc-intro,
+html.vc-intro body { overflow: hidden; }
+html.vc-intro [data-vc-logo] { visibility: hidden; }
+html.vc-intro:not(.vc-intro-run)::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: radial-gradient(circle at 50% 44%, #fff, #e3f0fe 45%, #c3defc);
+  animation: vc-intro-off 0s linear 6s forwards;
+}
+@keyframes vc-intro-off { to { visibility: hidden; } }

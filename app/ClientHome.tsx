@@ -52,6 +52,24 @@ export default function ClientHome({
   const currentUser = useAuthStore((s) => s.currentUser);
   const [loginOpen, setLoginOpen] = useState(false);
 
+  // 🎬 হোমের এন্ট্রি অ্যানিমেশন (হিরো কার্ড, ট্রাস্ট স্ট্রিপ, ScrollReveal সেকশন) চলবে শুধু যখন হোম ডকুমেন্টের প্রথম লোডেই
+  // সার্ভারের HTML থেকে হাইড্রেট হচ্ছে। অ্যাকাউন্ট/চেকআউট/কালেকশন/সার্চ/প্রোডাক্ট ইত্যাদি থেকে ক্লায়েন্ট-নেভিগেশনে (ব্যাক বা
+  // লিংক) হোম আবার মাউন্ট হলে <html>-এ data-skip-home-anim বসাই — HeroSlider/TrustStrip-এর CSS ও ScrollReveal এটা দেখে
+  // অ্যানিমেশন বাদ দেয়। রেন্ডারের সময়েই বসাই (DOM ঢোকার আগে), নইলে অ্যানিমেশন শুরু হয়ে যেত। অ্যাট্রিবিউটটা ডকুমেন্টের
+  // বাকি সময় থাকে; পুরো রিলোড = নতুন ডকুমেন্ট, তখন আবার প্রথম-লোডের মতো অ্যানিমেশন চলে।
+  // প্রথম-লোড চেনার উপায়: সার্ভারের আঁকা #catCardsGrid আগে থেকেই DOM-এ আছে এবং এই ডকুমেন্টে হোম আগে বুট হয়নি।
+  // (বুট-চিহ্ন বসে effect-এ, রেন্ডারে নয় — তাই dev StrictMode-এর দ্বিতীয় রেন্ডারেও একই সিদ্ধান্ত হয়।)
+  useState(() => {
+    if (typeof document === 'undefined') return null;
+    const booted = (window as unknown as { __vcHomeBooted?: boolean }).__vcHomeBooted === true;
+    const landing = !booted && document.getElementById('catCardsGrid') !== null;
+    if (!landing) document.documentElement.setAttribute('data-skip-home-anim', '');
+    return null;
+  });
+  useEffect(() => {
+    (window as unknown as { __vcHomeBooted?: boolean }).__vcHomeBooted = true;
+  }, []);
+
   useEffect(() => {
     try {
       sessionStorage.removeItem('vc_quick_order_items');

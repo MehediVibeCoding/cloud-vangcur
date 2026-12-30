@@ -565,7 +565,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
 
   const headerBlock = (
     <div className="mb-8 text-center">
-      <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-brand-light/40 bg-white/80 px-3.5 py-1 font-body text-[11px] font-bold uppercase tracking-wider text-brand-light shadow-xs backdrop-blur-md">
+      <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-brand-light/40 bg-white/80 px-3.5 py-1 font-body text-[11px] font-bold uppercase tracking-wider text-brand-light shadow-xs">
         <CameraPhotoIcon />
         <span>{lang === 'en' ? 'Customer Reviews' : 'কাস্টমার রিভিউ'}</span>
       </div>
@@ -590,7 +590,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
     return (
       <section className="mx-auto mb-14 max-w-[1300px] px-4 sm:px-5 overflow-hidden">
         {headerBlock}
-        <div className="rounded-[22px] border border-border-base/80 bg-white/70 py-10 text-center font-body text-sm font-semibold text-muted shadow-xs backdrop-blur-sm">
+        <div className="rounded-[22px] border border-border-base/80 bg-white/70 py-10 text-center font-body text-sm font-semibold text-muted shadow-xs">
           <p>{t('এখনো কোনো রিভিউ নেই।')}</p>
         </div>
       </section>
@@ -717,7 +717,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
                         <div className="relative h-[36px] w-[36px]">
                           <button
                             type="button"
-                            className="relative flex h-full w-full items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md shadow-md transition-transform duration-200 before:absolute before:-inset-3 before:content-[''] [touch-action:manipulation] [-webkit-tap-highlight-color:transparent] hover:bg-black/65 active:scale-[0.97]"
+                            className="relative flex h-full w-full items-center justify-center rounded-full bg-black/50 text-white shadow-md transition-transform duration-200 before:absolute before:-inset-3 before:content-[''] [touch-action:manipulation] [-webkit-tap-highlight-color:transparent] hover:bg-black/65 active:scale-[0.97]"
                             onClick={(e) => handleHeart(e, r)}
                             aria-label={t('লাইক')}
                           >
@@ -791,7 +791,7 @@ export default function CustomerGallery({ initialReviews }: { initialReviews?: R
           role="dialog"
           aria-modal="true"
           aria-label={zoomImageAlt || FALLBACK_REVIEW_ALT}
-          className="fixed inset-0 z-[1300] flex flex-col items-center justify-center bg-black/95 p-2 sm:p-4 backdrop-blur-md animate-section-reveal select-none touch-none"
+          className="fixed inset-0 z-[1300] flex flex-col items-center justify-center bg-black/95 p-2 sm:p-4 animate-section-reveal select-none touch-none"
           onClick={(e) => {
             if (e.target === e.currentTarget && !isPanning) {
               closeLightbox();

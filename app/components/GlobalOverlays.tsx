@@ -332,7 +332,7 @@ export default function GlobalOverlays() {
       {/* 🌟 ইউনিভার্সাল ডায়নামিক টোস্ট রেন্ডারার */}
       <div
         aria-live="polite"
-        className={`pointer-events-none fixed bottom-7 left-1/2 z-[1300] flex -translate-x-1/2 items-center gap-2.5 rounded-full border px-4 py-2.5 shadow-sh2 backdrop-blur-md transition-[opacity,transform] duration-300 ease-out max-w-[95vw] sm:max-w-xl ${
+        className={`pointer-events-none fixed bottom-7 left-1/2 z-[1300] flex -translate-x-1/2 items-center gap-2.5 rounded-full border px-4 py-2.5 shadow-sh2 transition-[opacity,transform] duration-300 ease-out max-w-[95vw] sm:max-w-xl ${
           toast && toast.visible
             ? 'translate-y-0 opacity-100'
             : 'translate-y-4 opacity-0 pointer-events-none'
@@ -362,7 +362,7 @@ export default function GlobalOverlays() {
       )}
 
       {rareWaiting && rareFailReason && (
-        <div className="fixed inset-0 z-[1250] flex items-center justify-center bg-ink/55 p-5 backdrop-blur-[3px]">
+        <div className="fixed inset-0 z-[1250] flex items-center justify-center bg-ink/55 p-5">
           <div
             role="alertdialog"
             aria-modal="true"

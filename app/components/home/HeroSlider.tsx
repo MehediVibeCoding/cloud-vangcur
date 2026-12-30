@@ -552,10 +552,10 @@ export default function HeroSlider({ initialCards, onCategoryClick }: HeroSlider
         }
         /* সার্চ রেজাল্ট পেজের ক্যাটাগরি বাটন থেকে হোমে এলে (SearchClient.tsx <html>-এ এই অ্যাট্রিবিউট
            বসায়) কার্ডের এন্ট্রি অ্যানিমেশন বন্ধ — স্বাভাবিকভাবে হোমে ঢুকলে আগের মতোই চলবে */
+        /* অ্যাট্রিবিউটটা এখন ডকুমেন্টের বাকি সময় থাকে (ClientHome আনমাউটে বসে), তাই শুধু অ্যানিমেশন বন্ধ করি —
+           opacity/transform জোর করে বসালে এই কার্ডগুলোর hover/press স্কেল চিরতরে নষ্ট হতো */
         html[data-skip-home-anim] .hero-card-anim-in {
           animation: none !important;
-          opacity: 1 !important;
-          transform: none !important;
           will-change: auto;
         }
         @media (max-width: 767.98px) {
