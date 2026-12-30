@@ -6,7 +6,7 @@
 import { staticUrl } from './staticUrl';
 
 // static.vangcur.com থেকে আসে (scripts/prepare-static.mjs-এর তালিকায় আছে)। অ্যানিমেশন বদলালে ?v= বাড়ান।
-const INTRO_SRC = JSON.stringify(`${staticUrl('/intro/vc-intro.js')}?v=1`);
+const INTRO_SRC = JSON.stringify(`${staticUrl('/intro/vc-intro.js')}?v=2`);
 
 export const INTRO_GATE_SCRIPT = String.raw`(function(){try{
 var d=document.documentElement,force=/[?&]intro=1(&|$)/.test(location.search);
