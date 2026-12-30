@@ -1,0 +1,45 @@
+diff --git a/lib/introGate.ts b/lib/introGate.ts
+index 1e59653..06828e2 100644
+--- a/lib/introGate.ts
++++ b/lib/introGate.ts
+@@ -6,7 +6,7 @@
+ import { staticUrl } from './staticUrl';
+ 
+ // static.vangcur.com থেকে আসে (scripts/prepare-static.mjs-এর তালিকায় আছে)। অ্যানিমেশন বদলালে ?v= বাড়ান।
+-const INTRO_SRC = JSON.stringify(`${staticUrl('/intro/vc-intro.js')}?v=1`);
++const INTRO_SRC = JSON.stringify(`${staticUrl('/intro/vc-intro.js')}?v=2`);
+ 
+ export const INTRO_GATE_SCRIPT = String.raw`(function(){try{
+ var d=document.documentElement,force=/[?&]intro=1(&|$)/.test(location.search);
+diff --git a/public/intro/vc-intro.js b/public/intro/vc-intro.js
+index f710e74..083b379 100644
+--- a/public/intro/vc-intro.js
++++ b/public/intro/vc-intro.js
+@@ -10,9 +10,7 @@ try{
+ o=document.createElement('div');o.id='vc-intro';
+ o.style.cssText='position:fixed;inset:0;z-index:2147483001;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none';
+ const cv=document.createElement('canvas');cv.style.cssText='display:block;width:100%;height:100%';cv.setAttribute('aria-hidden','true');
+-const sk=document.createElement('button');sk.type='button';sk.textContent='স্কিপ ›';
+-sk.style.cssText='position:absolute;right:18px;bottom:calc(22px + env(safe-area-inset-bottom,0px));font:600 15px sans-serif;border:1px solid #ffffffd0;border-radius:99px;padding:11px 24px;color:#0b2b5e;background:#ffffffa8;box-shadow:0 8px 24px #04163a30;cursor:pointer';
+-o.append(cv,sk);
++o.append(cv);
+ const x=cv.getContext('2d');if(!x||!window.Path2D)throw 0;
+ const END=6.7;
+ let W,H,S,dpr,t0,raf,guard,done=false,rt=0;
+@@ -52,14 +50,12 @@ draw('V',null,0,io(seg(t,2.98,3.22)));const f=seg(t,3,3.5);if(f>0&&f<1){x.beginP
+ const pa=1-seg(t,3.04,3.28);if(pa>0)sel.forEach((p,i)=>{const born=back(seg(t,1.9+p.d*.6,2.2+p.d*.6)),k=io(seg(t,2.25+p.d,2.82+p.d));if(born<=0)return;const a=k*(1-k)*2.4,c=Math.cos(a),n=Math.sin(a),mx=p.sx*(1-k),my=(p.sy+Math.sin(t*4+i)*10)*(1-k),m=Math.max(0,born*(1.15+p.big*(1-k)));
+ x.save();x.globalAlpha=pa;x.translate(p.x+mx*c-my*n,p.y+mx*n+my*c);x.rotate(p.rot*(1-k));x.scale(m,m);x.translate(-12,-12);x.fillStyle=k>.8?'#44A7FC':p.c;x.fill(ICONS[i%10],'evenodd');x.restore()});
+ x.restore();x.restore()}
+-function draw(t){rt=t;t=t<5.1?t:Math.max(5.1,t-.6);x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);sk.style.opacity=1-seg(t,5.35,5.6);brand(t)}
++function draw(t){rt=t;t=t<5.1?t:Math.max(5.1,t-.6);x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);brand(t)}
+ const key=e=>{if(e.key==='Escape')skip()};
+ const skip=()=>{t0=Math.min(t0,performance.now()-6000)};
+-// শেষে: আসল লোগো ফুটে ওঠে, ক্যানভাসের লোগো ঠিক তার ওপর থেকে মিলিয়ে যায়
++// শেষে: আসল লোগো দেখা যায়, ক্যানভাসের লোগো ঠিক তার ওপর থেকে মিলিয়ে যায় (কোনো গ্লো বা লাফ নেই)
+ function finish(){if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(guard);
+ removeEventListener('resize',size);removeEventListener('keydown',key);off();o.style.pointerEvents='none';
+-const e=logoEl(),g=a=>'drop-shadow(0 0 '+a+'px rgba(68,167,252,.95))';
+-if(e&&e.animate)e.animate([{transform:'scale(1)',filter:g(0)},{transform:'scale(1.1)',filter:g(9)},{transform:'scale(1)',filter:g(0)}],{duration:650,easing:'ease-out'});
+ if(o.animate)o.animate([{opacity:1},{opacity:0}],{duration:220,fill:'forwards'});
+ setTimeout(()=>o.remove(),240)}
+ function loop(n){if(done)return;const t=Math.max(1.9,(n-t0)/1000);try{draw(t)}catch(e){return finish()}if(t<END)raf=requestAnimationFrame(loop);else finish()}
