@@ -1,0 +1,215 @@
+From a4ece132390cf69bcc672c94f0481051ee31301a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 09:18:04 +0000
+Subject: [PATCH] fix: products listing back button steps down page by page
+
+---
+ app/components/layout/Navbar.tsx    |  5 +-
+ app/components/ui/ListingPager.tsx  |  6 +-
+ app/products/ProductsPageClient.tsx |  8 ++-
+ lib/usePageLadder.ts                | 90 +++++++++++++++++++++++++++++
+ 4 files changed, 104 insertions(+), 5 deletions(-)
+ create mode 100644 lib/usePageLadder.ts
+
+diff --git a/app/components/layout/Navbar.tsx b/app/components/layout/Navbar.tsx
+index f5cc5da..3b5f21e 100644
+--- a/app/components/layout/Navbar.tsx
++++ b/app/components/layout/Navbar.tsx
+@@ -71,6 +71,8 @@ interface NavbarProps {
+   onAccountClick?: () => void;
+   sticky?: boolean;
+   showHomeButton?: boolean;
++  /** "ফিরে যান"-এর নিজস্ব আচরণ; true ফেরত দিলে সাধারণ ব্যাক চলে না */
++  onBackButton?: () => boolean;
+ }
+ 
+ function formatNavbarName(name?: string | null): string {
+@@ -394,7 +396,7 @@ function SearchDropdown({
+ 
+ export default function Navbar({
+   cartCount = 0, wishCount = 0, onCartClick, onWishClick, onLoginClick, onTrackClick, currentUser, onAccountClick,
+-  sticky = true, showHomeButton = false,
++  sticky = true, showHomeButton = false, onBackButton,
+ }: NavbarProps) {
+   const { t, lang } = useT();
+   const supabase = useMemo(() => createClient(), []);
+@@ -796,6 +798,7 @@ export default function Navbar({
+   const handleBackToHome = (e: React.MouseEvent<HTMLElement>) => {
+     e.preventDefault();
+     rippleThen(e, () => {
++      if (onBackButton?.()) return;
+       if (canGoBackInApp()) {
+         router.back();
+       } else {
+diff --git a/app/components/ui/ListingPager.tsx b/app/components/ui/ListingPager.tsx
+index d477443..34a77d6 100644
+--- a/app/components/ui/ListingPager.tsx
++++ b/app/components/ui/ListingPager.tsx
+@@ -60,9 +60,11 @@ interface Props {
+   /** বাটন-মোড: ইন-মেমোরি পেজ বদল */
+   onChange?: (page: number) => void;
+   className?: string;
++  /** লিংক-মোডে ক্লিকের আগে ডাকে */
++  onLinkClick?: (page: number, e: React.MouseEvent) => void;
+ }
+ 
+-export default function ListingPager({ page, totalPages, hrefFor, onChange, className = '' }: Props) {
++export default function ListingPager({ page, totalPages, hrefFor, onChange, className = '', onLinkClick }: Props) {
+   const { lang } = useT();
+   const router = useRouter();
+   const navRef = useRef<HTMLElement>(null);
+@@ -89,7 +91,7 @@ export default function ListingPager({ page, totalPages, hrefFor, onChange, clas
+   const nums = getPageNumbers(page, totalPages);
+ 
+   const item = (p: number, content: React.ReactNode, cls: string, label: string) => {
+-    if (hrefFor) return <Link prefetch={false} key={label} href={hrefFor(p)} className={cls} aria-label={label}>{content}</Link>;
++    if (hrefFor) return <Link prefetch={false} key={label} href={hrefFor(p)} onClick={(e) => onLinkClick?.(p, e)} className={cls} aria-label={label}>{content}</Link>;
+     return <button type="button" key={label} className={cls} onClick={() => onChange?.(p)} aria-label={label}>{content}</button>;
+   };
+ 
+diff --git a/app/products/ProductsPageClient.tsx b/app/products/ProductsPageClient.tsx
+index 320e966..0ba9520 100644
+--- a/app/products/ProductsPageClient.tsx
++++ b/app/products/ProductsPageClient.tsx
+@@ -11,6 +11,7 @@ import { useCartStore, cartCount } from '@/lib/store/cartStore';
+ import { useWishlistStore } from '@/lib/store/wishlistStore';
+ import { useAuthStore } from '@/lib/store/authStore';
+ import { OPEN_CART_EVENT, OPEN_WISHLIST_EVENT, OPEN_TRACK_ORDER_EVENT } from '@/lib/uiEvents';
++import { usePageLadder } from '@/lib/usePageLadder';
+ import { useT } from '@/lib/i18n/useT';
+ import type { Product } from '@/types';
+ import type { ProductsListPaging } from '@/lib/productData';
+@@ -49,6 +50,8 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
+   const [loginOpen, setLoginOpen] = useState(false);
+ 
+   const { page, totalPages } = paging;
++  const hrefFor = (p: number) => buildHref(p, activeCat);
++  const { onPageClick, onBack, loading } = usePageLadder(page, hrefFor);
+   const heading = categoryName
+     ? (lang === 'en' ? <>{categoryName} <span className="text-brand-light">Products</span></> : <>{categoryName} <span className="text-brand-light">সমূহ</span></>)
+     : (lang === 'en' ? <>All <span className="text-brand-light">Products</span></> : <>{t('সকল')} <span className="text-brand-light">{t('প্রোডাক্ট')}</span></>);
+@@ -58,6 +61,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
+       <div className="relative z-10">
+         <Navbar
+           showHomeButton
++          onBackButton={onBack}
+           cartCount={cartQty}
+           wishCount={wishQty}
+           currentUser={currentUser}
+@@ -67,7 +71,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
+           onLoginClick={() => setLoginOpen(true)}
+         />
+ 
+-        <main className="mx-auto mb-11 mt-4 max-w-[1300px] px-5">
++        <main aria-busy={loading} className={`mx-auto mb-11 mt-4 max-w-[1300px] px-5 ${loading ? 'opacity-40' : ''}`}>
+           <h1 className="mb-5 border-l-[3px] border-brand-light pl-3 font-body text-xl font-bold text-ink">
+             {heading}
+           </h1>
+@@ -89,7 +93,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
+             <>
+               <ProgressiveProductGrid products={products} />
+ 
+-              <ListingPager page={page} totalPages={totalPages} hrefFor={(p) => buildHref(p, activeCat)} />
++              <ListingPager page={page} totalPages={totalPages} hrefFor={hrefFor} onLinkClick={onPageClick} />
+             </>
+           )}
+         </main>
+diff --git a/lib/usePageLadder.ts b/lib/usePageLadder.ts
+new file mode 100644
+index 0000000..b9ca929
+--- /dev/null
++++ b/lib/usePageLadder.ts
+@@ -0,0 +1,90 @@
++'use client';
++
++// /products-এর পেজ-সিঁড়ি: "ফিরে যান" আর ফোনের ব্যাক, দুটোই সবসময় N → N-1 → … → ১ → যেখান থেকে ঢুকেছিল।
++// উপায়: ব্রাউজার-হিস্ট্রিতে পেজগুলো ক্রম অনুযায়ী সাজানো থাকে।
++//  • সামনে লাফ (১ → ৪): মাঝের ২, ৩-এর খালি এন্ট্রি বসানো হয় (রিকোয়েস্ট ছাড়া); ব্যাকে ওখানে নামলে তখন লোড হয়।
++//  • পেছনে (৪ → ২): নতুন এন্ট্রি নয়, হিস্ট্রিতেই ২ ধাপ পেছনে যায়।
++// খালি এন্ট্রি (vcHole) Next.js-কে restore করতে দেওয়া হয় না (দিলে রিলোডের পর স্কেলেটনে আটকে যেত) — নিজে replace দিয়ে আনা হয়।
++// history.state.vcDown = এই এন্ট্রির ঠিক নিচে পরপর কয়টা আগের পেজ আছে।
++import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
++import { useRouter } from 'next/navigation';
++
++const urlPage = () => Math.max(1, Number(new URLSearchParams(window.location.search).get('page')) || 1);
++const readDown = () => Math.max(0, Number(window.history.state?.vcDown) || 0);
++const writeDown = (n: number) => window.history.replaceState({ ...window.history.state, vcDown: n }, '');
++
++// রাউটার নতুন পেজ বসানোর পর ওই এন্ট্রিতে কত বসবে (কম্পোনেন্ট নতুন করে মাউন্ট হলেও থাকে)
++let pending: { page: number; down: number } | null = null;
++
++let loadHole: ((href: string) => void) | null = null;
++let onHole: (() => void) | null = null;
++
++// capture-ফেজ: Next.js-এর popstate লিসেনারের আগে চলে
++if (typeof window !== 'undefined') {
++  window.addEventListener('popstate', (e: PopStateEvent) => {
++    if (!e.state?.vcHole || !loadHole) return;
++    e.stopImmediatePropagation();
++    pending = { page: urlPage(), down: Math.max(0, Number(e.state.vcDown) || 0) };
++    onHole?.();
++    loadHole(window.location.pathname + window.location.search);
++  }, true);
++}
++
++export function usePageLadder(page: number, hrefFor: (p: number) => string) {
++  const router = useRouter();
++  const [loading, setLoading] = useState(false);
++  const hrefRef = useRef(hrefFor);
++  hrefRef.current = hrefFor;
++
++  const replaceWith = useCallback((target: number, down: number) => {
++    pending = { page: target, down };
++    router.replace(hrefRef.current(target));
++  }, [router]);
++
++  useEffect(() => {
++    loadHole = (href) => router.replace(href);
++    onHole = () => setLoading(true);
++    return () => { onHole = null; };
++  }, [router]);
++
++  useEffect(() => {
++    setLoading(false);
++    if (pending?.page === page && urlPage() === page) {
++      writeDown(pending.down);
++      pending = null;
++    }
++  }, [page]);
++
++  // পেজ-নম্বরে চাপ
++  const onPageClick = useCallback((target: number, e: MouseEvent) => {
++    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
++    const down = readDown();
++    if (target > page) {
++      let d = down;
++      for (let p = page + 1; p < target; p++) {
++        d += 1;
++        window.history.pushState({ ...window.history.state, vcDown: d, vcHole: true }, '', hrefRef.current(p));
++      }
++      pending = { page: target, down: d + 1 };
++      return; // শেষ ধাপটা <Link> নিজেই push করে
++    }
++    e.preventDefault();
++    const steps = page - target;
++    if (steps <= down) window.history.go(-steps);
++    else if (down === 0) replaceWith(target, 0);
++    else {
++      window.addEventListener('popstate', () => window.setTimeout(() => replaceWith(target, 0), 0), { once: true });
++      window.history.go(-down);
++    }
++  }, [page, replaceWith]);
++
++  // "ফিরে যান"। false দিলে Navbar-এর সাধারণ আচরণ (যেখান থেকে ঢুকেছিল সেখানে) চলে।
++  const onBack = useCallback(() => {
++    if (page <= 1) return false;
++    if (readDown() > 0) window.history.back();
++    else replaceWith(page - 1, 0);
++    return true;
++  }, [page, replaceWith]);
++
++  return { onPageClick, onBack, loading };
++}
+-- 
+2.43.0
+
