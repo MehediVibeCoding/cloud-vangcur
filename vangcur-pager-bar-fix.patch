@@ -1,0 +1,208 @@
+From df20798ab546cf30ad2d93e0950c5b9a3cd8244b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 08:32:20 +0000
+Subject: [PATCH] fix: route progress bar, full prefetch for next page and
+ view-all button
+
+---
+ app/components/home/CategoryShowcase.tsx |  7 +------
+ app/components/layout/Navbar.tsx         |  3 +++
+ app/components/layout/RouteProgress.tsx  | 15 +++++++++++----
+ app/components/ui/ListingPager.tsx       |  3 ++-
+ app/search/SearchClient.tsx              |  2 ++
+ lib/routeProgress.ts                     |  5 +++++
+ lib/usePrefetchWhenVisible.ts            |  9 +++++----
+ 7 files changed, 29 insertions(+), 15 deletions(-)
+ create mode 100644 lib/routeProgress.ts
+
+diff --git a/app/components/home/CategoryShowcase.tsx b/app/components/home/CategoryShowcase.tsx
+index 65df76a..5a19f95 100644
+--- a/app/components/home/CategoryShowcase.tsx
++++ b/app/components/home/CategoryShowcase.tsx
+@@ -1,8 +1,6 @@
+ 'use client';
+ 
+-import { useRef } from 'react';
+ import Link from 'next/link';
+-import { usePrefetchWhenVisible } from '@/lib/usePrefetchWhenVisible';
+ import { useT } from '@/lib/i18n/useT';
+ import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
+ import { collectionHref, type ShowcaseCard, type ShowcaseHeading } from '@/lib/showcaseData';
+@@ -63,9 +61,6 @@ export default function CategoryShowcase({ heading, cards }: Props) {
+   const { lang } = useT();
+   const en = lang === 'en';
+   const pick = (bn: string, enText: string) => (en && enText ? enText : bn);
+-  // ৪টা কালেকশন পেজ কার্ড স্ক্রিনের কাছে এলে প্রিফেচ — ক্লিকে সাথে সাথে খোলে
+-  const gridRef = useRef<HTMLDivElement>(null);
+-  usePrefetchWhenVisible(gridRef, cards.map((c) => collectionHref(c.collectionId)));
+ 
+   if (!cards.length) return null;
+ 
+@@ -89,7 +84,7 @@ export default function CategoryShowcase({ heading, cards }: Props) {
+       </ScrollReveal>
+ 
+       {/* ── ৪টা কার্ড ── */}
+-      <div ref={gridRef} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:gap-5">
++      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:gap-5">
+         {cards.map((c, i) => {
+           const title = pick(c.title, c.titleEn);
+           const imgAlt = pick(c.alt, c.altEn) || title;
+diff --git a/app/components/layout/Navbar.tsx b/app/components/layout/Navbar.tsx
+index 4132e9a..f5cc5da 100644
+--- a/app/components/layout/Navbar.tsx
++++ b/app/components/layout/Navbar.tsx
+@@ -1,5 +1,6 @@
+ 'use client';
+ 
++import { startRouteProgress } from '@/lib/routeProgress';
+ import { useState, useEffect, useRef, useCallback, useMemo, useId, type RefObject } from 'react';
+ import Link from 'next/link';
+ import VangcurLogoMark from '@/app/components/ui/VangcurLogoMark';
+@@ -732,6 +733,7 @@ export default function Navbar({
+       window.dispatchEvent(new CustomEvent(CATEGORY_FILTER_EVENT, { detail: { catId } }));
+       scrollToProductsSection();
+     } else {
++      startRouteProgress();
+       router.push(catId === 'all' ? '/' : `/?cat=${encodeURIComponent(catId)}`);
+     }
+   };
+@@ -746,6 +748,7 @@ export default function Navbar({
+     setSearchQuery('');
+     setSearchResults([]);
+     setCatResults([]);
++    startRouteProgress();
+     router.push(`/search?q=${encodeURIComponent(q)}`);
+   };
+ 
+diff --git a/app/components/layout/RouteProgress.tsx b/app/components/layout/RouteProgress.tsx
+index dfc0ff8..4bd8dcd 100644
+--- a/app/components/layout/RouteProgress.tsx
++++ b/app/components/layout/RouteProgress.tsx
+@@ -5,10 +5,13 @@
+ // শেষ হয়ে মিলিয়ে যায়। গ্রাহক বুঝতে পারে "ক্লিক কাজ করেছে" (আগে মোবাইলে পেজ বদলাতে সময় লাগলে মনে হতো কিছুই হচ্ছে না)।
+ // কীভাবে কাজ করে (লাইব্রেরি ছাড়া, ~১ KB):
+ //  • window-এ capture-ফেজে click শোনে। শুধু সাধারণ বাঁ-ক্লিক, একই সাইটের, আলাদা URL-এর <a>-তে (নতুন ট্যাব/ডাউনলোড/#anchor বাদ)।
+-//  • কোনো হ্যান্ডলার preventDefault করলে (মডাল খোলা ইত্যাদি) বার চলে না — তাই ক্লিকের এক টিক পরে দেখে নেওয়া হয়।
++//  • preventDefault করা লিংকেও চলে: প্রোডাক্ট কার্ড/"ফিরে যান" নিজেরাই router দিয়ে যায় (preventDefault + push), তাই সেটা দেখে বাদ দিলে বার প্রায় কোথাও চলত না।
++//    শুধু লিংকের ভেতরের বাটন (উইশলিস্ট/কার্টের বাটন) বাদ — ওগুলো নেভিগেশন নয়।
++//  • router.push কোড থেকে হলে startRouteProgress() (lib/routeProgress.ts) ডেকে চালানো হয়।
+ //  • শেষ হওয়ার সংকেত: location.href বদলে যাওয়া (Next নেভিগেশন কমিট করলে URL বদলায়)। ১০ সেকেন্ডে নিজে থেকে শেষ (আটকে থাকে না)।
+ //  • DOM সরাসরি বদলায় (state/re-render নেই), তাই অ্যাপের বাকি অংশে কোনো প্রভাব নেই।
+ import { useEffect, useRef } from 'react';
++import { ROUTE_PROGRESS_START_EVENT } from '@/lib/routeProgress';
+ 
+ const MAX_MS = 10000;
+ 
+@@ -75,9 +78,12 @@ export default function RouteProgress() {
+     };
+ 
+     const onClick = (e: MouseEvent) => {
+-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
++      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+       const a = (e.target as Element | null)?.closest?.('a');
+       if (!a || !a.href) return;
++      // কার্ডের ভেতরের বাটন (উইশলিস্ট, কার্টে যোগ) নেভিগেশন নয়
++      const btn = (e.target as Element).closest('button, [role="button"]');
++      if (btn && a.contains(btn)) return;
+       if (a.target && a.target !== '_self') return;
+       if (a.hasAttribute('download')) return;
+       let url: URL;
+@@ -85,13 +91,14 @@ export default function RouteProgress() {
+       if (url.origin !== window.location.origin) return;
+       const cur = window.location;
+       if (url.pathname === cur.pathname && url.search === cur.search) return; // একই পেজ / শুধু #anchor
+-      // অন্য হ্যান্ডলার ক্লিকটা আটকে (preventDefault) দিলে বার চালাবো না — তাই এক টিক পরে দেখি
+-      setTimeout(() => { if (!e.defaultPrevented) start(); }, 0);
++      start();
+     };
+ 
+     window.addEventListener('click', onClick, true);
++    window.addEventListener(ROUTE_PROGRESS_START_EVENT, start);
+     return () => {
+       window.removeEventListener('click', onClick, true);
++      window.removeEventListener(ROUTE_PROGRESS_START_EVENT, start);
+       clearAll();
+       if (hideTimer) clearTimeout(hideTimer);
+     };
+diff --git a/app/components/ui/ListingPager.tsx b/app/components/ui/ListingPager.tsx
+index 1aab665..d477443 100644
+--- a/app/components/ui/ListingPager.tsx
++++ b/app/components/ui/ListingPager.tsx
+@@ -13,6 +13,7 @@
+ import { useEffect, useRef } from 'react';
+ import Link from 'next/link';
+ import { useRouter } from 'next/navigation';
++import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
+ import { useT } from '@/lib/i18n/useT';
+ 
+ function ChevronLeftIcon() {
+@@ -76,7 +77,7 @@ export default function ListingPager({ page, totalPages, hrefFor, onChange, clas
+       (entries) => {
+         if (!entries.some((e) => e.isIntersecting)) return;
+         io.disconnect();
+-        try { router.prefetch(nextHref); } catch { /* প্রিফেচ ব্যর্থ হলে কিছু ভাঙে না */ }
++        try { router.prefetch(nextHref, { kind: PrefetchKind.FULL }); } catch { /* প্রিফেচ ব্যর্থ হলে কিছু ভাঙে না */ }
+       },
+       { rootMargin: '400px 0px' },
+     );
+diff --git a/app/search/SearchClient.tsx b/app/search/SearchClient.tsx
+index 6dcbe96..7bec76e 100644
+--- a/app/search/SearchClient.tsx
++++ b/app/search/SearchClient.tsx
+@@ -1,6 +1,7 @@
+ 'use client';
+ 
+ import { canGoBackInApp } from '@/lib/navBack';
++import { startRouteProgress } from '@/lib/routeProgress';
+ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+ import { motion } from 'motion/react';
+ import { useRouter, useSearchParams } from 'next/navigation';
+@@ -616,6 +617,7 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
+     // অ্যাট্রিবিউটটা সরানো হয় না: সরালে `animation: none` উঠে গিয়ে CSS অ্যানিমেশন নতুন করে শুরু হতো (কয়েক সেকেন্ড পর
+     // কার্ড হঠাৎ আবার ফেড-ইন)। নতুন ডকুমেন্ট (পুরো রিলোড) পেলেই অ্যাট্রিবিউট আপনা-আপনি যায়।
+     document.documentElement.setAttribute('data-skip-home-anim', '');
++    startRouteProgress();
+     router.push(`/?cat=${encodeURIComponent(catId)}`);
+   }, [router]);
+ 
+diff --git a/lib/routeProgress.ts b/lib/routeProgress.ts
+new file mode 100644
+index 0000000..b7f3c0d
+--- /dev/null
++++ b/lib/routeProgress.ts
+@@ -0,0 +1,5 @@
++// [NEW, ডিসেম্বর ২০২৬] কোড থেকে router.push করার আগে ডাকলে মাথার স্কাই-ব্লু প্রগ্রেস বার চালু হয় (লিংক-ক্লিকে নিজে থেকেই হয়)।
++export const ROUTE_PROGRESS_START_EVENT = 'vc:route-progress-start';
++export function startRouteProgress(): void {
++  if (typeof window !== 'undefined') window.dispatchEvent(new Event(ROUTE_PROGRESS_START_EVENT));
++}
+diff --git a/lib/usePrefetchWhenVisible.ts b/lib/usePrefetchWhenVisible.ts
+index b5232d8..815cff1 100644
+--- a/lib/usePrefetchWhenVisible.ts
++++ b/lib/usePrefetchWhenVisible.ts
+@@ -1,10 +1,11 @@
+ 'use client';
+ 
+-// [NEW, ডিসেম্বর ২০২৬] এলিমেন্টটা স্ক্রিনের কাছাকাছি (rootMargin) এলে নির্দিষ্ট পেজ(গুলো) একবার প্রিফেচ করে।
+-// সব লিংকে `prefetch` চালু করলে অকারণ রিকোয়েস্ট (Worker-এর দৈনিক সীমা) বাড়ে — তাই শুধু যে কয়েকটা বাটন/কার্ডে
+-// ক্লিক প্রায় নিশ্চিত, সেখানেই এটা বসানো: "সকল প্রোডাক্ট দেখুন", ৪টা কালেকশন কার্ড, পেজ-নম্বর বারের পরের পেজ।
++// এলিমেন্টটা স্ক্রিনের কাছাকাছি (rootMargin) এলে নির্দিষ্ট পেজ(গুলো) ডেটাসহ একবার প্রিফেচ করে।
++// PrefetchKind.FULL না দিলে শুধু লোডিং-খোলস আসে, ক্লিকের পর আবার রিকোয়েস্ট যায়।
++// অকারণ রিকোয়েস্ট এড়াতে শুধু "সকল প্রোডাক্ট দেখুন" বাটনে ব্যবহার হয়।
+ import { useEffect, type RefObject } from 'react';
+ import { useRouter } from 'next/navigation';
++import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
+ 
+ export function usePrefetchWhenVisible(ref: RefObject<Element | null>, hrefs: string[], rootMargin = '300px 0px') {
+   const router = useRouter();
+@@ -21,7 +22,7 @@ export function usePrefetchWhenVisible(ref: RefObject<Element | null>, hrefs: st
+         if (!entries.some((e) => e.isIntersecting)) return;
+         io.disconnect();
+         for (const h of list) {
+-          try { router.prefetch(h); } catch { /* প্রিফেচ ব্যর্থ হলে কিছু ভাঙে না */ }
++          try { router.prefetch(h, { kind: PrefetchKind.FULL }); } catch { /* প্রিফেচ ব্যর্থ হলে কিছু ভাঙে না */ }
+         }
+       },
+       { rootMargin },
+-- 
+2.43.0
