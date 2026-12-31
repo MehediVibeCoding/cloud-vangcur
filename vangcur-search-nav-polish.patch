@@ -1,0 +1,1011 @@
+From 278472bad43643a763cd02577afd98d936a00bb6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 06:55:43 +0000
+Subject: [PATCH] search: category filter, 40/page, scroll+back fixes;
+ products: page size 120; shared premium pager; route progress bar;
+ visible-prefetch
+
+---
+ app/components/GlobalOverlays.tsx          |  13 ++-
+ app/components/home/CategoryShowcase.tsx   |   7 +-
+ app/components/home/ProductGrid.tsx        |   6 +-
+ app/components/layout/RouteProgress.tsx    | 113 +++++++++++++++++++
+ app/components/ui/ListingPager.tsx         | 121 +++++++++++++++++++++
+ app/product/[slug]/ProductDetailClient.tsx |   2 +-
+ app/products/ProductsPageClient.tsx        |  66 +----------
+ app/search/SearchClient.tsx                |  51 ++++++---
+ app/search/SearchFilterPanel.tsx           |  46 +++++++-
+ app/search/SearchPager.tsx                 |  73 +------------
+ lib/productData.ts                         |   5 +-
+ lib/scrollMemory.ts                        |   6 +-
+ lib/searchFilters.ts                       |  57 +++++++++-
+ lib/usePrefetchWhenVisible.ts              |  32 ++++++
+ 14 files changed, 429 insertions(+), 169 deletions(-)
+ create mode 100644 app/components/layout/RouteProgress.tsx
+ create mode 100644 app/components/ui/ListingPager.tsx
+ create mode 100644 lib/usePrefetchWhenVisible.ts
+
+diff --git a/app/components/GlobalOverlays.tsx b/app/components/GlobalOverlays.tsx
+index af195c5..86f6721 100644
+--- a/app/components/GlobalOverlays.tsx
++++ b/app/components/GlobalOverlays.tsx
+@@ -24,6 +24,7 @@ import AuthEffects from './auth/AuthEffects';
+ import { ConnectionPanel } from './checkout/OrderFallback';
+ import { DEFAULT_WA_LINK } from '@/lib/floatButtonsData';
+ import { lockBody, unlockBody } from '@/lib/bodyScrollLock';
++import RouteProgress from './layout/RouteProgress';
+ 
+ const CartSidebar = dynamic(() => import('./cart/CartSidebar'), { ssr: false });
+ const WishlistDrawer = dynamic(() => import('./cart/WishlistDrawer'), { ssr: false });
+@@ -150,12 +151,18 @@ export default function GlobalOverlays() {
+   // "ফিরে যান" বাটনের জন্য সাইটের ভেতরের নেভিগেশন গোনা (দেখুন lib/navBack.ts)
+   const popRef = useRef(false);
+   const firstPathRef = useRef(true);
++  const prevPathRef = useRef<string | null>(null);
+   useEffect(() => {
+-    const onPop = () => { popRef.current = true; };
++    // 🛠️ ফিক্স (ডিসেম্বর ২০২৬): আগে যেকোনো popstate-ই "ব্যাক" ধরা হতো। কিন্তু মডাল/ফিল্টার-প্যানেল/কার্ট বন্ধ করতে history.back() চললে
++    // পাথ বদলায় না — পতাকা সত্য থেকে যেত, আর পরের *সামনে-যাওয়া* নেভিগেশনকেও ব্যাক ধরে গণনা (vc_inapp_nav) বাড়ার বদলে কমত।
++    // ধাপে ধাপে গণনা ০-তে নেমে গেলে "ফিরে যান" আসল ব্যাকের বদলে সরাসরি হোমে নিয়ে যেত (কখনো হোমে, কখনো ঠিক — এই অনিয়মের কারণ)।
++    // এখন শুধু সেই popstate-ই ব্যাক/ফরওয়ার্ড, যেটায় পাথ সত্যিই বদলেছে।
++    const onPop = () => {
++      if (window.location.pathname !== prevPathRef.current) popRef.current = true;
++    };
+     window.addEventListener('popstate', onPop);
+     return () => window.removeEventListener('popstate', onPop);
+   }, []);
+-  const prevPathRef = useRef<string | null>(null);
+   useEffect(() => {
+     const prev = prevPathRef.current;
+     prevPathRef.current = pathname;
+@@ -329,6 +336,8 @@ export default function GlobalOverlays() {
+ 
+   return (
+     <>
++      {/* 🔵 সাইটের ভেতরের লিংকে ক্লিক করলে মাথায় স্কাই-ব্লু প্রগ্রেস বার */}
++      <RouteProgress />
+       {/* 🌟 ইউনিভার্সাল ডায়নামিক টোস্ট রেন্ডারার */}
+       <div
+         aria-live="polite"
+diff --git a/app/components/home/CategoryShowcase.tsx b/app/components/home/CategoryShowcase.tsx
+index 5a19f95..65df76a 100644
+--- a/app/components/home/CategoryShowcase.tsx
++++ b/app/components/home/CategoryShowcase.tsx
+@@ -1,6 +1,8 @@
+ 'use client';
+ 
++import { useRef } from 'react';
+ import Link from 'next/link';
++import { usePrefetchWhenVisible } from '@/lib/usePrefetchWhenVisible';
+ import { useT } from '@/lib/i18n/useT';
+ import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
+ import { collectionHref, type ShowcaseCard, type ShowcaseHeading } from '@/lib/showcaseData';
+@@ -61,6 +63,9 @@ export default function CategoryShowcase({ heading, cards }: Props) {
+   const { lang } = useT();
+   const en = lang === 'en';
+   const pick = (bn: string, enText: string) => (en && enText ? enText : bn);
++  // ৪টা কালেকশন পেজ কার্ড স্ক্রিনের কাছে এলে প্রিফেচ — ক্লিকে সাথে সাথে খোলে
++  const gridRef = useRef<HTMLDivElement>(null);
++  usePrefetchWhenVisible(gridRef, cards.map((c) => collectionHref(c.collectionId)));
+ 
+   if (!cards.length) return null;
+ 
+@@ -84,7 +89,7 @@ export default function CategoryShowcase({ heading, cards }: Props) {
+       </ScrollReveal>
+ 
+       {/* ── ৪টা কার্ড ── */}
+-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:gap-5">
++      <div ref={gridRef} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:gap-5">
+         {cards.map((c, i) => {
+           const title = pick(c.title, c.titleEn);
+           const imgAlt = pick(c.alt, c.altEn) || title;
+diff --git a/app/components/home/ProductGrid.tsx b/app/components/home/ProductGrid.tsx
+index b98ed8a..b8e5c2e 100644
+--- a/app/components/home/ProductGrid.tsx
++++ b/app/components/home/ProductGrid.tsx
+@@ -12,6 +12,7 @@ import { useT } from '@/lib/i18n/useT';
+ import type { Category, Product } from '@/types';
+ import ProductCard from './ProductCard';
+ import CatFromUrlSync from './CatFromUrlSync';
++import { usePrefetchWhenVisible } from '@/lib/usePrefetchWhenVisible';
+ 
+ function EmptyBoxIcon() {
+   return (
+@@ -267,6 +268,9 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
+   // লিংক দেখানো হয় (সব প্রোডাক্ট হলে /products, নির্দিষ্ট ক্যাটাগরি হলে /products?cat=..)।
+   const showViewAllCta = !switching && items.length > 0 && hasMore;
+   const viewAllHref = activeCat === 'all' ? '/products' : `/products?cat=${encodeURIComponent(activeCat)}`;
++  // "সকল প্রোডাক্ট দেখুন" বাটন স্ক্রিনের কাছে এলে /products প্রিফেচ — ক্লিকে সাথে সাথে খোলে
++  const viewAllRef = useRef<HTMLDivElement>(null);
++  usePrefetchWhenVisible(viewAllRef, showViewAllCta ? [viewAllHref] : []);
+   // ক্যাটাগরিতে এখানেই (২৪-এর মধ্যে) সব প্রোডাক্ট দেখানো শেষ — সাইটের বাকি ক্যাটাগরিতে
+   // ফিরে যাওয়ার সাজেশন
+   const showCategoryEndBtn = !switching && !hasMore && activeCat !== 'all' && items.length > 0;
+@@ -321,7 +325,7 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
+       )}
+ 
+       {showViewAllCta && (
+-        <div className="mt-8 flex flex-col items-center gap-2 text-center">
++        <div ref={viewAllRef} className="mt-8 flex flex-col items-center gap-2 text-center">
+           <Link prefetch={false} href={viewAllHref} className={viewAllBtnClass}>
+             <ViewAllLabel>
+               {activeCat === 'all' ? t('সকল প্রোডাক্ট দেখুন') : t('এই ক্যাটাগরির সকল প্রোডাক্ট দেখুন')}
+diff --git a/app/components/layout/RouteProgress.tsx b/app/components/layout/RouteProgress.tsx
+new file mode 100644
+index 0000000..dfc0ff8
+--- /dev/null
++++ b/app/components/layout/RouteProgress.tsx
+@@ -0,0 +1,113 @@
++'use client';
++
++// ফাইলের পাথ: app/components/layout/RouteProgress.tsx
++// [NEW, ডিসেম্বর ২০২৬] পেজের মাথায় পাতলা স্কাই-ব্লু প্রগ্রেস বার — সাইটের ভেতরের লিংকে ক্লিক করলেই চলতে শুরু করে, নতুন পেজ এলে
++// শেষ হয়ে মিলিয়ে যায়। গ্রাহক বুঝতে পারে "ক্লিক কাজ করেছে" (আগে মোবাইলে পেজ বদলাতে সময় লাগলে মনে হতো কিছুই হচ্ছে না)।
++// কীভাবে কাজ করে (লাইব্রেরি ছাড়া, ~১ KB):
++//  • window-এ capture-ফেজে click শোনে। শুধু সাধারণ বাঁ-ক্লিক, একই সাইটের, আলাদা URL-এর <a>-তে (নতুন ট্যাব/ডাউনলোড/#anchor বাদ)।
++//  • কোনো হ্যান্ডলার preventDefault করলে (মডাল খোলা ইত্যাদি) বার চলে না — তাই ক্লিকের এক টিক পরে দেখে নেওয়া হয়।
++//  • শেষ হওয়ার সংকেত: location.href বদলে যাওয়া (Next নেভিগেশন কমিট করলে URL বদলায়)। ১০ সেকেন্ডে নিজে থেকে শেষ (আটকে থাকে না)।
++//  • DOM সরাসরি বদলায় (state/re-render নেই), তাই অ্যাপের বাকি অংশে কোনো প্রভাব নেই।
++import { useEffect, useRef } from 'react';
++
++const MAX_MS = 10000;
++
++export default function RouteProgress() {
++  const barRef = useRef<HTMLDivElement>(null);
++
++  useEffect(() => {
++    const bar = barRef.current;
++    if (!bar) return undefined;
++    let trickle: ReturnType<typeof setInterval> | null = null;
++    let watch: ReturnType<typeof setInterval> | null = null;
++    let hideTimer: ReturnType<typeof setTimeout> | null = null;
++    let giveUp: ReturnType<typeof setTimeout> | null = null;
++    let progress = 0;
++    let active = false;
++
++    const set = (p: number) => {
++      progress = p;
++      bar.style.transform = `scaleX(${p})`;
++    };
++    const clearAll = () => {
++      if (trickle) clearInterval(trickle);
++      if (watch) clearInterval(watch);
++      if (giveUp) clearTimeout(giveUp);
++      trickle = watch = giveUp = null;
++    };
++    const finish = () => {
++      if (!active) return;
++      active = false;
++      clearAll();
++      bar.style.transition = 'transform 220ms ease-out';
++      set(1);
++      hideTimer = setTimeout(() => {
++        bar.style.transition = 'opacity 260ms ease-out';
++        bar.style.opacity = '0';
++        hideTimer = setTimeout(() => {
++          bar.style.transition = 'none';
++          set(0);
++        }, 280);
++      }, 200);
++    };
++    const start = () => {
++      if (active) return;
++      active = true;
++      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
++      const startHref = window.location.href;
++      bar.style.transition = 'none';
++      bar.style.opacity = '1';
++      set(0.08);
++      // পরের ফ্রেমে ট্রানজিশন চালু করে দ্রুত ~২০%-এ ওঠে, তারপর ধীরে ধীরে ৯০%-এর দিকে (কখনো পৌঁছায় না)
++      requestAnimationFrame(() => {
++        if (!active) return;
++        bar.style.transition = 'transform 380ms cubic-bezier(.2,.8,.2,1)';
++        set(0.22);
++      });
++      trickle = setInterval(() => {
++        const step = (0.9 - progress) * 0.12;
++        set(Math.min(0.9, progress + Math.max(0.004, step)));
++      }, 380);
++      watch = setInterval(() => {
++        if (window.location.href !== startHref) finish();
++      }, 80);
++      giveUp = setTimeout(finish, MAX_MS);
++    };
++
++    const onClick = (e: MouseEvent) => {
++      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
++      const a = (e.target as Element | null)?.closest?.('a');
++      if (!a || !a.href) return;
++      if (a.target && a.target !== '_self') return;
++      if (a.hasAttribute('download')) return;
++      let url: URL;
++      try { url = new URL(a.href, window.location.href); } catch { return; }
++      if (url.origin !== window.location.origin) return;
++      const cur = window.location;
++      if (url.pathname === cur.pathname && url.search === cur.search) return; // একই পেজ / শুধু #anchor
++      // অন্য হ্যান্ডলার ক্লিকটা আটকে (preventDefault) দিলে বার চালাবো না — তাই এক টিক পরে দেখি
++      setTimeout(() => { if (!e.defaultPrevented) start(); }, 0);
++    };
++
++    window.addEventListener('click', onClick, true);
++    return () => {
++      window.removeEventListener('click', onClick, true);
++      clearAll();
++      if (hideTimer) clearTimeout(hideTimer);
++    };
++  }, []);
++
++  return (
++    <div
++      aria-hidden="true"
++      className="pointer-events-none fixed inset-x-0 z-[2147483000] h-[3px] overflow-hidden"
++      style={{ top: 'env(safe-area-inset-top, 0px)' }}
++    >
++      <div
++        ref={barRef}
++        className="h-full w-full origin-left bg-gradient-to-r from-info via-brand-light to-[#7CC4FF] shadow-[0_0_8px_rgba(68,167,252,.65)]"
++        style={{ transform: 'scaleX(0)', opacity: 1, willChange: 'transform' }}
++      />
++    </div>
++  );
++}
+diff --git a/app/components/ui/ListingPager.tsx b/app/components/ui/ListingPager.tsx
+new file mode 100644
+index 0000000..1aab665
+--- /dev/null
++++ b/app/components/ui/ListingPager.tsx
+@@ -0,0 +1,121 @@
++'use client';
++
++// ফাইলের পাথ: app/components/ui/ListingPager.tsx
++// [NEW, ডিসেম্বর ২০২৬] সার্চ রেজাল্ট (/search) ও প্রোডাক্ট লিস্ট (/products)-এর পেজ-নম্বর — একই প্রিমিয়াম ডিজাইন, একটাই কম্পোনেন্ট।
++// ডিজাইন: আমাদের কার্ড/ইনপুটের মাপের মাঝারি কোণ (১৪px — পুরো-গোলও না, চ্যাপ্টাও না), হালকা ফ্রস্টেড ট্রে,
++// সক্রিয় পেজে ব্র্যান্ড-গ্রেডিয়েন্ট + নরম ছায়া + অল্প উঁচু ভাব, প্রেসে ছোট চাপ (vc-press)।
++// দুই মোড:
++//   • href দিলে → <Link> (SEO-র জন্য /products — আসল URL, ক্রল-যোগ্য)
++//   • onChange দিলে → <button> (সার্চ — ফলাফল ব্রাউজারে ইন-মেমোরি, নেটওয়ার্ক ছাড়াই বদলায়)
++// প্রিফেচ: শুধু লিংক-মোডে, আর শুধু পেজ-নম্বর বারটা পর্দার কাছাকাছি এলে *পরের* পেজ (N+1) একবার প্রিফেচ হয়।
++// N+1 দেখা শেষে নতুন পেজে বারটা আবার কাছে এলে তখন N+2 — আগেভাগে সব পেজ নয়।
++
++import { useEffect, useRef } from 'react';
++import Link from 'next/link';
++import { useRouter } from 'next/navigation';
++import { useT } from '@/lib/i18n/useT';
++
++function ChevronLeftIcon() {
++  return (
++    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
++      <path d="M15 18l-6-6 6-6" />
++    </svg>
++  );
++}
++
++function ChevronRightIcon() {
++  return (
++    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
++      <path d="M9 18l6-6-6-6" />
++    </svg>
++  );
++}
++
++// অনেক পেজ হলে (…) দিয়ে সংক্ষিপ্ত — সবসময় প্রথম/শেষ/বর্তমান ও তার আশেপাশের দুটো
++export function getPageNumbers(current: number, total: number): (number | 'ellipsis')[] {
++  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
++  const pages = new Set<number>([1, total, current, current - 1, current + 1]);
++  const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
++  const out: (number | 'ellipsis')[] = [];
++  sorted.forEach((p, i) => {
++    if (i > 0 && p - sorted[i - 1] > 1) out.push('ellipsis');
++    out.push(p);
++  });
++  return out;
++}
++
++// সরু ফোনেও (≤৪০০px) এক সারিতে ধরার জন্য বাটন একটু ছোট
++const base = 'vc-press flex h-10 min-w-10 items-center justify-center rounded-[14px] px-2.5 font-body text-[13.5px] font-extrabold no-underline max-[400px]:h-[34px] max-[400px]:min-w-[34px] max-[400px]:px-1.5 max-[400px]:text-[12.5px]';
++const idle = `${base} cursor-pointer border border-transparent bg-transparent text-ink hover:border-border-base hover:bg-white hover:text-brand-light`;
++const arrow = `${base} cursor-pointer border border-border-base/80 bg-white text-ink shadow-2xs hover:border-brand-light hover:text-brand-light`;
++const off = `${base} cursor-not-allowed border border-transparent bg-transparent text-muted/40`;
++const on = `${base} -translate-y-px bg-gradient-to-br from-info to-brand-light text-white shadow-[0_6px_16px_rgba(0,88,199,.28)]`;
++
++interface Props {
++  page: number;
++  totalPages: number;
++  /** লিংক-মোড: পেজ নম্বর থেকে href */
++  hrefFor?: (page: number) => string;
++  /** বাটন-মোড: ইন-মেমোরি পেজ বদল */
++  onChange?: (page: number) => void;
++  className?: string;
++}
++
++export default function ListingPager({ page, totalPages, hrefFor, onChange, className = '' }: Props) {
++  const { lang } = useT();
++  const router = useRouter();
++  const navRef = useRef<HTMLElement>(null);
++  const en = lang === 'en';
++
++  // পরের পেজ প্রিফেচ — শুধু বারটা স্ক্রিনের ~৪০০px কাছে এলে, প্রতি (পেজ) একবার
++  const nextHref = hrefFor && page < totalPages ? hrefFor(page + 1) : null;
++  useEffect(() => {
++    const el = navRef.current;
++    if (!el || !nextHref || typeof IntersectionObserver === 'undefined') return undefined;
++    const io = new IntersectionObserver(
++      (entries) => {
++        if (!entries.some((e) => e.isIntersecting)) return;
++        io.disconnect();
++        try { router.prefetch(nextHref); } catch { /* প্রিফেচ ব্যর্থ হলে কিছু ভাঙে না */ }
++      },
++      { rootMargin: '400px 0px' },
++    );
++    io.observe(el);
++    return () => io.disconnect();
++  }, [nextHref, router]);
++
++  if (totalPages <= 1) return null;
++  const nums = getPageNumbers(page, totalPages);
++
++  const item = (p: number, content: React.ReactNode, cls: string, label: string) => {
++    if (hrefFor) return <Link prefetch={false} key={label} href={hrefFor(p)} className={cls} aria-label={label}>{content}</Link>;
++    return <button type="button" key={label} className={cls} onClick={() => onChange?.(p)} aria-label={label}>{content}</button>;
++  };
++
++  const prevLabel = en ? 'Previous page' : 'আগের পেজ';
++  const nextLabel = en ? 'Next page' : 'পরের পেজ';
++
++  return (
++    <nav ref={navRef} aria-label="Pagination" className={`mt-9 flex justify-center ${className}`}>
++      <div className="inline-flex max-w-full items-center gap-1 rounded-[20px] border border-white/70 bg-white/75 p-1.5 shadow-sh1 backdrop-blur-[10px] max-[400px]:gap-0.5 max-[400px]:p-1">
++        {page > 1
++          ? item(page - 1, <ChevronLeftIcon />, arrow, prevLabel)
++          : <span role="link" aria-disabled="true" aria-label={prevLabel} className={off}><ChevronLeftIcon /></span>}
++
++        {nums.map((p, i) =>
++          p === 'ellipsis' ? (
++            <span key={`e${i}`} aria-hidden="true" className="flex h-10 min-w-5 items-center justify-center text-[13px] font-bold text-muted max-[400px]:h-[34px] max-[400px]:min-w-4">…</span>
++          ) : p === page ? (
++            <span key={p} className={on} aria-current="page">{p}</span>
++          ) : (
++            item(p, p, idle, en ? `Page ${p}` : `পেজ ${p}`)
++          ),
++        )}
++
++        {page < totalPages
++          ? item(page + 1, <ChevronRightIcon />, arrow, nextLabel)
++          : <span role="link" aria-disabled="true" aria-label={nextLabel} className={off}><ChevronRightIcon /></span>}
++      </div>
++    </nav>
++  );
++}
+diff --git a/app/product/[slug]/ProductDetailClient.tsx b/app/product/[slug]/ProductDetailClient.tsx
+index d03b4a5..405c598 100644
+--- a/app/product/[slug]/ProductDetailClient.tsx
++++ b/app/product/[slug]/ProductDetailClient.tsx
+@@ -1243,7 +1243,7 @@ export default function ProductDetailClient({
+         </div>
+ 
+         <div>
+-          <h1 className="mb-3 font-body text-[21px] font-bold leading-snug text-ink sm:text-2xl">{prod.name}</h1>
++          <h1 className="mb-3 font-body text-[21px] font-bold leading-snug text-ink [text-wrap:wrap] sm:text-2xl">{prod.name}</h1>
+ 
+           <PriceRow price={prod.price} old={prod.old} />
+ 
+diff --git a/app/products/ProductsPageClient.tsx b/app/products/ProductsPageClient.tsx
+index 8788655..320e966 100644
+--- a/app/products/ProductsPageClient.tsx
++++ b/app/products/ProductsPageClient.tsx
+@@ -6,6 +6,7 @@ import LoginModal from '@/app/components/auth/LazyLoginModal';
+ import Navbar from '@/app/components/layout/Navbar';
+ import Footer from '@/app/components/layout/Footer';
+ import ProgressiveProductGrid from '@/app/components/product/ProgressiveProductGrid';
++import ListingPager from '@/app/components/ui/ListingPager';
+ import { useCartStore, cartCount } from '@/lib/store/cartStore';
+ import { useWishlistStore } from '@/lib/store/wishlistStore';
+ import { useAuthStore } from '@/lib/store/authStore';
+@@ -15,22 +16,6 @@ import type { Product } from '@/types';
+ import type { ProductsListPaging } from '@/lib/productData';
+ 
+ 
+-function ChevronLeftIcon() {
+-  return (
+-    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+-      <path d="M15 18l-6-6 6-6" />
+-    </svg>
+-  );
+-}
+-
+-function ChevronRightIcon() {
+-  return (
+-    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+-      <path d="M9 18l6-6-6-6" />
+-    </svg>
+-  );
+-}
+-
+ function EmptyBoxIcon() {
+   return (
+     <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+@@ -49,20 +34,6 @@ function buildHref(page: number, activeCat: string): string {
+   return `/products${q ? `?${q}` : ''}`;
+ }
+ 
+-// পেজ নাম্বার তালিকা — অনেক পেজ হলে (…) দিয়ে সংক্ষিপ্ত করে, সবসময় প্রথম/শেষ/বর্তমানের
+-// আশেপাশে কয়েকটা দেখায় (ক্লাসিক পেজিনেশন UX)
+-function getPageNumbers(current: number, total: number): (number | 'ellipsis')[] {
+-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+-  const pages = new Set<number>([1, total, current, current - 1, current + 1]);
+-  const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+-  const out: (number | 'ellipsis')[] = [];
+-  sorted.forEach((p, i) => {
+-    if (i > 0 && p - sorted[i - 1] > 1) out.push('ellipsis');
+-    out.push(p);
+-  });
+-  return out;
+-}
+-
+ interface ProductsPageClientProps {
+   products: Product[];
+   paging: ProductsListPaging;
+@@ -78,15 +49,10 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
+   const [loginOpen, setLoginOpen] = useState(false);
+ 
+   const { page, totalPages } = paging;
+-  const pageNumbers = getPageNumbers(page, totalPages);
+   const heading = categoryName
+     ? (lang === 'en' ? <>{categoryName} <span className="text-brand-light">Products</span></> : <>{categoryName} <span className="text-brand-light">সমূহ</span></>)
+     : (lang === 'en' ? <>All <span className="text-brand-light">Products</span></> : <>{t('সকল')} <span className="text-brand-light">{t('প্রোডাক্ট')}</span></>);
+ 
+-  const pagerBtnClass = 'flex h-9 min-w-9 items-center justify-center rounded-full border border-border-base/70 bg-white/80 px-2.5 font-body text-[13px] font-bold text-ink shadow-2xs transition-colors duration-150 hover:border-brand-light hover:bg-brand-bg/40 no-underline';
+-  const pagerBtnDisabledClass = 'flex h-9 min-w-9 items-center justify-center rounded-full border border-border-base/40 bg-surface-muted px-2.5 text-muted/50 cursor-not-allowed';
+-  const pagerBtnActiveClass = 'flex h-9 min-w-9 items-center justify-center rounded-full bg-gradient-to-r from-info to-brand-light px-2.5 font-body text-[13px] font-bold text-white shadow-sh1 no-underline';
+-
+   return (
+     <div className="relative min-h-screen bg-gradient-to-b from-brand-bg/35 via-[#DCEBFD]/45 to-white flex flex-col justify-between">
+       <div className="relative z-10">
+@@ -123,35 +89,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
+             <>
+               <ProgressiveProductGrid products={products} />
+ 
+-              {totalPages > 1 && (
+-                <nav aria-label="Pagination" className="mt-9 flex flex-wrap items-center justify-center gap-1.5">
+-                  {page > 1 ? (
+-                    <Link prefetch={false} href={buildHref(page - 1, activeCat)} className={pagerBtnClass} aria-label={lang === 'en' ? 'Previous page' : 'আগের পেজ'}>
+-                      <ChevronLeftIcon />
+-                    </Link>
+-                  ) : (
+-                    <span role="link" aria-disabled="true" aria-label={lang === 'en' ? 'Previous page' : 'আগের পেজ'} className={pagerBtnDisabledClass}><ChevronLeftIcon /></span>
+-                  )}
+-
+-                  {pageNumbers.map((p, i) =>
+-                    p === 'ellipsis' ? (
+-                      <span key={`e${i}`} aria-hidden="true" className="flex h-9 min-w-9 items-center justify-center text-[13px] text-muted">…</span>
+-                    ) : p === page ? (
+-                      <span key={p} className={pagerBtnActiveClass} aria-current="page">{p}</span>
+-                    ) : (
+-                      <Link prefetch={false} key={p} href={buildHref(p, activeCat)} className={pagerBtnClass} aria-label={lang === 'en' ? `Page ${p}` : `পেজ ${p}`}>{p}</Link>
+-                    )
+-                  )}
+-
+-                  {page < totalPages ? (
+-                    <Link prefetch={false} href={buildHref(page + 1, activeCat)} className={pagerBtnClass} aria-label={lang === 'en' ? 'Next page' : 'পরের পেজ'}>
+-                      <ChevronRightIcon />
+-                    </Link>
+-                  ) : (
+-                    <span role="link" aria-disabled="true" aria-label={lang === 'en' ? 'Next page' : 'পরের পেজ'} className={pagerBtnDisabledClass}><ChevronRightIcon /></span>
+-                  )}
+-                </nav>
+-              )}
++              <ListingPager page={page} totalPages={totalPages} hrefFor={(p) => buildHref(p, activeCat)} />
+             </>
+           )}
+         </main>
+diff --git a/app/search/SearchClient.tsx b/app/search/SearchClient.tsx
+index 42f44f9..6dcbe96 100644
+--- a/app/search/SearchClient.tsx
++++ b/app/search/SearchClient.tsx
+@@ -21,20 +21,30 @@ import type { Category, Product } from '@/types';
+ import SearchFilterPanel, { ActiveFilterChips } from './SearchFilterPanel';
+ import SearchPager from './SearchPager';
+ import {
+-  EMPTY_FILTERS, applyFilters, buildFacets, buildSearchUrl,
++  EMPTY_FILTERS, applyFilters, buildFacets, buildSearchUrl, queryBrandKey,
+   filtersSignature, hasActiveFilters, parseFilters, type SearchFilters,
+ } from '@/lib/searchFilters';
+ 
+-// ব্যাচ ১০: পেজপ্রতি সংখ্যা গ্রিডের কলামের গুণিতক — ডেস্কটপে সারি অসম্পূর্ণ থাকে না।
+-// সার্ভার/প্রথম রেন্ডারে সবসময় PRODS_PER_PAGE (হাইড্রেশন মিলে যায়); mount-এর পর ডিভাইস অনুযায়ী বদলায়।
+-const PRODS_PER_PAGE = 20;
++// পেজপ্রতি ৪০টা পণ্য (মালিকের সিদ্ধান্ত, ডিসেম্বর ২০২৬)। ২ কলাম (মোবাইল) ও ৪ কলামে ৪০ পুরো সারিতে মেলে;
++// ৩ কলাম (ট্যাবলেট) ও ৬ কলামে (বড় ডেস্কটপ) ৪০ মেলে না — তাই সেখানে ৪২ (পুরো সারি), যাতে কোনো পেজে সারি অসম্পূর্ণ না থাকে।
++const PRODS_PER_PAGE = 40;
+ function pageSizeForViewport(): number {
+   if (typeof window === 'undefined') return PRODS_PER_PAGE;
+   const w = window.innerWidth;
+-  if (w >= 1280) return 36; // xl: ৬ কলাম × ৬ সারি
+-  if (w >= 1024) return 28; // lg: ৪ কলাম × ৭ সারি
+-  if (w >= 768) return 24;  // md: ৩ কলাম × ৮ সারি
+-  return 20;                // মোবাইল: ২ কলাম × ১০ সারি
++  if (w >= 1280) return 42; // xl: ৬ কলাম × ৭ সারি
++  if (w >= 1024) return 40; // lg: ৪ কলাম × ১০ সারি
++  if (w >= 768) return 42;  // md: ৩ কলাম × ১৪ সারি
++  return 40;                // মোবাইল/sm: ২ কলাম × ২০ সারি
++}
++// সার্চ-ইনডেক্স মডিউল-মেমরিতে রাখা হয় (ক্লায়েন্ট-নেভিগেশনে মডিউল বেঁচে থাকে): প্রোডাক্ট থেকে ব্যাক করলে ইনডেক্স আবার
++// আনার অপেক্ষা (স্কেলেটন → ছোট পেজ → স্ক্রল ভুল জায়গা/ফুটারে) থাকে না, ফলাফল প্রথম রেন্ডারেই বসে।
++// ৫ মিনিটের বেশি পুরনো হলে নতুন করে আনা হয় (নতুন/বদলানো প্রোডাক্ট ধরতে)।
++const INDEX_MEM_TTL_MS = 5 * 60 * 1000;
++let memIndex: { at: number; products: Product[] } | null = null;
++function readMemIndex(): Product[] | null {
++  if (!memIndex) return null;
++  if (Date.now() - memIndex.at > INDEX_MEM_TTL_MS) { memIndex = null; return null; }
++  return memIndex.products;
+ }
+ const MAX_SEARCH_LEN = 60;
+ 
+@@ -281,7 +291,7 @@ function ResultsList({ results, total, initialPage }: { results: Product[]; tota
+   const supabase = useRef(createClient()).current;
+ 
+   // সার্ভার/প্রথম রেন্ডারে সবসময় PRODS_PER_PAGE (হাইড্রেশন মিলে যায়); mount-এর পর ডিভাইস অনুযায়ী বদলায়
+-  const [pageSize, setPageSize] = useState(PRODS_PER_PAGE);
++  const [pageSize, setPageSize] = useState(() => pageSizeForViewport());
+   const [page, setPage] = useState(Math.max(1, initialPage));
+   const topRef = useRef<HTMLDivElement>(null);
+   useEffect(() => { setPageSize(pageSizeForViewport()); }, []);
+@@ -460,7 +470,7 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
+   // একই ক্যাশ), আর পরের সব সার্চ ব্রাউজারেই চলে।
+   const truncated = initialTotal > initialResults.length;
+   const needIndex = query !== initialQuery || truncated;
+-  const [index, setIndex] = useState<Product[] | null>(null);
++  const [index, setIndex] = useState<Product[] | null>(() => readMemIndex());
+   const [indexError, setIndexError] = useState(false);
+   const fetchingRef = useRef(false);
+ 
+@@ -475,6 +485,7 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
+       .then((d: { products?: Product[] } | null) => {
+         clearTimeout(timer);
+         if (d && Array.isArray(d.products) && d.products.length) {
++          memIndex = { at: Date.now(), products: d.products };
+           setIndex(d.products);
+           setIndexError(false);
+         } else if (initialResults.length > 0) {
+@@ -532,8 +543,14 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
+     () => (baseResults === null ? null : applyFilters(baseResults, filters)),
+     [baseResults, filters],
+   );
+-  const facets = useMemo(() => (baseResults ? buildFacets(baseResults, filters) : { brands: [], price: null }), [baseResults, filters]);
++  const facets = useMemo(
++    () => (baseResults ? buildFacets(baseResults, filters, cats) : { brands: [], cats: [], price: null }),
++    [baseResults, filters, cats],
++  );
+   const brandLabels = useMemo(() => Object.fromEntries(facets.brands.map((b) => [b.key, b.label])), [facets.brands]);
++  const catLabels = useMemo(() => Object.fromEntries(facets.cats.map((c) => [c.key, c.label])), [facets.cats]);
++  // সার্চ শব্দ নিজেই ব্র্যান্ডের নাম (যেমন "hoco") হলে ব্র্যান্ড-ফিল্টার লুকিয়ে ক্যাটাগরি-ফিল্টারই থাকে
++  const showBrandFilter = useMemo(() => !baseResults || !queryBrandKey(query, baseResults), [baseResults, query]);
+   const filtersActive = hasActiveFilters(filters);
+   const filterSig = filtersSignature(filters);
+ 
+@@ -584,10 +601,10 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
+   // প্রতিবার সার্ভার থেকে পুরো পেজ আবার আনত)। useSearchParams এটা নিজে ধরে নেয়।
+   const handleApply = useCallback((value: string) => {
+     const clean = cleanQuery(value);
+-    // নতুন শব্দে আগের ব্র্যান্ড-নির্বাচন অপ্রাসঙ্গিক হতে পারে — তাই শুধু ব্র্যান্ড মুছে যায়; দাম/সর্ট/স্টক থাকে
+-    if (filtersRef.current.brands.length) {
+-      setFilters((f) => (f.brands.length ? { ...f, brands: [] } : f));
+-      filtersRef.current = { ...filtersRef.current, brands: [] };
++    // নতুন শব্দে আগের ব্র্যান্ড/ক্যাটাগরি-নির্বাচন অপ্রাসঙ্গিক হতে পারে — তাই শুধু ওই দুটো মুছে যায়; দাম/সর্ট/স্টক থাকে
++    if (filtersRef.current.brands.length || filtersRef.current.cats.length) {
++      setFilters((f) => (f.brands.length || f.cats.length ? { ...f, brands: [], cats: [] } : f));
++      filtersRef.current = { ...filtersRef.current, brands: [], cats: [] };
+     }
+     setQuery(clean);
+     window.history.replaceState(window.history.state, '', buildSearchUrl(clean, filtersRef.current));
+@@ -627,6 +644,8 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
+             filters={filters}
+             onChange={setFilters}
+             brands={facets.brands}
++            categories={facets.cats}
++            showBrands={showBrandFilter}
+             priceBounds={facets.price}
+             resultCount={count ?? 0}
+             lang={lang}
+@@ -664,7 +683,7 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
+               <p role="status" aria-live="polite" className="mb-4 text-[13px] text-muted">{lang === 'en' ? `${count} products found` : `${count}টি পণ্য পাওয়া গেছে`}</p>
+             )}
+ 
+-            <ActiveFilterChips filters={filters} onChange={setFilters} brandLabels={brandLabels} lang={lang} />
++            <ActiveFilterChips filters={filters} onChange={setFilters} brandLabels={brandLabels} catLabels={catLabels} lang={lang} />
+ 
+             {indexError && results === null ? (
+               <div className="flex flex-col items-center gap-3 px-5 py-14 text-center">
+diff --git a/app/search/SearchFilterPanel.tsx b/app/search/SearchFilterPanel.tsx
+index f159087..687edc6 100644
+--- a/app/search/SearchFilterPanel.tsx
++++ b/app/search/SearchFilterPanel.tsx
+@@ -14,6 +14,7 @@ import {
+   EMPTY_FILTERS,
+   countActiveFilters,
+   type BrandFacet,
++  type CatFacet,
+   type SearchFilters,
+   type SortKey,
+ } from '@/lib/searchFilters';
+@@ -22,6 +23,10 @@ interface Props {
+   filters: SearchFilters;
+   onChange: (f: SearchFilters) => void;
+   brands: BrandFacet[];
++  /** ফলাফলে সত্যিই থাকা ক্যাটাগরি (সংখ্যাসহ) */
++  categories: CatFacet[];
++  /** সার্চ শব্দ নিজেই ব্র্যান্ডের নাম হলে false — তখন ব্র্যান্ড-ফিল্টারের বদলে ক্যাটাগরি-ফিল্টার */
++  showBrands: boolean;
+   priceBounds: { min: number; max: number } | null;
+   resultCount: number;
+   lang: string;
+@@ -93,7 +98,7 @@ const chipOff = 'border-border-base bg-white text-ink hover:border-brand-light h
+ // ♿ আগে text-brand-light (#44A7FC) on bg-brand-bg (#C3DEFC) ≈ 2.1:1 ছিল — গাঢ় স্পষ্ট নীল (WCAG AA)
+ const chipOn = 'border-brand-light bg-brand-bg text-[#0369A1] dark:text-[#7DD3FC]';
+ 
+-export default function SearchFilterPanel({ filters, onChange, brands, priceBounds, resultCount, lang, hidden, onOpenChange }: Props) {
++export default function SearchFilterPanel({ filters, onChange, brands, categories, showBrands, priceBounds, resultCount, lang, hidden, onOpenChange }: Props) {
+   const en = lang === 'en';
+   const [open, setOpen] = useState(false);
+   const [pos, setPos] = useState<{ top: number; right: number } | null>(null); // null = মোবাইল শিট
+@@ -192,6 +197,11 @@ export default function SearchFilterPanel({ filters, onChange, brands, priceBoun
+     onChange({ ...filters, brands: has ? filters.brands.filter((b) => b !== key) : [...filters.brands, key] });
+   };
+ 
++  const toggleCat = (key: string) => {
++    const has = filters.cats.includes(key);
++    onChange({ ...filters, cats: has ? filters.cats.filter((c) => c !== key) : [...filters.cats, key] });
++  };
++
+   const presetsToShow = PRESETS.filter((p) => {
+     if (!priceBounds) return true;
+     const lo = p.min ?? 0;
+@@ -346,8 +356,31 @@ export default function SearchFilterPanel({ filters, onChange, brands, priceBoun
+             )}
+           </section>
+ 
+-          {/* ব্র্যান্ড — ফলাফলে অন্তত একটা ব্র্যান্ডযুক্ত পণ্য থাকলেই দেখায় */}
+-          {brands.length > 0 && (
++          {/* ক্যাটাগরি — ফলাফলে সত্যিই যেসব ক্যাটাগরির পণ্য আছে শুধু সেগুলো (১টা হলেও); ব্র্যান্ড-নামে সার্চ করলে এটাই ব্র্যান্ড-ফিল্টারের জায়গা নেয় */}
++          {categories.length > 0 && (
++            <section>
++              <SectionTitle>{en ? 'Category' : 'ক্যাটাগরি'}</SectionTitle>
++              <div className="flex flex-wrap gap-2">
++                {categories.map((c) => {
++                  const on = filters.cats.includes(c.key);
++                  return (
++                    <button
++                      key={c.key}
++                      type="button"
++                      onClick={() => toggleCat(c.key)}
++                      aria-pressed={on}
++                      className={`${chipBase} ${on ? chipOn : chipOff}`}
++                    >
++                      {c.label} <span className="font-medium opacity-70">({c.count})</span>
++                    </button>
++                  );
++                })}
++              </div>
++            </section>
++          )}
++
++          {/* ব্র্যান্ড — ফলাফলে অন্তত একটা ব্র্যান্ডযুক্ত পণ্য থাকলেই দেখায়; সার্চ শব্দ নিজেই ব্র্যান্ড হলে লুকানো (ব্র্যান্ডের ভেতরে ব্র্যান্ড বাছাই অর্থহীন) */}
++          {showBrands && brands.length > 0 && (
+             <section>
+               <SectionTitle>{en ? 'Brand' : 'ব্র্যান্ড'}</SectionTitle>
+               <div className="flex flex-wrap gap-2">
+@@ -431,13 +464,16 @@ export default function SearchFilterPanel({ filters, onChange, brands, priceBoun
+ 
+ // সক্রিয় ফিল্টারের চিপ-সারি (এক ক্লিকে বাদ) — কাউন্ট-লাইনের পাশে দেখানো হয়
+ export function ActiveFilterChips({
+-  filters, onChange, brandLabels, lang,
+-}: { filters: SearchFilters; onChange: (f: SearchFilters) => void; brandLabels: Record<string, string>; lang: string }) {
++  filters, onChange, brandLabels, catLabels, lang,
++}: { filters: SearchFilters; onChange: (f: SearchFilters) => void; brandLabels: Record<string, string>; catLabels: Record<string, string>; lang: string }) {
+   const en = lang === 'en';
+   const chips: { id: string; label: string; clear: () => void }[] = [];
+   filters.brands.forEach((b) =>
+     chips.push({ id: `b-${b}`, label: brandLabels[b] || b, clear: () => onChange({ ...filters, brands: filters.brands.filter((x) => x !== b) }) }),
+   );
++  filters.cats.forEach((c) =>
++    chips.push({ id: `c-${c}`, label: catLabels[c] || c, clear: () => onChange({ ...filters, cats: filters.cats.filter((x) => x !== c) }) }),
++  );
+   if (filters.min != null || filters.max != null) {
+     const label =
+       filters.min != null && filters.max != null ? `৳${fmt(filters.min)} – ৳${fmt(filters.max)}`
+diff --git a/app/search/SearchPager.tsx b/app/search/SearchPager.tsx
+index a9d4560..7eb0052 100644
+--- a/app/search/SearchPager.tsx
++++ b/app/search/SearchPager.tsx
+@@ -1,80 +1,13 @@
+ 'use client';
+ 
+ // ফাইলের পাথ: app/search/SearchPager.tsx
+-// [NEW] সার্চ রেজাল্টের নাম্বার পেজিনেশন (১ ২ ৩ … পরের) — /products পেজের পেজিনেশনের হুবহু একই ডিজাইন।
++// সার্চ রেজাল্টের নাম্বার পেজিনেশন — /products-এর সাথে একই প্রিমিয়াম ডিজাইন (app/components/ui/ListingPager.tsx)।
+ // সার্চ ফলাফল ব্রাউজারে ইন-মেমোরি থাকে, তাই এখানে Link নয়, বাটন: ক্লিকে সাথে সাথে পেজ বদলায় (নেটওয়ার্ক ছাড়া)।
+ 
+-import { useT } from '@/lib/i18n/useT';
+-
+-function ChevronLeftIcon() {
+-  return (
+-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+-      <path d="M15 18l-6-6 6-6" />
+-    </svg>
+-  );
+-}
+-
+-function ChevronRightIcon() {
+-  return (
+-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+-      <path d="M9 18l6-6-6-6" />
+-    </svg>
+-  );
+-}
+-
+-// অনেক পেজ হলে (…) দিয়ে সংক্ষিপ্ত — সবসময় প্রথম/শেষ/বর্তমান ও তার আশেপাশের দুটো
+-export function getPageNumbers(current: number, total: number): (number | 'ellipsis')[] {
+-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+-  const pages = new Set<number>([1, total, current, current - 1, current + 1]);
+-  const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+-  const out: (number | 'ellipsis')[] = [];
+-  sorted.forEach((p, i) => {
+-    if (i > 0 && p - sorted[i - 1] > 1) out.push('ellipsis');
+-    out.push(p);
+-  });
+-  return out;
+-}
+-
+-// সরু ফোনেও এক সারিতে ধরার জন্য ≤৪০০px-এ বাটন একটু ছোট
+-const btn = 'flex h-9 min-w-9 items-center justify-center rounded-full border border-border-base/70 bg-white/80 px-2.5 font-body text-[13px] font-bold text-ink shadow-2xs transition-colors duration-150 hover:border-brand-light hover:bg-brand-bg/40 max-[400px]:h-8 max-[400px]:min-w-8 max-[400px]:px-2 cursor-pointer';
+-const btnOff = 'flex h-9 min-w-9 items-center justify-center rounded-full border border-border-base/40 bg-surface-muted px-2.5 text-muted/50 cursor-not-allowed max-[400px]:h-8 max-[400px]:min-w-8 max-[400px]:px-2';
+-const btnOn = 'flex h-9 min-w-9 items-center justify-center rounded-full bg-gradient-to-r from-info to-brand-light px-2.5 font-body text-[13px] font-bold text-white shadow-sh1 max-[400px]:h-8 max-[400px]:min-w-8 max-[400px]:px-2';
++import ListingPager from '@/app/components/ui/ListingPager';
+ 
+ export default function SearchPager({
+   page, totalPages, onChange,
+ }: { page: number; totalPages: number; onChange: (p: number) => void }) {
+-  const { lang } = useT();
+-  if (totalPages <= 1) return null;
+-  const nums = getPageNumbers(page, totalPages);
+-  const fmt = (n: number) => String(n); // /products পেজের মতোই ইংরেজি অঙ্ক
+-
+-  return (
+-    <nav aria-label="Pagination" className="mt-9 flex flex-wrap items-center justify-center gap-1.5 max-[400px]:gap-1">
+-      {page > 1 ? (
+-        <button type="button" className={btn} onClick={() => onChange(page - 1)} aria-label={lang === 'en' ? 'Previous page' : 'আগের পেজ'}>
+-          <ChevronLeftIcon />
+-        </button>
+-      ) : (
+-        <span className={btnOff}><ChevronLeftIcon /></span>
+-      )}
+-
+-      {nums.map((p, i) =>
+-        p === 'ellipsis' ? (
+-          <span key={`e${i}`} className="flex h-9 min-w-6 items-center justify-center text-[13px] text-muted max-[400px]:h-8">…</span>
+-        ) : p === page ? (
+-          <span key={p} className={btnOn} aria-current="page">{fmt(p)}</span>
+-        ) : (
+-          <button type="button" key={p} className={btn} onClick={() => onChange(p)}>{fmt(p)}</button>
+-        ),
+-      )}
+-
+-      {page < totalPages ? (
+-        <button type="button" className={btn} onClick={() => onChange(page + 1)} aria-label={lang === 'en' ? 'Next page' : 'পরের পেজ'}>
+-          <ChevronRightIcon />
+-        </button>
+-      ) : (
+-        <span className={btnOff}><ChevronRightIcon /></span>
+-      )}
+-    </nav>
+-  );
++  return <ListingPager page={page} totalPages={totalPages} onChange={onChange} />;
+ }
+diff --git a/lib/productData.ts b/lib/productData.ts
+index 776e983..ba1e36d 100644
+--- a/lib/productData.ts
++++ b/lib/productData.ts
+@@ -320,7 +320,10 @@ export const PRODUCTS_LOAD_MORE_BATCHES = [24, 36, 60, 84, 120, 180];
+ // /products-এর পেজ-১ সেই ২৪টা বাদ দিয়ে ফ্রেশ শুরু হয় — একই প্রোডাক্ট দুই জায়গায় দেখানো
+ // হয় না। পেজ-প্রতি সাইজ (PRODUCTS_LIST_PAGE_SIZE) স্থায়ী থাকে — প্রোডাক্ট ৫০০ হোক বা
+ // ১৫০০, পেজ-প্রতি সংখ্যা একই, শুধু মোট পেজ সংখ্যা বাড়ে/কমে।
+-export const PRODUCTS_LIST_PAGE_SIZE = 119;
++// ১২০ (আগে ১১৯ — বিজোড় সংখ্যা, তাই মোবাইলের ২ কলামে প্রতি পেজের শেষ সারিতে একটা কার্ড একা থাকত, ৩/৪/৬ কলামেও সারি অসম্পূর্ণ)।
++// ১২০ = ২·৩·৪·৬-এর সবার গুণিতক, তাই মোবাইল ও ডেস্কটপ সব কলাম-সংখ্যায় প্রতিটা পেজ পুরো সারিতে শেষ হয়।
++// ⚠️ এই সংখ্যা বদলালে পেজ-সীমানা সরে যায় — নতুন সংখ্যাও ২,৩,৪,৬-এর গুণিতক রাখুন।
++export const PRODUCTS_LIST_PAGE_SIZE = 120;
+ export const PRODUCTS_LIST_RESERVED_HOME = PRODUCTS_PAGE_SIZE;
+ 
+ export interface ProductsListPaging {
+diff --git a/lib/scrollMemory.ts b/lib/scrollMemory.ts
+index fc834b7..6a05487 100644
+--- a/lib/scrollMemory.ts
++++ b/lib/scrollMemory.ts
+@@ -38,7 +38,8 @@ export function isPolicyPath(path: string): boolean {
+ }
+ 
+ // যেসব পেজ থেকে প্রোডাক্ট/গাইডে ঢুকে ব্যাক করলে আগের জায়গায় ফেরাতে হবে (প্রোডাক্টের গ্রিড/তালিকা আছে এমন পেজ)।
+-// সার্চ বাদ — SearchClient.tsx-এর নিজস্ব স্ক্রল-রিস্টোর আছে।
++// সার্চও এখানে (ডিসেম্বর ২০২৬): আগে ভুল করে ধরা হয়েছিল SearchClient-এর নিজস্ব স্ক্রল-রিস্টোর আছে, আসলে ছিল না —
++// তাই সার্চ থেকে প্রোডাক্টে ঢুকে ব্যাক করলে পেজ উপরে/ফুটারে চলে যেত। কী = পাথ + ?q=..&page=.. (currentLocationKey), তাই শব্দ ও পেজ নম্বরসহ ফেরে।
+ export function isListingPath(path: string): boolean {
+   const p = path.split(/[?#]/)[0];
+   return (
+@@ -46,7 +47,8 @@ export function isListingPath(path: string): boolean {
+     p === '/products' || p.startsWith('/products/') ||
+     p.startsWith('/category/') ||
+     p.startsWith('/collection/') ||
+-    p === '/offers'
++    p === '/offers' ||
++    p === '/search'
+   );
+ }
+ 
+diff --git a/lib/searchFilters.ts b/lib/searchFilters.ts
+index c61591d..b60b7d8 100644
+--- a/lib/searchFilters.ts
++++ b/lib/searchFilters.ts
+@@ -9,16 +9,18 @@ export type SortKey = 'relevance' | 'price_asc' | 'price_desc' | 'newest';
+ 
+ export interface SearchFilters {
+   brands: string[]; // ব্র্যান্ডের কী (ছোট হাতের, trim করা)
++  cats: string[]; // ক্যাটাগরি আইডি (ছোট হাতের, trim করা) — সার্চ-ফলাফলের ভেতরের ক্যাটাগরি ফিল্টার
+   min: number | null;
+   max: number | null;
+   inStock: boolean;
+   sort: SortKey;
+ }
+ 
+-export const EMPTY_FILTERS: SearchFilters = { brands: [], min: null, max: null, inStock: false, sort: 'relevance' };
++export const EMPTY_FILTERS: SearchFilters = { brands: [], cats: [], min: null, max: null, inStock: false, sort: 'relevance' };
+ 
+ const SORT_KEYS: SortKey[] = ['relevance', 'price_asc', 'price_desc', 'newest'];
+ const MAX_BRANDS = 12;
++const MAX_CATS = 8;
+ 
+ export const brandKey = (b: string | undefined | null): string => (b || '').trim().toLowerCase();
+ 
+@@ -36,6 +38,7 @@ export function parseFilters(sp: { get(k: string): string | null; getAll(k: stri
+   if (min != null && max != null && min > max) [min, max] = [max, min];
+   return {
+     brands: Array.from(new Set(sp.getAll('brand').map(brandKey).filter(Boolean))).slice(0, MAX_BRANDS),
++    cats: Array.from(new Set(sp.getAll('cat').map(brandKey).filter((c) => c && c !== 'all'))).slice(0, MAX_CATS),
+     min,
+     max,
+     inStock: sp.get('stock') === '1',
+@@ -44,20 +47,21 @@ export function parseFilters(sp: { get(k: string): string | null; getAll(k: stri
+ }
+ 
+ export function countActiveFilters(f: SearchFilters): number {
+-  return f.brands.length + (f.min != null || f.max != null ? 1 : 0) + (f.inStock ? 1 : 0);
++  return f.brands.length + f.cats.length + (f.min != null || f.max != null ? 1 : 0) + (f.inStock ? 1 : 0);
+ }
+ 
+ export const hasActiveFilters = (f: SearchFilters): boolean => countActiveFilters(f) > 0;
+ 
+ // ফিল্টার/সর্ট বদলালে নতুন ListResults যেন শুরু থেকে শুরু হয় — তার জন্য স্থিতিশীল স্বাক্ষর
+ export function filtersSignature(f: SearchFilters): string {
+-  return [f.brands.join(','), f.min ?? '', f.max ?? '', f.inStock ? 1 : 0, f.sort].join('|');
++  return [f.brands.join(','), f.cats.join(','), f.min ?? '', f.max ?? '', f.inStock ? 1 : 0, f.sort].join('|');
+ }
+ 
+ export function buildSearchUrl(query: string, f: SearchFilters): string {
+   if (!query) return '/search';
+   const parts = [`q=${encodeURIComponent(query)}`];
+   f.brands.forEach((b) => parts.push(`brand=${encodeURIComponent(b)}`));
++  f.cats.forEach((c) => parts.push(`cat=${encodeURIComponent(c)}`));
+   if (f.min != null) parts.push(`min=${f.min}`);
+   if (f.max != null) parts.push(`max=${f.max}`);
+   if (f.inStock) parts.push('stock=1');
+@@ -70,8 +74,17 @@ function numericId(p: Product): number {
+   return Number.isFinite(n) ? n : 0;
+ }
+ 
++// lib/productData.ts-এর prodInCat-এর হুবহু নিয়ম (সেটা ক্লায়েন্ট-স্টোর ইমপোর্ট করে, তাই সার্ভার-নিরাপদ এই ফাইলে কপি)
++function inCat(p: Pick<Product, 'cat' | 'cats'>, catId: string): boolean {
++  if (Array.isArray(p.cats) && p.cats.length) {
++    return p.cats.some((c) => String(c || '').trim().toLowerCase() === catId);
++  }
++  return String(p.cat || '').trim().toLowerCase() === catId;
++}
++
+ export function applyFilters(list: Product[], f: SearchFilters): Product[] {
+   let out = list;
++  if (f.cats.length) out = out.filter((p) => f.cats.some((c) => inCat(p, c)));
+   if (f.brands.length) {
+     const set = new Set(f.brands);
+     out = out.filter((p) => set.has(brandKey(p.brand)));
+@@ -86,9 +99,28 @@ export function applyFilters(list: Product[], f: SearchFilters): Product[] {
+ }
+ 
+ export interface BrandFacet { key: string; label: string; count: number }
++export interface CatFacet { key: string; label: string; count: number }
++
++/** সার্চ শব্দ কোনো ব্র্যান্ডের নাম ধরলে (পুরো শব্দ হিসেবে) সেই ব্র্যান্ডের কী; নইলে null — তখন ব্র্যান্ড-ফিল্টারের বদলে ক্যাটাগরি-ফিল্টার দেখানো হয় */
++export function queryBrandKey(query: string, matches: Product[]): string | null {
++  const q = ` ${query.trim().toLowerCase().replace(/\s+/g, ' ')} `;
++  if (q.trim().length < 2) return null;
++  const seen = new Set<string>();
++  for (const p of matches) {
++    const k = brandKey(p.brand);
++    if (!k || seen.has(k)) continue;
++    seen.add(k);
++    if (q.includes(` ${k} `)) return k;
++  }
++  return null;
++}
+ 
+-// ফিল্টার প্যানেলের জন্য: ব্র্যান্ড-তালিকা (সংখ্যাসহ) ও দামের সীমা — সার্চ-ম্যাচের ওপর, ব্র্যান্ড-ফিল্টার বাদে বাকি ফিল্টার ধরে
+-export function buildFacets(matches: Product[], f: SearchFilters): { brands: BrandFacet[]; price: { min: number; max: number } | null } {
++// ফিল্টার প্যানেলের জন্য: ব্র্যান্ড ও ক্যাটাগরি-তালিকা (সংখ্যাসহ) ও দামের সীমা — সার্চ-ম্যাচের ওপর, নিজের ধরনের ফিল্টার বাদে বাকি ফিল্টার ধরে
++export function buildFacets(
++  matches: Product[],
++  f: SearchFilters,
++  categories: { id: string; name: string }[] = [],
++): { brands: BrandFacet[]; cats: CatFacet[]; price: { min: number; max: number } | null } {
+   const base = applyFilters(matches, { ...f, brands: [], sort: 'relevance' });
+   const map = new Map<string, BrandFacet>();
+   for (const p of base) {
+@@ -101,7 +133,20 @@ export function buildFacets(matches: Product[], f: SearchFilters): { brands: Bra
+   // নির্বাচিত ব্র্যান্ড কোনো কারণে সংখ্যা ০ হয়ে গেলেও তালিকায় থাকবে, যাতে বাদ দেওয়া যায়
+   for (const k of f.brands) if (!map.has(k)) map.set(k, { key: k, label: k, count: 0 });
+   const brands = Array.from(map.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
++
++  // ক্যাটাগরি: শুধু ফলাফলে সত্যিই যেসব ক্যাটাগরির পণ্য আছে (সংখ্যা > ০) — 'all' বাদ
++  const catBase = applyFilters(matches, { ...f, cats: [], sort: 'relevance' });
++  const cmap = new Map<string, CatFacet>();
++  for (const c of categories) {
++    const key = brandKey(c.id);
++    if (!key || key === 'all' || cmap.has(key)) continue;
++    const count = catBase.reduce((n, p) => n + (inCat(p, key) ? 1 : 0), 0);
++    if (count > 0) cmap.set(key, { key, label: c.name, count });
++  }
++  for (const k of f.cats) if (!cmap.has(k)) cmap.set(k, { key: k, label: categories.find((c) => brandKey(c.id) === k)?.name || k, count: 0 });
++  const cats = Array.from(cmap.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
++
+   const prices = matches.map((p) => p.price).filter((n) => Number.isFinite(n));
+   const price = prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null;
+-  return { brands, price };
++  return { brands, cats, price };
+ }
+diff --git a/lib/usePrefetchWhenVisible.ts b/lib/usePrefetchWhenVisible.ts
+new file mode 100644
+index 0000000..b5232d8
+--- /dev/null
++++ b/lib/usePrefetchWhenVisible.ts
+@@ -0,0 +1,32 @@
++'use client';
++
++// [NEW, ডিসেম্বর ২০২৬] এলিমেন্টটা স্ক্রিনের কাছাকাছি (rootMargin) এলে নির্দিষ্ট পেজ(গুলো) একবার প্রিফেচ করে।
++// সব লিংকে `prefetch` চালু করলে অকারণ রিকোয়েস্ট (Worker-এর দৈনিক সীমা) বাড়ে — তাই শুধু যে কয়েকটা বাটন/কার্ডে
++// ক্লিক প্রায় নিশ্চিত, সেখানেই এটা বসানো: "সকল প্রোডাক্ট দেখুন", ৪টা কালেকশন কার্ড, পেজ-নম্বর বারের পরের পেজ।
++import { useEffect, type RefObject } from 'react';
++import { useRouter } from 'next/navigation';
++
++export function usePrefetchWhenVisible(ref: RefObject<Element | null>, hrefs: string[], rootMargin = '300px 0px') {
++  const router = useRouter();
++  const key = hrefs.join('|');
++  useEffect(() => {
++    const el = ref.current;
++    if (!el || !key || typeof IntersectionObserver === 'undefined') return undefined;
++    // ডেটা-সেভার মোড বা খুব ধীর নেটওয়ার্কে প্রিফেচ বাদ (ক্লিকে সাধারণভাবে লোড হবে)
++    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
++    if (conn?.saveData || conn?.effectiveType === 'slow-2g' || conn?.effectiveType === '2g') return undefined;
++    const list = key.split('|');
++    const io = new IntersectionObserver(
++      (entries) => {
++        if (!entries.some((e) => e.isIntersecting)) return;
++        io.disconnect();
++        for (const h of list) {
++          try { router.prefetch(h); } catch { /* প্রিফেচ ব্যর্থ হলে কিছু ভাঙে না */ }
++        }
++      },
++      { rootMargin },
++    );
++    io.observe(el);
++    return () => io.disconnect();
++  }, [ref, key, rootMargin, router]);
++}
+-- 
+2.43.0
+
