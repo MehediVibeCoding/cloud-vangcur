@@ -1,5 +1,6 @@
 'use client';
 
+import { startRouteProgress } from '@/lib/routeProgress';
 import { useState, useEffect, useRef, useCallback, useMemo, useId, type RefObject } from 'react';
 import Link from 'next/link';
 import VangcurLogoMark from '@/app/components/ui/VangcurLogoMark';
@@ -732,6 +733,7 @@ export default function Navbar({
       window.dispatchEvent(new CustomEvent(CATEGORY_FILTER_EVENT, { detail: { catId } }));
       scrollToProductsSection();
     } else {
+      startRouteProgress();
       router.push(catId === 'all' ? '/' : `/?cat=${encodeURIComponent(catId)}`);
     }
   };
@@ -746,6 +748,7 @@ export default function Navbar({
     setSearchQuery('');
     setSearchResults([]);
     setCatResults([]);
+    startRouteProgress();
     router.push(`/search?q=${encodeURIComponent(q)}`);
   };
 

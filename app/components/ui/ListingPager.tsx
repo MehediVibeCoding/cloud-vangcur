@@ -13,6 +13,7 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
 import { useT } from '@/lib/i18n/useT';
 
 function ChevronLeftIcon() {
@@ -76,7 +77,7 @@ export default function ListingPager({ page, totalPages, hrefFor, onChange, clas
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
         io.disconnect();
-        try { router.prefetch(nextHref); } catch { /* প্রিফেচ ব্যর্থ হলে কিছু ভাঙে না */ }
+        try { router.prefetch(nextHref, { kind: PrefetchKind.FULL }); } catch { /* প্রিফেচ ব্যর্থ হলে কিছু ভাঙে না */ }
       },
       { rootMargin: '400px 0px' },
     );

@@ -1,10 +1,11 @@
 'use client';
 
-// [NEW, ডিসেম্বর ২০২৬] এলিমেন্টটা স্ক্রিনের কাছাকাছি (rootMargin) এলে নির্দিষ্ট পেজ(গুলো) একবার প্রিফেচ করে।
-// সব লিংকে `prefetch` চালু করলে অকারণ রিকোয়েস্ট (Worker-এর দৈনিক সীমা) বাড়ে — তাই শুধু যে কয়েকটা বাটন/কার্ডে
-// ক্লিক প্রায় নিশ্চিত, সেখানেই এটা বসানো: "সকল প্রোডাক্ট দেখুন", ৪টা কালেকশন কার্ড, পেজ-নম্বর বারের পরের পেজ।
+// এলিমেন্টটা স্ক্রিনের কাছাকাছি (rootMargin) এলে নির্দিষ্ট পেজ(গুলো) ডেটাসহ একবার প্রিফেচ করে।
+// PrefetchKind.FULL না দিলে শুধু লোডিং-খোলস আসে, ক্লিকের পর আবার রিকোয়েস্ট যায়।
+// অকারণ রিকোয়েস্ট এড়াতে শুধু "সকল প্রোডাক্ট দেখুন" বাটনে ব্যবহার হয়।
 import { useEffect, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
+import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
 
 export function usePrefetchWhenVisible(ref: RefObject<Element | null>, hrefs: string[], rootMargin = '300px 0px') {
   const router = useRouter();
@@ -21,7 +22,7 @@ export function usePrefetchWhenVisible(ref: RefObject<Element | null>, hrefs: st
         if (!entries.some((e) => e.isIntersecting)) return;
         io.disconnect();
         for (const h of list) {
-          try { router.prefetch(h); } catch { /* প্রিফেচ ব্যর্থ হলে কিছু ভাঙে না */ }
+          try { router.prefetch(h, { kind: PrefetchKind.FULL }); } catch { /* প্রিফেচ ব্যর্থ হলে কিছু ভাঙে না */ }
         }
       },
       { rootMargin },

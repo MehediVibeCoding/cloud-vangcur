@@ -1,6 +1,7 @@
 'use client';
 
 import { canGoBackInApp } from '@/lib/navBack';
+import { startRouteProgress } from '@/lib/routeProgress';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -616,6 +617,7 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
     // অ্যাট্রিবিউটটা সরানো হয় না: সরালে `animation: none` উঠে গিয়ে CSS অ্যানিমেশন নতুন করে শুরু হতো (কয়েক সেকেন্ড পর
     // কার্ড হঠাৎ আবার ফেড-ইন)। নতুন ডকুমেন্ট (পুরো রিলোড) পেলেই অ্যাট্রিবিউট আপনা-আপনি যায়।
     document.documentElement.setAttribute('data-skip-home-anim', '');
+    startRouteProgress();
     router.push(`/?cat=${encodeURIComponent(catId)}`);
   }, [router]);
 

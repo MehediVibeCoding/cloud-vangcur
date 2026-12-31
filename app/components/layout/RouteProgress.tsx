@@ -5,10 +5,13 @@
 // শেষ হয়ে মিলিয়ে যায়। গ্রাহক বুঝতে পারে "ক্লিক কাজ করেছে" (আগে মোবাইলে পেজ বদলাতে সময় লাগলে মনে হতো কিছুই হচ্ছে না)।
 // কীভাবে কাজ করে (লাইব্রেরি ছাড়া, ~১ KB):
 //  • window-এ capture-ফেজে click শোনে। শুধু সাধারণ বাঁ-ক্লিক, একই সাইটের, আলাদা URL-এর <a>-তে (নতুন ট্যাব/ডাউনলোড/#anchor বাদ)।
-//  • কোনো হ্যান্ডলার preventDefault করলে (মডাল খোলা ইত্যাদি) বার চলে না — তাই ক্লিকের এক টিক পরে দেখে নেওয়া হয়।
+//  • preventDefault করা লিংকেও চলে: প্রোডাক্ট কার্ড/"ফিরে যান" নিজেরাই router দিয়ে যায় (preventDefault + push), তাই সেটা দেখে বাদ দিলে বার প্রায় কোথাও চলত না।
+//    শুধু লিংকের ভেতরের বাটন (উইশলিস্ট/কার্টের বাটন) বাদ — ওগুলো নেভিগেশন নয়।
+//  • router.push কোড থেকে হলে startRouteProgress() (lib/routeProgress.ts) ডেকে চালানো হয়।
 //  • শেষ হওয়ার সংকেত: location.href বদলে যাওয়া (Next নেভিগেশন কমিট করলে URL বদলায়)। ১০ সেকেন্ডে নিজে থেকে শেষ (আটকে থাকে না)।
 //  • DOM সরাসরি বদলায় (state/re-render নেই), তাই অ্যাপের বাকি অংশে কোনো প্রভাব নেই।
 import { useEffect, useRef } from 'react';
+import { ROUTE_PROGRESS_START_EVENT } from '@/lib/routeProgress';
 
 const MAX_MS = 10000;
 
@@ -75,9 +78,12 @@ export default function RouteProgress() {
     };
 
     const onClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.('a');
       if (!a || !a.href) return;
+      // কার্ডের ভেতরের বাটন (উইশলিস্ট, কার্টে যোগ) নেভিগেশন নয়
+      const btn = (e.target as Element).closest('button, [role="button"]');
+      if (btn && a.contains(btn)) return;
       if (a.target && a.target !== '_self') return;
       if (a.hasAttribute('download')) return;
       let url: URL;
@@ -85,13 +91,14 @@ export default function RouteProgress() {
       if (url.origin !== window.location.origin) return;
       const cur = window.location;
       if (url.pathname === cur.pathname && url.search === cur.search) return; // একই পেজ / শুধু #anchor
-      // অন্য হ্যান্ডলার ক্লিকটা আটকে (preventDefault) দিলে বার চালাবো না — তাই এক টিক পরে দেখি
-      setTimeout(() => { if (!e.defaultPrevented) start(); }, 0);
+      start();
     };
 
     window.addEventListener('click', onClick, true);
+    window.addEventListener(ROUTE_PROGRESS_START_EVENT, start);
     return () => {
       window.removeEventListener('click', onClick, true);
+      window.removeEventListener(ROUTE_PROGRESS_START_EVENT, start);
       clearAll();
       if (hideTimer) clearTimeout(hideTimer);
     };
