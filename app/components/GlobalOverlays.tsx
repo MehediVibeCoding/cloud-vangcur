@@ -24,6 +24,7 @@ import AuthEffects from './auth/AuthEffects';
 import { ConnectionPanel } from './checkout/OrderFallback';
 import { DEFAULT_WA_LINK } from '@/lib/floatButtonsData';
 import { lockBody, unlockBody } from '@/lib/bodyScrollLock';
+import RouteProgress from './layout/RouteProgress';
 
 const CartSidebar = dynamic(() => import('./cart/CartSidebar'), { ssr: false });
 const WishlistDrawer = dynamic(() => import('./cart/WishlistDrawer'), { ssr: false });
@@ -150,12 +151,18 @@ export default function GlobalOverlays() {
   // "ফিরে যান" বাটনের জন্য সাইটের ভেতরের নেভিগেশন গোনা (দেখুন lib/navBack.ts)
   const popRef = useRef(false);
   const firstPathRef = useRef(true);
+  const prevPathRef = useRef<string | null>(null);
   useEffect(() => {
-    const onPop = () => { popRef.current = true; };
+    // 🛠️ ফিক্স (ডিসেম্বর ২০২৬): আগে যেকোনো popstate-ই "ব্যাক" ধরা হতো। কিন্তু মডাল/ফিল্টার-প্যানেল/কার্ট বন্ধ করতে history.back() চললে
+    // পাথ বদলায় না — পতাকা সত্য থেকে যেত, আর পরের *সামনে-যাওয়া* নেভিগেশনকেও ব্যাক ধরে গণনা (vc_inapp_nav) বাড়ার বদলে কমত।
+    // ধাপে ধাপে গণনা ০-তে নেমে গেলে "ফিরে যান" আসল ব্যাকের বদলে সরাসরি হোমে নিয়ে যেত (কখনো হোমে, কখনো ঠিক — এই অনিয়মের কারণ)।
+    // এখন শুধু সেই popstate-ই ব্যাক/ফরওয়ার্ড, যেটায় পাথ সত্যিই বদলেছে।
+    const onPop = () => {
+      if (window.location.pathname !== prevPathRef.current) popRef.current = true;
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-  const prevPathRef = useRef<string | null>(null);
   useEffect(() => {
     const prev = prevPathRef.current;
     prevPathRef.current = pathname;
@@ -329,6 +336,8 @@ export default function GlobalOverlays() {
 
   return (
     <>
+      {/* 🔵 সাইটের ভেতরের লিংকে ক্লিক করলে মাথায় স্কাই-ব্লু প্রগ্রেস বার */}
+      <RouteProgress />
       {/* 🌟 ইউনিভার্সাল ডায়নামিক টোস্ট রেন্ডারার */}
       <div
         aria-live="polite"

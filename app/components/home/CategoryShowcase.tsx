@@ -1,6 +1,8 @@
 'use client';
 
+import { useRef } from 'react';
 import Link from 'next/link';
+import { usePrefetchWhenVisible } from '@/lib/usePrefetchWhenVisible';
 import { useT } from '@/lib/i18n/useT';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
 import { collectionHref, type ShowcaseCard, type ShowcaseHeading } from '@/lib/showcaseData';
@@ -61,6 +63,9 @@ export default function CategoryShowcase({ heading, cards }: Props) {
   const { lang } = useT();
   const en = lang === 'en';
   const pick = (bn: string, enText: string) => (en && enText ? enText : bn);
+  // ৪টা কালেকশন পেজ কার্ড স্ক্রিনের কাছে এলে প্রিফেচ — ক্লিকে সাথে সাথে খোলে
+  const gridRef = useRef<HTMLDivElement>(null);
+  usePrefetchWhenVisible(gridRef, cards.map((c) => collectionHref(c.collectionId)));
 
   if (!cards.length) return null;
 
@@ -84,7 +89,7 @@ export default function CategoryShowcase({ heading, cards }: Props) {
       </ScrollReveal>
 
       {/* ── ৪টা কার্ড ── */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:gap-5">
+      <div ref={gridRef} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:gap-5">
         {cards.map((c, i) => {
           const title = pick(c.title, c.titleEn);
           const imgAlt = pick(c.alt, c.altEn) || title;

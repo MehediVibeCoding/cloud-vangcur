@@ -12,6 +12,7 @@ import { useT } from '@/lib/i18n/useT';
 import type { Category, Product } from '@/types';
 import ProductCard from './ProductCard';
 import CatFromUrlSync from './CatFromUrlSync';
+import { usePrefetchWhenVisible } from '@/lib/usePrefetchWhenVisible';
 
 function EmptyBoxIcon() {
   return (
@@ -267,6 +268,9 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
   // লিংক দেখানো হয় (সব প্রোডাক্ট হলে /products, নির্দিষ্ট ক্যাটাগরি হলে /products?cat=..)।
   const showViewAllCta = !switching && items.length > 0 && hasMore;
   const viewAllHref = activeCat === 'all' ? '/products' : `/products?cat=${encodeURIComponent(activeCat)}`;
+  // "সকল প্রোডাক্ট দেখুন" বাটন স্ক্রিনের কাছে এলে /products প্রিফেচ — ক্লিকে সাথে সাথে খোলে
+  const viewAllRef = useRef<HTMLDivElement>(null);
+  usePrefetchWhenVisible(viewAllRef, showViewAllCta ? [viewAllHref] : []);
   // ক্যাটাগরিতে এখানেই (২৪-এর মধ্যে) সব প্রোডাক্ট দেখানো শেষ — সাইটের বাকি ক্যাটাগরিতে
   // ফিরে যাওয়ার সাজেশন
   const showCategoryEndBtn = !switching && !hasMore && activeCat !== 'all' && items.length > 0;
@@ -321,7 +325,7 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
       )}
 
       {showViewAllCta && (
-        <div className="mt-8 flex flex-col items-center gap-2 text-center">
+        <div ref={viewAllRef} className="mt-8 flex flex-col items-center gap-2 text-center">
           <Link prefetch={false} href={viewAllHref} className={viewAllBtnClass}>
             <ViewAllLabel>
               {activeCat === 'all' ? t('সকল প্রোডাক্ট দেখুন') : t('এই ক্যাটাগরির সকল প্রোডাক্ট দেখুন')}

@@ -38,7 +38,8 @@ export function isPolicyPath(path: string): boolean {
 }
 
 // যেসব পেজ থেকে প্রোডাক্ট/গাইডে ঢুকে ব্যাক করলে আগের জায়গায় ফেরাতে হবে (প্রোডাক্টের গ্রিড/তালিকা আছে এমন পেজ)।
-// সার্চ বাদ — SearchClient.tsx-এর নিজস্ব স্ক্রল-রিস্টোর আছে।
+// সার্চও এখানে (ডিসেম্বর ২০২৬): আগে ভুল করে ধরা হয়েছিল SearchClient-এর নিজস্ব স্ক্রল-রিস্টোর আছে, আসলে ছিল না —
+// তাই সার্চ থেকে প্রোডাক্টে ঢুকে ব্যাক করলে পেজ উপরে/ফুটারে চলে যেত। কী = পাথ + ?q=..&page=.. (currentLocationKey), তাই শব্দ ও পেজ নম্বরসহ ফেরে।
 export function isListingPath(path: string): boolean {
   const p = path.split(/[?#]/)[0];
   return (
@@ -46,7 +47,8 @@ export function isListingPath(path: string): boolean {
     p === '/products' || p.startsWith('/products/') ||
     p.startsWith('/category/') ||
     p.startsWith('/collection/') ||
-    p === '/offers'
+    p === '/offers' ||
+    p === '/search'
   );
 }
 

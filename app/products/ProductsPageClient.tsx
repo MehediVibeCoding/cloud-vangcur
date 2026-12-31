@@ -6,6 +6,7 @@ import LoginModal from '@/app/components/auth/LazyLoginModal';
 import Navbar from '@/app/components/layout/Navbar';
 import Footer from '@/app/components/layout/Footer';
 import ProgressiveProductGrid from '@/app/components/product/ProgressiveProductGrid';
+import ListingPager from '@/app/components/ui/ListingPager';
 import { useCartStore, cartCount } from '@/lib/store/cartStore';
 import { useWishlistStore } from '@/lib/store/wishlistStore';
 import { useAuthStore } from '@/lib/store/authStore';
@@ -14,22 +15,6 @@ import { useT } from '@/lib/i18n/useT';
 import type { Product } from '@/types';
 import type { ProductsListPaging } from '@/lib/productData';
 
-
-function ChevronLeftIcon() {
-  return (
-    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M15 18l-6-6 6-6" />
-    </svg>
-  );
-}
-
-function ChevronRightIcon() {
-  return (
-    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 18l6-6-6-6" />
-    </svg>
-  );
-}
 
 function EmptyBoxIcon() {
   return (
@@ -49,20 +34,6 @@ function buildHref(page: number, activeCat: string): string {
   return `/products${q ? `?${q}` : ''}`;
 }
 
-// পেজ নাম্বার তালিকা — অনেক পেজ হলে (…) দিয়ে সংক্ষিপ্ত করে, সবসময় প্রথম/শেষ/বর্তমানের
-// আশেপাশে কয়েকটা দেখায় (ক্লাসিক পেজিনেশন UX)
-function getPageNumbers(current: number, total: number): (number | 'ellipsis')[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-  const pages = new Set<number>([1, total, current, current - 1, current + 1]);
-  const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
-  const out: (number | 'ellipsis')[] = [];
-  sorted.forEach((p, i) => {
-    if (i > 0 && p - sorted[i - 1] > 1) out.push('ellipsis');
-    out.push(p);
-  });
-  return out;
-}
-
 interface ProductsPageClientProps {
   products: Product[];
   paging: ProductsListPaging;
@@ -78,14 +49,9 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
   const [loginOpen, setLoginOpen] = useState(false);
 
   const { page, totalPages } = paging;
-  const pageNumbers = getPageNumbers(page, totalPages);
   const heading = categoryName
     ? (lang === 'en' ? <>{categoryName} <span className="text-brand-light">Products</span></> : <>{categoryName} <span className="text-brand-light">সমূহ</span></>)
     : (lang === 'en' ? <>All <span className="text-brand-light">Products</span></> : <>{t('সকল')} <span className="text-brand-light">{t('প্রোডাক্ট')}</span></>);
-
-  const pagerBtnClass = 'flex h-9 min-w-9 items-center justify-center rounded-full border border-border-base/70 bg-white/80 px-2.5 font-body text-[13px] font-bold text-ink shadow-2xs transition-colors duration-150 hover:border-brand-light hover:bg-brand-bg/40 no-underline';
-  const pagerBtnDisabledClass = 'flex h-9 min-w-9 items-center justify-center rounded-full border border-border-base/40 bg-surface-muted px-2.5 text-muted/50 cursor-not-allowed';
-  const pagerBtnActiveClass = 'flex h-9 min-w-9 items-center justify-center rounded-full bg-gradient-to-r from-info to-brand-light px-2.5 font-body text-[13px] font-bold text-white shadow-sh1 no-underline';
 
   return (
     <div className="relative min-h-screen bg-gradient-to-b from-brand-bg/35 via-[#DCEBFD]/45 to-white flex flex-col justify-between">
@@ -123,35 +89,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
             <>
               <ProgressiveProductGrid products={products} />
 
-              {totalPages > 1 && (
-                <nav aria-label="Pagination" className="mt-9 flex flex-wrap items-center justify-center gap-1.5">
-                  {page > 1 ? (
-                    <Link prefetch={false} href={buildHref(page - 1, activeCat)} className={pagerBtnClass} aria-label={lang === 'en' ? 'Previous page' : 'আগের পেজ'}>
-                      <ChevronLeftIcon />
-                    </Link>
-                  ) : (
-                    <span role="link" aria-disabled="true" aria-label={lang === 'en' ? 'Previous page' : 'আগের পেজ'} className={pagerBtnDisabledClass}><ChevronLeftIcon /></span>
-                  )}
-
-                  {pageNumbers.map((p, i) =>
-                    p === 'ellipsis' ? (
-                      <span key={`e${i}`} aria-hidden="true" className="flex h-9 min-w-9 items-center justify-center text-[13px] text-muted">…</span>
-                    ) : p === page ? (
-                      <span key={p} className={pagerBtnActiveClass} aria-current="page">{p}</span>
-                    ) : (
-                      <Link prefetch={false} key={p} href={buildHref(p, activeCat)} className={pagerBtnClass} aria-label={lang === 'en' ? `Page ${p}` : `পেজ ${p}`}>{p}</Link>
-                    )
-                  )}
-
-                  {page < totalPages ? (
-                    <Link prefetch={false} href={buildHref(page + 1, activeCat)} className={pagerBtnClass} aria-label={lang === 'en' ? 'Next page' : 'পরের পেজ'}>
-                      <ChevronRightIcon />
-                    </Link>
-                  ) : (
-                    <span role="link" aria-disabled="true" aria-label={lang === 'en' ? 'Next page' : 'পরের পেজ'} className={pagerBtnDisabledClass}><ChevronRightIcon /></span>
-                  )}
-                </nav>
-              )}
+              <ListingPager page={page} totalPages={totalPages} hrefFor={(p) => buildHref(p, activeCat)} />
             </>
           )}
         </main>

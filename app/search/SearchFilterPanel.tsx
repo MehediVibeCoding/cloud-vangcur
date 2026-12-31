@@ -14,6 +14,7 @@ import {
   EMPTY_FILTERS,
   countActiveFilters,
   type BrandFacet,
+  type CatFacet,
   type SearchFilters,
   type SortKey,
 } from '@/lib/searchFilters';
@@ -22,6 +23,10 @@ interface Props {
   filters: SearchFilters;
   onChange: (f: SearchFilters) => void;
   brands: BrandFacet[];
+  /** ফলাফলে সত্যিই থাকা ক্যাটাগরি (সংখ্যাসহ) */
+  categories: CatFacet[];
+  /** সার্চ শব্দ নিজেই ব্র্যান্ডের নাম হলে false — তখন ব্র্যান্ড-ফিল্টারের বদলে ক্যাটাগরি-ফিল্টার */
+  showBrands: boolean;
   priceBounds: { min: number; max: number } | null;
   resultCount: number;
   lang: string;
@@ -93,7 +98,7 @@ const chipOff = 'border-border-base bg-white text-ink hover:border-brand-light h
 // ♿ আগে text-brand-light (#44A7FC) on bg-brand-bg (#C3DEFC) ≈ 2.1:1 ছিল — গাঢ় স্পষ্ট নীল (WCAG AA)
 const chipOn = 'border-brand-light bg-brand-bg text-[#0369A1] dark:text-[#7DD3FC]';
 
-export default function SearchFilterPanel({ filters, onChange, brands, priceBounds, resultCount, lang, hidden, onOpenChange }: Props) {
+export default function SearchFilterPanel({ filters, onChange, brands, categories, showBrands, priceBounds, resultCount, lang, hidden, onOpenChange }: Props) {
   const en = lang === 'en';
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null); // null = মোবাইল শিট
@@ -190,6 +195,11 @@ export default function SearchFilterPanel({ filters, onChange, brands, priceBoun
   const toggleBrand = (key: string) => {
     const has = filters.brands.includes(key);
     onChange({ ...filters, brands: has ? filters.brands.filter((b) => b !== key) : [...filters.brands, key] });
+  };
+
+  const toggleCat = (key: string) => {
+    const has = filters.cats.includes(key);
+    onChange({ ...filters, cats: has ? filters.cats.filter((c) => c !== key) : [...filters.cats, key] });
   };
 
   const presetsToShow = PRESETS.filter((p) => {
@@ -346,8 +356,31 @@ export default function SearchFilterPanel({ filters, onChange, brands, priceBoun
             )}
           </section>
 
-          {/* ব্র্যান্ড — ফলাফলে অন্তত একটা ব্র্যান্ডযুক্ত পণ্য থাকলেই দেখায় */}
-          {brands.length > 0 && (
+          {/* ক্যাটাগরি — ফলাফলে সত্যিই যেসব ক্যাটাগরির পণ্য আছে শুধু সেগুলো (১টা হলেও); ব্র্যান্ড-নামে সার্চ করলে এটাই ব্র্যান্ড-ফিল্টারের জায়গা নেয় */}
+          {categories.length > 0 && (
+            <section>
+              <SectionTitle>{en ? 'Category' : 'ক্যাটাগরি'}</SectionTitle>
+              <div className="flex flex-wrap gap-2">
+                {categories.map((c) => {
+                  const on = filters.cats.includes(c.key);
+                  return (
+                    <button
+                      key={c.key}
+                      type="button"
+                      onClick={() => toggleCat(c.key)}
+                      aria-pressed={on}
+                      className={`${chipBase} ${on ? chipOn : chipOff}`}
+                    >
+                      {c.label} <span className="font-medium opacity-70">({c.count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* ব্র্যান্ড — ফলাফলে অন্তত একটা ব্র্যান্ডযুক্ত পণ্য থাকলেই দেখায়; সার্চ শব্দ নিজেই ব্র্যান্ড হলে লুকানো (ব্র্যান্ডের ভেতরে ব্র্যান্ড বাছাই অর্থহীন) */}
+          {showBrands && brands.length > 0 && (
             <section>
               <SectionTitle>{en ? 'Brand' : 'ব্র্যান্ড'}</SectionTitle>
               <div className="flex flex-wrap gap-2">
@@ -431,12 +464,15 @@ export default function SearchFilterPanel({ filters, onChange, brands, priceBoun
 
 // সক্রিয় ফিল্টারের চিপ-সারি (এক ক্লিকে বাদ) — কাউন্ট-লাইনের পাশে দেখানো হয়
 export function ActiveFilterChips({
-  filters, onChange, brandLabels, lang,
-}: { filters: SearchFilters; onChange: (f: SearchFilters) => void; brandLabels: Record<string, string>; lang: string }) {
+  filters, onChange, brandLabels, catLabels, lang,
+}: { filters: SearchFilters; onChange: (f: SearchFilters) => void; brandLabels: Record<string, string>; catLabels: Record<string, string>; lang: string }) {
   const en = lang === 'en';
   const chips: { id: string; label: string; clear: () => void }[] = [];
   filters.brands.forEach((b) =>
     chips.push({ id: `b-${b}`, label: brandLabels[b] || b, clear: () => onChange({ ...filters, brands: filters.brands.filter((x) => x !== b) }) }),
+  );
+  filters.cats.forEach((c) =>
+    chips.push({ id: `c-${c}`, label: catLabels[c] || c, clear: () => onChange({ ...filters, cats: filters.cats.filter((x) => x !== c) }) }),
   );
   if (filters.min != null || filters.max != null) {
     const label =

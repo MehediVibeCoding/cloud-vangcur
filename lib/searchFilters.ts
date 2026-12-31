@@ -9,16 +9,18 @@ export type SortKey = 'relevance' | 'price_asc' | 'price_desc' | 'newest';
 
 export interface SearchFilters {
   brands: string[]; // ব্র্যান্ডের কী (ছোট হাতের, trim করা)
+  cats: string[]; // ক্যাটাগরি আইডি (ছোট হাতের, trim করা) — সার্চ-ফলাফলের ভেতরের ক্যাটাগরি ফিল্টার
   min: number | null;
   max: number | null;
   inStock: boolean;
   sort: SortKey;
 }
 
-export const EMPTY_FILTERS: SearchFilters = { brands: [], min: null, max: null, inStock: false, sort: 'relevance' };
+export const EMPTY_FILTERS: SearchFilters = { brands: [], cats: [], min: null, max: null, inStock: false, sort: 'relevance' };
 
 const SORT_KEYS: SortKey[] = ['relevance', 'price_asc', 'price_desc', 'newest'];
 const MAX_BRANDS = 12;
+const MAX_CATS = 8;
 
 export const brandKey = (b: string | undefined | null): string => (b || '').trim().toLowerCase();
 
@@ -36,6 +38,7 @@ export function parseFilters(sp: { get(k: string): string | null; getAll(k: stri
   if (min != null && max != null && min > max) [min, max] = [max, min];
   return {
     brands: Array.from(new Set(sp.getAll('brand').map(brandKey).filter(Boolean))).slice(0, MAX_BRANDS),
+    cats: Array.from(new Set(sp.getAll('cat').map(brandKey).filter((c) => c && c !== 'all'))).slice(0, MAX_CATS),
     min,
     max,
     inStock: sp.get('stock') === '1',
@@ -44,20 +47,21 @@ export function parseFilters(sp: { get(k: string): string | null; getAll(k: stri
 }
 
 export function countActiveFilters(f: SearchFilters): number {
-  return f.brands.length + (f.min != null || f.max != null ? 1 : 0) + (f.inStock ? 1 : 0);
+  return f.brands.length + f.cats.length + (f.min != null || f.max != null ? 1 : 0) + (f.inStock ? 1 : 0);
 }
 
 export const hasActiveFilters = (f: SearchFilters): boolean => countActiveFilters(f) > 0;
 
 // ফিল্টার/সর্ট বদলালে নতুন ListResults যেন শুরু থেকে শুরু হয় — তার জন্য স্থিতিশীল স্বাক্ষর
 export function filtersSignature(f: SearchFilters): string {
-  return [f.brands.join(','), f.min ?? '', f.max ?? '', f.inStock ? 1 : 0, f.sort].join('|');
+  return [f.brands.join(','), f.cats.join(','), f.min ?? '', f.max ?? '', f.inStock ? 1 : 0, f.sort].join('|');
 }
 
 export function buildSearchUrl(query: string, f: SearchFilters): string {
   if (!query) return '/search';
   const parts = [`q=${encodeURIComponent(query)}`];
   f.brands.forEach((b) => parts.push(`brand=${encodeURIComponent(b)}`));
+  f.cats.forEach((c) => parts.push(`cat=${encodeURIComponent(c)}`));
   if (f.min != null) parts.push(`min=${f.min}`);
   if (f.max != null) parts.push(`max=${f.max}`);
   if (f.inStock) parts.push('stock=1');
@@ -70,8 +74,17 @@ function numericId(p: Product): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+// lib/productData.ts-এর prodInCat-এর হুবহু নিয়ম (সেটা ক্লায়েন্ট-স্টোর ইমপোর্ট করে, তাই সার্ভার-নিরাপদ এই ফাইলে কপি)
+function inCat(p: Pick<Product, 'cat' | 'cats'>, catId: string): boolean {
+  if (Array.isArray(p.cats) && p.cats.length) {
+    return p.cats.some((c) => String(c || '').trim().toLowerCase() === catId);
+  }
+  return String(p.cat || '').trim().toLowerCase() === catId;
+}
+
 export function applyFilters(list: Product[], f: SearchFilters): Product[] {
   let out = list;
+  if (f.cats.length) out = out.filter((p) => f.cats.some((c) => inCat(p, c)));
   if (f.brands.length) {
     const set = new Set(f.brands);
     out = out.filter((p) => set.has(brandKey(p.brand)));
@@ -86,9 +99,28 @@ export function applyFilters(list: Product[], f: SearchFilters): Product[] {
 }
 
 export interface BrandFacet { key: string; label: string; count: number }
+export interface CatFacet { key: string; label: string; count: number }
 
-// ফিল্টার প্যানেলের জন্য: ব্র্যান্ড-তালিকা (সংখ্যাসহ) ও দামের সীমা — সার্চ-ম্যাচের ওপর, ব্র্যান্ড-ফিল্টার বাদে বাকি ফিল্টার ধরে
-export function buildFacets(matches: Product[], f: SearchFilters): { brands: BrandFacet[]; price: { min: number; max: number } | null } {
+/** সার্চ শব্দ কোনো ব্র্যান্ডের নাম ধরলে (পুরো শব্দ হিসেবে) সেই ব্র্যান্ডের কী; নইলে null — তখন ব্র্যান্ড-ফিল্টারের বদলে ক্যাটাগরি-ফিল্টার দেখানো হয় */
+export function queryBrandKey(query: string, matches: Product[]): string | null {
+  const q = ` ${query.trim().toLowerCase().replace(/\s+/g, ' ')} `;
+  if (q.trim().length < 2) return null;
+  const seen = new Set<string>();
+  for (const p of matches) {
+    const k = brandKey(p.brand);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    if (q.includes(` ${k} `)) return k;
+  }
+  return null;
+}
+
+// ফিল্টার প্যানেলের জন্য: ব্র্যান্ড ও ক্যাটাগরি-তালিকা (সংখ্যাসহ) ও দামের সীমা — সার্চ-ম্যাচের ওপর, নিজের ধরনের ফিল্টার বাদে বাকি ফিল্টার ধরে
+export function buildFacets(
+  matches: Product[],
+  f: SearchFilters,
+  categories: { id: string; name: string }[] = [],
+): { brands: BrandFacet[]; cats: CatFacet[]; price: { min: number; max: number } | null } {
   const base = applyFilters(matches, { ...f, brands: [], sort: 'relevance' });
   const map = new Map<string, BrandFacet>();
   for (const p of base) {
@@ -101,7 +133,20 @@ export function buildFacets(matches: Product[], f: SearchFilters): { brands: Bra
   // নির্বাচিত ব্র্যান্ড কোনো কারণে সংখ্যা ০ হয়ে গেলেও তালিকায় থাকবে, যাতে বাদ দেওয়া যায়
   for (const k of f.brands) if (!map.has(k)) map.set(k, { key: k, label: k, count: 0 });
   const brands = Array.from(map.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+
+  // ক্যাটাগরি: শুধু ফলাফলে সত্যিই যেসব ক্যাটাগরির পণ্য আছে (সংখ্যা > ০) — 'all' বাদ
+  const catBase = applyFilters(matches, { ...f, cats: [], sort: 'relevance' });
+  const cmap = new Map<string, CatFacet>();
+  for (const c of categories) {
+    const key = brandKey(c.id);
+    if (!key || key === 'all' || cmap.has(key)) continue;
+    const count = catBase.reduce((n, p) => n + (inCat(p, key) ? 1 : 0), 0);
+    if (count > 0) cmap.set(key, { key, label: c.name, count });
+  }
+  for (const k of f.cats) if (!cmap.has(k)) cmap.set(k, { key: k, label: categories.find((c) => brandKey(c.id) === k)?.name || k, count: 0 });
+  const cats = Array.from(cmap.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+
   const prices = matches.map((p) => p.price).filter((n) => Number.isFinite(n));
   const price = prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null;
-  return { brands, price };
+  return { brands, cats, price };
 }

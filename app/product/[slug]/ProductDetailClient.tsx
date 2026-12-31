@@ -1243,7 +1243,7 @@ export default function ProductDetailClient({
         </div>
 
         <div>
-          <h1 className="mb-3 font-body text-[21px] font-bold leading-snug text-ink sm:text-2xl">{prod.name}</h1>
+          <h1 className="mb-3 font-body text-[21px] font-bold leading-snug text-ink [text-wrap:wrap] sm:text-2xl">{prod.name}</h1>
 
           <PriceRow price={prod.price} old={prod.old} />
 

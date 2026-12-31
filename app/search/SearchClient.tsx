@@ -21,20 +21,30 @@ import type { Category, Product } from '@/types';
 import SearchFilterPanel, { ActiveFilterChips } from './SearchFilterPanel';
 import SearchPager from './SearchPager';
 import {
-  EMPTY_FILTERS, applyFilters, buildFacets, buildSearchUrl,
+  EMPTY_FILTERS, applyFilters, buildFacets, buildSearchUrl, queryBrandKey,
   filtersSignature, hasActiveFilters, parseFilters, type SearchFilters,
 } from '@/lib/searchFilters';
 
-// ব্যাচ ১০: পেজপ্রতি সংখ্যা গ্রিডের কলামের গুণিতক — ডেস্কটপে সারি অসম্পূর্ণ থাকে না।
-// সার্ভার/প্রথম রেন্ডারে সবসময় PRODS_PER_PAGE (হাইড্রেশন মিলে যায়); mount-এর পর ডিভাইস অনুযায়ী বদলায়।
-const PRODS_PER_PAGE = 20;
+// পেজপ্রতি ৪০টা পণ্য (মালিকের সিদ্ধান্ত, ডিসেম্বর ২০২৬)। ২ কলাম (মোবাইল) ও ৪ কলামে ৪০ পুরো সারিতে মেলে;
+// ৩ কলাম (ট্যাবলেট) ও ৬ কলামে (বড় ডেস্কটপ) ৪০ মেলে না — তাই সেখানে ৪২ (পুরো সারি), যাতে কোনো পেজে সারি অসম্পূর্ণ না থাকে।
+const PRODS_PER_PAGE = 40;
 function pageSizeForViewport(): number {
   if (typeof window === 'undefined') return PRODS_PER_PAGE;
   const w = window.innerWidth;
-  if (w >= 1280) return 36; // xl: ৬ কলাম × ৬ সারি
-  if (w >= 1024) return 28; // lg: ৪ কলাম × ৭ সারি
-  if (w >= 768) return 24;  // md: ৩ কলাম × ৮ সারি
-  return 20;                // মোবাইল: ২ কলাম × ১০ সারি
+  if (w >= 1280) return 42; // xl: ৬ কলাম × ৭ সারি
+  if (w >= 1024) return 40; // lg: ৪ কলাম × ১০ সারি
+  if (w >= 768) return 42;  // md: ৩ কলাম × ১৪ সারি
+  return 40;                // মোবাইল/sm: ২ কলাম × ২০ সারি
+}
+// সার্চ-ইনডেক্স মডিউল-মেমরিতে রাখা হয় (ক্লায়েন্ট-নেভিগেশনে মডিউল বেঁচে থাকে): প্রোডাক্ট থেকে ব্যাক করলে ইনডেক্স আবার
+// আনার অপেক্ষা (স্কেলেটন → ছোট পেজ → স্ক্রল ভুল জায়গা/ফুটারে) থাকে না, ফলাফল প্রথম রেন্ডারেই বসে।
+// ৫ মিনিটের বেশি পুরনো হলে নতুন করে আনা হয় (নতুন/বদলানো প্রোডাক্ট ধরতে)।
+const INDEX_MEM_TTL_MS = 5 * 60 * 1000;
+let memIndex: { at: number; products: Product[] } | null = null;
+function readMemIndex(): Product[] | null {
+  if (!memIndex) return null;
+  if (Date.now() - memIndex.at > INDEX_MEM_TTL_MS) { memIndex = null; return null; }
+  return memIndex.products;
 }
 const MAX_SEARCH_LEN = 60;
 
@@ -281,7 +291,7 @@ function ResultsList({ results, total, initialPage }: { results: Product[]; tota
   const supabase = useRef(createClient()).current;
 
   // সার্ভার/প্রথম রেন্ডারে সবসময় PRODS_PER_PAGE (হাইড্রেশন মিলে যায়); mount-এর পর ডিভাইস অনুযায়ী বদলায়
-  const [pageSize, setPageSize] = useState(PRODS_PER_PAGE);
+  const [pageSize, setPageSize] = useState(() => pageSizeForViewport());
   const [page, setPage] = useState(Math.max(1, initialPage));
   const topRef = useRef<HTMLDivElement>(null);
   useEffect(() => { setPageSize(pageSizeForViewport()); }, []);
@@ -460,7 +470,7 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
   // একই ক্যাশ), আর পরের সব সার্চ ব্রাউজারেই চলে।
   const truncated = initialTotal > initialResults.length;
   const needIndex = query !== initialQuery || truncated;
-  const [index, setIndex] = useState<Product[] | null>(null);
+  const [index, setIndex] = useState<Product[] | null>(() => readMemIndex());
   const [indexError, setIndexError] = useState(false);
   const fetchingRef = useRef(false);
 
@@ -475,6 +485,7 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
       .then((d: { products?: Product[] } | null) => {
         clearTimeout(timer);
         if (d && Array.isArray(d.products) && d.products.length) {
+          memIndex = { at: Date.now(), products: d.products };
           setIndex(d.products);
           setIndexError(false);
         } else if (initialResults.length > 0) {
@@ -532,8 +543,14 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
     () => (baseResults === null ? null : applyFilters(baseResults, filters)),
     [baseResults, filters],
   );
-  const facets = useMemo(() => (baseResults ? buildFacets(baseResults, filters) : { brands: [], price: null }), [baseResults, filters]);
+  const facets = useMemo(
+    () => (baseResults ? buildFacets(baseResults, filters, cats) : { brands: [], cats: [], price: null }),
+    [baseResults, filters, cats],
+  );
   const brandLabels = useMemo(() => Object.fromEntries(facets.brands.map((b) => [b.key, b.label])), [facets.brands]);
+  const catLabels = useMemo(() => Object.fromEntries(facets.cats.map((c) => [c.key, c.label])), [facets.cats]);
+  // সার্চ শব্দ নিজেই ব্র্যান্ডের নাম (যেমন "hoco") হলে ব্র্যান্ড-ফিল্টার লুকিয়ে ক্যাটাগরি-ফিল্টারই থাকে
+  const showBrandFilter = useMemo(() => !baseResults || !queryBrandKey(query, baseResults), [baseResults, query]);
   const filtersActive = hasActiveFilters(filters);
   const filterSig = filtersSignature(filters);
 
@@ -584,10 +601,10 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
   // প্রতিবার সার্ভার থেকে পুরো পেজ আবার আনত)। useSearchParams এটা নিজে ধরে নেয়।
   const handleApply = useCallback((value: string) => {
     const clean = cleanQuery(value);
-    // নতুন শব্দে আগের ব্র্যান্ড-নির্বাচন অপ্রাসঙ্গিক হতে পারে — তাই শুধু ব্র্যান্ড মুছে যায়; দাম/সর্ট/স্টক থাকে
-    if (filtersRef.current.brands.length) {
-      setFilters((f) => (f.brands.length ? { ...f, brands: [] } : f));
-      filtersRef.current = { ...filtersRef.current, brands: [] };
+    // নতুন শব্দে আগের ব্র্যান্ড/ক্যাটাগরি-নির্বাচন অপ্রাসঙ্গিক হতে পারে — তাই শুধু ওই দুটো মুছে যায়; দাম/সর্ট/স্টক থাকে
+    if (filtersRef.current.brands.length || filtersRef.current.cats.length) {
+      setFilters((f) => (f.brands.length || f.cats.length ? { ...f, brands: [], cats: [] } : f));
+      filtersRef.current = { ...filtersRef.current, brands: [], cats: [] };
     }
     setQuery(clean);
     window.history.replaceState(window.history.state, '', buildSearchUrl(clean, filtersRef.current));
@@ -627,6 +644,8 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
             filters={filters}
             onChange={setFilters}
             brands={facets.brands}
+            categories={facets.cats}
+            showBrands={showBrandFilter}
             priceBounds={facets.price}
             resultCount={count ?? 0}
             lang={lang}
@@ -664,7 +683,7 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
               <p role="status" aria-live="polite" className="mb-4 text-[13px] text-muted">{lang === 'en' ? `${count} products found` : `${count}টি পণ্য পাওয়া গেছে`}</p>
             )}
 
-            <ActiveFilterChips filters={filters} onChange={setFilters} brandLabels={brandLabels} lang={lang} />
+            <ActiveFilterChips filters={filters} onChange={setFilters} brandLabels={brandLabels} catLabels={catLabels} lang={lang} />
 
             {indexError && results === null ? (
               <div className="flex flex-col items-center gap-3 px-5 py-14 text-center">
