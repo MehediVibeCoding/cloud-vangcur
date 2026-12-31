@@ -60,9 +60,11 @@ interface Props {
   /** বাটন-মোড: ইন-মেমোরি পেজ বদল */
   onChange?: (page: number) => void;
   className?: string;
+  /** লিংক-মোডে ক্লিকের আগে ডাকে */
+  onLinkClick?: (page: number, e: React.MouseEvent) => void;
 }
 
-export default function ListingPager({ page, totalPages, hrefFor, onChange, className = '' }: Props) {
+export default function ListingPager({ page, totalPages, hrefFor, onChange, className = '', onLinkClick }: Props) {
   const { lang } = useT();
   const router = useRouter();
   const navRef = useRef<HTMLElement>(null);
@@ -89,7 +91,7 @@ export default function ListingPager({ page, totalPages, hrefFor, onChange, clas
   const nums = getPageNumbers(page, totalPages);
 
   const item = (p: number, content: React.ReactNode, cls: string, label: string) => {
-    if (hrefFor) return <Link prefetch={false} key={label} href={hrefFor(p)} className={cls} aria-label={label}>{content}</Link>;
+    if (hrefFor) return <Link prefetch={false} key={label} href={hrefFor(p)} onClick={(e) => onLinkClick?.(p, e)} className={cls} aria-label={label}>{content}</Link>;
     return <button type="button" key={label} className={cls} onClick={() => onChange?.(p)} aria-label={label}>{content}</button>;
   };
 

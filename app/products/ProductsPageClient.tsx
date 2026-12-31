@@ -11,6 +11,7 @@ import { useCartStore, cartCount } from '@/lib/store/cartStore';
 import { useWishlistStore } from '@/lib/store/wishlistStore';
 import { useAuthStore } from '@/lib/store/authStore';
 import { OPEN_CART_EVENT, OPEN_WISHLIST_EVENT, OPEN_TRACK_ORDER_EVENT } from '@/lib/uiEvents';
+import { usePageLadder } from '@/lib/usePageLadder';
 import { useT } from '@/lib/i18n/useT';
 import type { Product } from '@/types';
 import type { ProductsListPaging } from '@/lib/productData';
@@ -49,6 +50,8 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
   const [loginOpen, setLoginOpen] = useState(false);
 
   const { page, totalPages } = paging;
+  const hrefFor = (p: number) => buildHref(p, activeCat);
+  const { onPageClick, onBack, loading } = usePageLadder(page, hrefFor);
   const heading = categoryName
     ? (lang === 'en' ? <>{categoryName} <span className="text-brand-light">Products</span></> : <>{categoryName} <span className="text-brand-light">সমূহ</span></>)
     : (lang === 'en' ? <>All <span className="text-brand-light">Products</span></> : <>{t('সকল')} <span className="text-brand-light">{t('প্রোডাক্ট')}</span></>);
@@ -58,6 +61,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
       <div className="relative z-10">
         <Navbar
           showHomeButton
+          onBackButton={onBack}
           cartCount={cartQty}
           wishCount={wishQty}
           currentUser={currentUser}
@@ -67,7 +71,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
           onLoginClick={() => setLoginOpen(true)}
         />
 
-        <main className="mx-auto mb-11 mt-4 max-w-[1300px] px-5">
+        <main aria-busy={loading} className={`mx-auto mb-11 mt-4 max-w-[1300px] px-5 ${loading ? 'opacity-40' : ''}`}>
           <h1 className="mb-5 border-l-[3px] border-brand-light pl-3 font-body text-xl font-bold text-ink">
             {heading}
           </h1>
@@ -89,7 +93,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
             <>
               <ProgressiveProductGrid products={products} />
 
-              <ListingPager page={page} totalPages={totalPages} hrefFor={(p) => buildHref(p, activeCat)} />
+              <ListingPager page={page} totalPages={totalPages} hrefFor={hrefFor} onLinkClick={onPageClick} />
             </>
           )}
         </main>

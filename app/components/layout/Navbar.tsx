@@ -71,6 +71,8 @@ interface NavbarProps {
   onAccountClick?: () => void;
   sticky?: boolean;
   showHomeButton?: boolean;
+  /** "ফিরে যান"-এর নিজস্ব আচরণ; true ফেরত দিলে সাধারণ ব্যাক চলে না */
+  onBackButton?: () => boolean;
 }
 
 function formatNavbarName(name?: string | null): string {
@@ -394,7 +396,7 @@ function SearchDropdown({
 
 export default function Navbar({
   cartCount = 0, wishCount = 0, onCartClick, onWishClick, onLoginClick, onTrackClick, currentUser, onAccountClick,
-  sticky = true, showHomeButton = false,
+  sticky = true, showHomeButton = false, onBackButton,
 }: NavbarProps) {
   const { t, lang } = useT();
   const supabase = useMemo(() => createClient(), []);
@@ -796,6 +798,7 @@ export default function Navbar({
   const handleBackToHome = (e: React.MouseEvent<HTMLElement>) => {
     e.preventDefault();
     rippleThen(e, () => {
+      if (onBackButton?.()) return;
       if (canGoBackInApp()) {
         router.back();
       } else {
