@@ -15,7 +15,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { secretsMatch } from '@/lib/webhookAuth';
+import { isValidWebhookRequest, secretsMatch } from '@/lib/webhookAuth';
 import { createClient } from '@supabase/supabase-js';
 import { logWarn } from '@/lib/logger';
 import { purgeEdgeCache, purgeEdgeCachePaths, purgeLiveWorkerCache } from '@/lib/edgeCache';
@@ -197,6 +197,20 @@ async function finePurge(changes: PurgeChange[]) {
 }
 
 export async function POST(req: NextRequest) {
+  // রিভিউ-রেটিং ট্রিগার (Supabase) ওয়েবহুক-চাবি দিয়ে ডাকে। শুধু এক প্রোডাক্টের 'display' বদল মানা হয় — পুরো-পার্জ নয়।
+  if (isValidWebhookRequest(req)) {
+    const hookChanges = parsePurgeBody(await req.json().catch(() => null));
+    if (!hookChanges || hookChanges.length !== 1 || hookChanges[0].changeType !== 'display') {
+      return NextResponse.json({ ok: false, message: 'bad request' }, { status: 400 });
+    }
+    try {
+      return await finePurge(hookChanges);
+    } catch (err) {
+      logWarn('[revalidate-catalog] রেটিং-পার্জ ব্যর্থ — পুরো পার্জে ফিরে যাচ্ছি', { err: String(err) });
+      return fullPurge();
+    }
+  }
+
   const expected = process.env.GUIDE_REVALIDATE_SECRET_KEY;
   if (!expected) {
     logWarn('[revalidate-catalog] GUIDE_REVALIDATE_SECRET_KEY সেট করা নেই — রিকোয়েস্ট প্রত্যাখ্যাত');
