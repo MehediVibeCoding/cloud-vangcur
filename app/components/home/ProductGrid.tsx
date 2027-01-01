@@ -11,6 +11,11 @@ import { fetchProductsPageAction } from '@/app/actions/products';
 import { useT } from '@/lib/i18n/useT';
 import type { Category, Product } from '@/types';
 import ProductCard from './ProductCard';
+import { useCatalog } from '@/lib/useCatalog';
+import { prodInCat } from '@/lib/productData';
+import ListingFilter from '@/app/components/filter/ListingFilter';
+import FilteredProducts from '@/app/components/filter/FilteredProducts';
+import { isFiltering, useListingEntry, useListingFilterStore, applyListing } from '@/lib/store/listingFilterStore';
 import CatFromUrlSync from './CatFromUrlSync';
 import { usePrefetchWhenVisible } from '@/lib/usePrefetchWhenVisible';
 
@@ -263,6 +268,12 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const filtering = isFiltering(useListingEntry(activeCat).filters);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const catalog = useCatalog(filtering || filterOpen);
+  const scope = catalog && (activeCat === 'all' ? catalog : catalog.filter((p) => prodInCat(p, activeCat)));
+  const shownTotal = filtering && scope ? applyListing(scope, useListingFilterStore.getState().byKey[activeCat].filters).length : total;
+
   // 🆕 (পারফরম্যান্স অপটিমাইজেশন, ২০২৬-১০): ইনফিনিটি স্ক্রলের বদলে — হোমপেজে সবসময়
   // প্রথম PRODUCTS_PAGE_SIZE-টুকু দেখানো হয়, আরও থাকলে (hasMore) /products পেজের
   // লিংক দেখানো হয় (সব প্রোডাক্ট হলে /products, নির্দিষ্ট ক্যাটাগরি হলে /products?cat=..)।
@@ -293,10 +304,15 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
             <>{t('সকল')} <span className="text-brand-light">{t('প্রোডাক্ট')}</span></>
           )}
         </h2>
-        <span className="text-[13px] text-muted">{lang === 'en' ? `${total} Products` : `${total}টি প্রোডাক্ট`}</span>
+        <div className="flex shrink-0 items-center gap-1">
+          <span className="text-[13px] text-muted">{lang === 'en' ? `${shownTotal} Products` : `${shownTotal}টি প্রোডাক্ট`}</span>
+          <ListingFilter storeKey={activeCat} items={scope} onOpenChange={setFilterOpen} />
+        </div>
       </div>
 
-      {items.length === 0 && !switching ? (
+      {filtering ? (
+        <FilteredProducts storeKey={activeCat} items={scope} paged={false} />
+      ) : items.length === 0 && !switching ? (
         <div className="col-span-full flex flex-col items-center gap-3.5 px-5 py-[60px] text-center">
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-brand-bg/50 to-surface-muted text-brand-light/60">
             <EmptyBoxIcon />
@@ -324,7 +340,7 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
         </div>
       )}
 
-      {showViewAllCta && (
+      {(filtering ? shownTotal > PRODUCTS_PAGE_SIZE : showViewAllCta) && (
         <div ref={viewAllRef} className="mt-8 flex flex-col items-center gap-2 text-center">
           <Link prefetch={false} href={viewAllHref} className={viewAllBtnClass}>
             <ViewAllLabel>

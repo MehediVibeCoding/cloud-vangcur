@@ -12,6 +12,9 @@ import { useAuthStore } from '@/lib/store/authStore';
 import { OPEN_CART_EVENT, OPEN_WISHLIST_EVENT, OPEN_TRACK_ORDER_EVENT } from '@/lib/uiEvents';
 import { useT } from '@/lib/i18n/useT';
 import type { Product } from '@/types';
+import ListingFilter from '@/app/components/filter/ListingFilter';
+import FilteredProducts from '@/app/components/filter/FilteredProducts';
+import { isFiltering, useListingEntry } from '@/lib/store/listingFilterStore';
 
 
 function EmptyBoxIcon() {
@@ -38,6 +41,8 @@ export default function CollectionPageClient({ title, titleEn, products }: Props
   const { lang } = useT();
   const en = lang === 'en';
   const name = en && titleEn ? titleEn : title;
+  const storeKey = `col:${title}`;
+  const filtering = isFiltering(useListingEntry(storeKey).filters);
 
   const cartQty = useCartStore((s) => cartCount(s.cart));
   const wishQty = useWishlistStore((s) => s.wishlist.length);
@@ -59,11 +64,16 @@ export default function CollectionPageClient({ title, titleEn, products }: Props
         />
 
         <main className="mx-auto mb-11 mt-4 max-w-[1300px] px-5">
-          <h1 className="mb-5 border-l-[3px] border-brand-light pl-3 font-body text-xl font-bold text-ink">
-            {name}
-          </h1>
+          <div className="mb-5 flex items-center justify-between gap-2">
+            <h1 className="border-l-[3px] border-brand-light pl-3 font-body text-xl font-bold text-ink">
+              {name}
+            </h1>
+            <ListingFilter storeKey={storeKey} items={products} />
+          </div>
 
-          {products.length === 0 ? (
+          {filtering ? (
+            <FilteredProducts storeKey={storeKey} items={products} />
+          ) : products.length === 0 ? (
             <div className="flex flex-col items-center gap-3.5 px-5 py-[60px] text-center">
               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-brand-bg/50 to-surface-muted text-brand-light/60">
                 <EmptyBoxIcon />

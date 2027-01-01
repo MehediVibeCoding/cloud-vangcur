@@ -25,6 +25,10 @@ import { showToast } from '@/lib/toast';
 import { useT } from '@/lib/i18n/useT';
 import { RippleLayer, rippleThen } from '@/lib/ripple';
 import type { Product, Category, CurrentUser } from '@/types';
+import SearchFilterPanel from '@/app/search/SearchFilterPanel';
+import { EMPTY_FILTERS, buildSearchUrl } from '@/lib/searchFilters';
+import { applyListing, isFiltering, useListingFilterStore } from '@/lib/store/listingFilterStore';
+import { suppressHistoryCleanup } from '@/lib/useHistoryModal';
 import { canGoBackInApp } from '@/lib/navBack';
 
 const MAX_SEARCH_LEN = 60;
@@ -740,6 +744,59 @@ export default function Navbar({
     }
   };
 
+  // ── সার্চ বক্সের ফিল্টার: কিছু লেখা থাকলে সার্চ-ফলাফলে, না থাকলে সব প্রোডাক্টে (হোমের প্রোডাক্ট অংশ) ──
+  const [navFilters, setNavFilters] = useState(EMPTY_FILTERS);
+  const [navFilterOpen, setNavFilterOpen] = useState(false);
+  const typed = searchQuery.trim();
+  const navMatches = navFilterOpen && prodsRef.current.length
+    ? (typed ? searchProducts(prodsRef.current, typed) : prodsRef.current)
+    : null;
+
+  const onNavFilterOpen = (open: boolean) => {
+    setNavFilterOpen(open);
+    if (!open) return;
+    initSearchData();
+    if (!typed) setNavFilters(useListingFilterStore.getState().byKey.all?.filters || EMPTY_FILTERS);
+  };
+
+  const showFilteredOnHome = () => {
+    useListingFilterStore.getState().setFilters('all', navFilters);
+    setShowDropdown(false);
+    setMobileSearchOpen(false);
+    if (document.getElementById('prodSec')) {
+      window.dispatchEvent(new CustomEvent(CATEGORY_FILTER_EVENT, { detail: { catId: 'all' } }));
+      scrollToProductsSection();
+    } else {
+      suppressHistoryCleanup();
+      startRouteProgress();
+      router.push('/?cat=all');
+    }
+  };
+
+  const applyNavFilters = () => {
+    if (!typed) { showFilteredOnHome(); return; }
+    suppressHistoryCleanup();
+    goToSearch();
+  };
+
+  const navFilterButton = (
+    <div className={`absolute inset-y-0 flex items-center ${searchQuery ? 'right-9' : 'right-2'}`} onMouseDown={(e) => e.preventDefault()}>
+      <SearchFilterPanel
+        variant="icon"
+        filters={navFilters}
+        onChange={setNavFilters}
+        brands={[]}
+        categories={[]}
+        showBrands={false}
+        priceBounds={null}
+        resultCount={navMatches ? applyListing(navMatches, navFilters).length : null}
+        lang={lang}
+        onOpenChange={onNavFilterOpen}
+        onApply={applyNavFilters}
+      />
+    </div>
+  );
+
   const goToSearch = () => {
     const q = searchQuery.replace(/[<>`]/g, '').trim().slice(0, MAX_SEARCH_LEN);
     if (!q) return;
@@ -751,11 +808,14 @@ export default function Navbar({
     setSearchResults([]);
     setCatResults([]);
     startRouteProgress();
-    router.push(`/search?q=${encodeURIComponent(q)}`);
+    router.push(buildSearchUrl(q, navFilters));
+    setNavFilters(EMPTY_FILTERS);
   };
 
   const handleSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && searchQuery.trim()) goToSearch();
+    if (e.key !== 'Enter') return;
+    if (searchQuery.trim()) goToSearch();
+    else if (isFiltering(navFilters)) showFilteredOnHome();
   };
 
   const pickRecentSearch = (term: string) => {
@@ -926,8 +986,9 @@ export default function Navbar({
                     name="product-search"
                     aria-label={t('প্রোডাক্ট খুঁজুন...')}
                     style={{ outline: 'none', WebkitAppearance: 'none' }}
-                    className={`${desktopSearchInputClass} h-full ${searchQuery ? 'pr-9' : ''}`}
+                    className={`${desktopSearchInputClass} h-full ${searchQuery ? 'pr-[68px]' : 'pr-11'}`}
                   />
+                  {navFilterButton}
                   {searchQuery && (
                     // 🛠️ ফিক্স: একই translate-y-1/2 + framer-motion transform সংঘর্ষ
                     // (দেখুন মোবাইল সার্চ বক্সের একই ফিক্সের কমেন্ট) — flex-centered
@@ -1092,8 +1153,9 @@ export default function Navbar({
                   autoComplete="off"
                   aria-label={t('প্রোডাক্ট খুঁজুন...')}
                   style={{ outline: 'none', WebkitAppearance: 'none' }}
-                  className={`${searchInputClass} ${searchQuery ? 'pr-9' : ''}`}
+                  className={`${searchInputClass} ${searchQuery ? 'pr-[68px]' : 'pr-11'}`}
                 />
+                {navFilterButton}
                 {searchQuery && (
                   // 🛠️ ফিক্স: top-1/2 + -translate-y-1/2 (Tailwind) আর framer-motion-এর
                   // whileTap স্কেল একসাথে transform নিয়ন্ত্রণ করার চেষ্টা করায় ট্যাপ

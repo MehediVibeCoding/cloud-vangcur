@@ -28,7 +28,12 @@ interface Props {
   /** সার্চ শব্দ নিজেই ব্র্যান্ডের নাম হলে false — তখন ব্র্যান্ড-ফিল্টারের বদলে ক্যাটাগরি-ফিল্টার */
   showBrands: boolean;
   priceBounds: { min: number; max: number } | null;
-  resultCount: number;
+  /** null = তালিকা এখনো লোড হচ্ছে */
+  resultCount: number | null;
+  /** 'icon' = বর্ডার ছাড়া শুধু আইকন (লিস্টিং পেজ ও নেভবার) */
+  variant?: 'pill' | 'icon';
+  /** নিচের বাটনে চাপলে (প্যানেল বন্ধের আগে) */
+  onApply?: () => void;
   lang: string;
   hidden?: boolean; // কোয়েরি না থাকলে লুকানো (লেআউট জায়গা ধরে রাখে, যাতে হেডার লাফ না দেয়)
   /** প্যানেল খোলা/বন্ধের খবর — প্যারেন্ট খোলা থাকাকালীন URL-সিঙ্ক পিছিয়ে রাখে (history-স্লটের সাথে সংঘাত এড়াতে) */
@@ -98,7 +103,7 @@ const chipOff = 'border-border-base bg-white text-ink hover:border-brand-light h
 // ♿ আগে text-brand-light (#44A7FC) on bg-brand-bg (#C3DEFC) ≈ 2.1:1 ছিল — গাঢ় স্পষ্ট নীল (WCAG AA)
 const chipOn = 'border-brand-light bg-brand-bg text-[#0369A1] dark:text-[#7DD3FC]';
 
-export default function SearchFilterPanel({ filters, onChange, brands, categories, showBrands, priceBounds, resultCount, lang, hidden, onOpenChange }: Props) {
+export default function SearchFilterPanel({ filters, onChange, brands, categories, showBrands, priceBounds, resultCount, lang, hidden, onOpenChange, variant = 'pill', onApply }: Props) {
   const en = lang === 'en';
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null); // null = মোবাইল শিট
@@ -107,6 +112,8 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
   const sortRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const wasOpenRef = useRef(false);
   const active = countActiveFilters(filters);
+  const icon = variant === 'icon';
+  const changed = active > 0 || filters.sort !== 'relevance';
 
   // 📱 মোবাইলের হার্ডওয়্যার/জেসচার ব্যাকে শুধু ফিল্টার প্যানেল বন্ধ হবে (পেজ থেকে বেরোবে না)।
   // Escape/রিসাইজ আগের মতোই setOpen(false) করে — দুটোই একই (idempotent) বন্ধ, তাই দ্বন্দ্ব নেই।
@@ -293,7 +300,7 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
             >
               {SORTS.map((o, idx) => {
                 const on = filters.sort === o.key;
-                const [first, second] = en ? o.en : o.bn;
+                const [first, second] = icon && o.key === 'relevance' ? [en ? 'Default' : 'স্বাভাবিক ক্রম', undefined] : en ? o.en : o.bn;
                 return (
                   <button
                     key={o.key}
@@ -425,10 +432,10 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
         <div className="border-t border-border-base bg-white px-5 pt-3" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}>
           <button
             type="button"
-            onClick={() => { commitPrice(); setOpen(false); }}
+            onClick={() => { commitPrice(); onApply?.(); setOpen(false); }}
             className="w-full rounded-full border-none bg-gradient-to-r from-info to-brand-light py-3.5 font-body text-[14.5px] font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-[0.97]"
           >
-            {en ? `Show ${resultCount} products` : `${resultCount}টি পণ্য দেখুন`}
+            {resultCount === null ? (en ? 'Loading…' : 'লোড হচ্ছে…') : en ? `Show ${resultCount} products` : `${resultCount}টি পণ্য দেখুন`}
           </button>
         </div>
       </div>
@@ -445,16 +452,24 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
         aria-expanded={open}
         aria-label={en ? 'Filter and sort' : 'ফিল্টার ও সর্ট'}
         tabIndex={hidden ? -1 : 0}
-        className={`vc-press relative flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-body text-[13px] font-extrabold transition-colors duration-brand max-[400px]:px-3 ${
-          hidden ? 'pointer-events-none invisible' : ''
-        } ${active > 0 || filters.sort !== 'relevance' ? 'border-brand-light bg-brand-bg text-brand-light' : 'border-border-base bg-white/80 text-ink hover:border-brand-light hover:text-brand-light'}`}
+        className={icon
+          ? `hit-44 vc-press relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-none bg-transparent transition-colors duration-brand ${changed ? 'text-brand-light' : 'text-muted hover:text-brand-light'}`
+          : `vc-press relative flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-body text-[13px] font-extrabold transition-colors duration-brand max-[400px]:px-3 ${
+              hidden ? 'pointer-events-none invisible' : ''
+            } ${changed ? 'border-brand-light bg-brand-bg text-brand-light' : 'border-border-base bg-white/80 text-ink hover:border-brand-light hover:text-brand-light'}`}
       >
         <FilterIcon />
-        <span className="hidden sm:inline">{en ? 'Filter' : 'ফিল্টার'}</span>
-        {active > 0 && (
-          <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-light px-1 text-[11px] font-bold text-white">
-            {active}
-          </span>
+        {icon ? (
+          changed && <span className="absolute right-1 top-1 h-[7px] w-[7px] rounded-full bg-brand-light ring-2 ring-white" aria-hidden />
+        ) : (
+          <>
+            <span className="hidden sm:inline">{en ? 'Filter' : 'ফিল্টার'}</span>
+            {active > 0 && (
+              <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-light px-1 text-[11px] font-bold text-white">
+                {active}
+              </span>
+            )}
+          </>
         )}
       </button>
       {open && typeof document !== 'undefined' && createPortal(panel, document.body)}

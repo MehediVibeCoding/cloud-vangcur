@@ -14,6 +14,11 @@ import { OPEN_CART_EVENT, OPEN_WISHLIST_EVENT, OPEN_TRACK_ORDER_EVENT } from '@/
 import { usePageLadder } from '@/lib/usePageLadder';
 import { useT } from '@/lib/i18n/useT';
 import type { Product } from '@/types';
+import { useCatalog } from '@/lib/useCatalog';
+import { prodInCat } from '@/lib/productData';
+import ListingFilter from '@/app/components/filter/ListingFilter';
+import FilteredProducts from '@/app/components/filter/FilteredProducts';
+import { isFiltering, useListingEntry } from '@/lib/store/listingFilterStore';
 import type { ProductsListPaging } from '@/lib/productData';
 
 
@@ -50,6 +55,10 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
   const [loginOpen, setLoginOpen] = useState(false);
 
   const { page, totalPages } = paging;
+  const filtering = isFiltering(useListingEntry(activeCat).filters);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const catalog = useCatalog(filtering || filterOpen);
+  const scope = catalog && (activeCat === 'all' ? catalog : catalog.filter((p) => prodInCat(p, activeCat)));
   const hrefFor = (p: number) => buildHref(p, activeCat);
   const { onPageClick, onBack, loading } = usePageLadder(page, hrefFor);
   const heading = categoryName
@@ -72,11 +81,16 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
         />
 
         <main aria-busy={loading} className={`mx-auto mb-11 mt-4 max-w-[1300px] px-5 ${loading ? 'opacity-40' : ''}`}>
-          <h1 className="mb-5 border-l-[3px] border-brand-light pl-3 font-body text-xl font-bold text-ink">
-            {heading}
-          </h1>
+          <div className="mb-5 flex items-center justify-between gap-2">
+            <h1 className="border-l-[3px] border-brand-light pl-3 font-body text-xl font-bold text-ink">
+              {heading}
+            </h1>
+            <ListingFilter storeKey={activeCat} items={scope} onOpenChange={setFilterOpen} />
+          </div>
 
-          {products.length === 0 ? (
+          {filtering ? (
+            <FilteredProducts storeKey={activeCat} items={scope} />
+          ) : products.length === 0 ? (
             <div className="flex flex-col items-center gap-3.5 px-5 py-[60px] text-center">
               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-brand-bg/50 to-surface-muted text-brand-light/60">
                 <EmptyBoxIcon />
