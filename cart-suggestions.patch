@@ -1,0 +1,379 @@
+diff --git a/app/components/cart/CartSidebar.tsx b/app/components/cart/CartSidebar.tsx
+index 8a3a7a0..a814192 100644
+--- a/app/components/cart/CartSidebar.tsx
++++ b/app/components/cart/CartSidebar.tsx
+@@ -28,6 +28,7 @@ import useHistoryModal, { suppressHistoryCleanup } from '@/lib/useHistoryModal';
+ import type { Product } from '@/types';
+ import { guardPendingLock } from '@/lib/pendingLock';
+ import { getFingerprintId } from '@/lib/fingerprint';
++import CartSuggestions from './CartSuggestions';
+ import { withTimeout } from '@/lib/withTimeout';
+ 
+ const MAX_COUPON_LEN = 25;
+@@ -151,6 +152,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
+   
+   const cart = useCartStore((s) => s.cart);
+   const prodsRef = useRef<Product[]>([]);
++  const [catalog, setCatalog] = useState<Product[]>([]); // সাজেশনের জন্য (prodsRef রি-রেন্ডার ঘটায় না)
+ 
+   useHistoryModal(isOpen, onClose, 'cart-drawer');
+ 
+@@ -201,16 +203,21 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
+     let cancelled = false;
+ 
+     const loadProds = async () => {
+-      if (prodsRef.current.length > 0) return;
++      if (prodsRef.current.length > 0) {
++        setCatalog(prodsRef.current);
++        return;
++      }
+       const cached = getCachedProds();
+       if (cached.length > 0) {
+         prodsRef.current = cached;
++        setCatalog(cached);
+         return;
+       }
+       try {
+         const customRows = await fetchCatalogIndex(supabase);
+         if (!cancelled && customRows.length) {
+           prodsRef.current = customRows;
++          setCatalog(customRows);
+           try {
+             sessionStorage.setItem('vc_search_prods_cache', JSON.stringify(customRows));
+             sessionStorage.setItem('vc_search_cache_ts', String(Date.now()));
+@@ -492,7 +499,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
+           </div>
+         </div>
+ 
+-        <div className="sleek-scrollbar flex-1 overflow-y-auto overscroll-contain px-6 py-3.5">
++        <div className="sleek-scrollbar flex flex-1 flex-col overflow-y-auto overscroll-contain px-6 py-3.5">
+           {cart.length === 0 ? (
+             <div className="flex h-full flex-col items-center justify-center text-center py-10">
+               <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-white/80 bg-white/80 text-brand-light shadow-sm">
+@@ -713,6 +720,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
+               </motion.div>
+             </AnimatePresence>
+           )}
++          {cart.length > 0 && <CartSuggestions isOpen={isOpen} cart={cart} catalog={catalog} />}
+         </div>
+ 
+         {cart.length > 0 && (
+diff --git a/app/components/cart/CartSuggestions.tsx b/app/components/cart/CartSuggestions.tsx
+new file mode 100644
+index 0000000..c460a93
+--- /dev/null
++++ b/app/components/cart/CartSuggestions.tsx
+@@ -0,0 +1,172 @@
++'use client';
++
++import { useEffect, useRef, useState } from 'react';
++import { motion, AnimatePresence } from 'motion/react';
++import type { CartItem, Product } from '@/types';
++import { useCartStore } from '@/lib/store/cartStore';
++import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
++import { trackAddToCart } from '@/lib/analytics';
++import { showToast } from '@/lib/toast';
++import { useT } from '@/lib/i18n/useT';
++import { MAX_ONLINE_ORDER_TOTAL } from '@/lib/checkoutData';
++import { pickSuggestions, hasHost } from '@/lib/cartSuggestions';
++
++const OFF_KEY = 'vc_cart_sugg_off';
++const MAX_ADDS = 4;
++const MIN_WIDTH = 300; // ড্রয়ারের ভেতরের প্রস্থ — ৩২০px-এর ছোট ফোন বাদ
++const isOff = () => {
++  try { return sessionStorage.getItem(OFF_KEY) === '1'; } catch { return false; }
++};
++
++interface Props {
++  isOpen: boolean;
++  cart: CartItem[];
++  catalog: Product[];
++}
++
++export default function CartSuggestions({ isOpen, cart, catalog }: Props) {
++  const { t, lang } = useT();
++  // এই কম্পোনেন্টের root-ই ফাঁকা জায়গাটা (flex-1) — এর উচ্চতা মেপে ঠিক হয় প্যানেল ধরবে কি না
++  const slotRef = useRef<HTMLDivElement>(null);
++  const linesAtOpen = useRef<number | null>(null);
++  const addCount = useRef(0);
++  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
++  const [list, setList] = useState<Product[] | null>(null);
++  const [adding, setAdding] = useState<string[]>([]);
++  const [gone, setGone] = useState<string[]>([]);
++  const [off, setOff] = useState(false);
++
++  useEffect(() => () => timers.current.forEach(clearTimeout), []);
++
++  // প্রতিবার ড্রয়ার খুললে একবারই সিদ্ধান্ত; খোলা অবস্থায় তালিকা আর অদলবদল হয় না
++  useEffect(() => {
++    if (!isOpen) {
++      linesAtOpen.current = null;
++      setList(null);
++      setGone([]);
++      setAdding([]);
++      return;
++    }
++    if (linesAtOpen.current === null) linesAtOpen.current = cart.length;
++    if (list || !catalog.length || linesAtOpen.current > 2 || isOff()) return;
++
++    // ড্রয়ারের স্লাইড ও আইটেম অ্যানিমেশন বসার পর মাপা হয়
++    const timer = setTimeout(() => {
++      const slot = slotRef.current;
++      if (!slot || slot.clientWidth < MIN_WIDTH) return;
++      const cardWidth = (slot.clientWidth - 26) / 2;
++      if (slot.clientHeight < cardWidth + 130) return; // ছোট স্ক্রিন বা লম্বা লিস্ট
++      const picks = pickSuggestions(cart, catalog);
++      if (picks.length >= 2) setList(picks);
++    }, 380);
++    return () => clearTimeout(timer);
++  }, [isOpen, cart, catalog, list]);
++
++  const inCart = new Set(cart.map((i) => String(i.id)));
++  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
++  const visible = (off || !list ? [] : list).filter((p) => {
++    const id = String(p.id);
++    if (gone.includes(id)) return false;
++    if (adding.includes(id)) return true; // ✓ দেখানো শেষ না হওয়া পর্যন্ত থাকবে
++    return !inCart.has(id) && subtotal + p.price <= MAX_ONLINE_ORDER_TOTAL && hasHost(p, cart);
++  });
++
++  const turnOff = () => {
++    setOff(true);
++    try { sessionStorage.setItem(OFF_KEY, '1'); } catch { /* ignore */ }
++  };
++
++  const add = (p: Product) => {
++    const id = String(p.id);
++    if (adding.includes(id)) return;
++    const res = useCartStore.getState().addToCart(catalog, p.id, 1);
++    if (!res.ok) {
++      showToast(t('একটি সমস্যা হয়েছে, আবার চেষ্টা করুন'), 'error');
++      return;
++    }
++    trackAddToCart({ item_id: p.id, item_name: p.name, price: p.price, item_category: p.cat });
++    addCount.current += 1;
++    const last = addCount.current >= MAX_ADDS;
++    setAdding((a) => [...a, id]);
++    timers.current.push(setTimeout(() => {
++      setGone((g) => [...g, id]);
++      if (last) turnOff();
++    }, 700));
++  };
++
++  return (
++    <div ref={slotRef} className="flex flex-1 flex-col justify-end">
++      {visible.length > 0 && (
++        <motion.section
++          initial={{ opacity: 0, y: 16 }}
++          animate={{ opacity: 1, y: 0 }}
++          transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
++          className="pt-5"
++          aria-label={lang === 'en' ? 'Add with your order' : 'সাথে নিতে পারেন'}
++        >
++          <div className="mb-2.5 flex items-center justify-between">
++            <h3 className="font-body text-[14.5px] font-extrabold text-ink">
++              {lang === 'en' ? 'Add with your order' : 'সাথে নিতে পারেন'}
++            </h3>
++            <button
++              type="button"
++              onClick={turnOff}
++              className="hit-44 flex h-6 w-6 items-center justify-center rounded-full border border-white/60 bg-white/80 text-ink/50 shadow-sh1 transition-brand hover:text-ink active:scale-95"
++              aria-label={lang === 'en' ? 'Hide suggestions' : 'সাজেশন বন্ধ করুন'}
++            >
++              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
++                <path d="M6 6l12 12M18 6 6 18" />
++              </svg>
++            </button>
++          </div>
++
++          {/* দুইটা পুরো কার্ড + তৃতীয়টার ~৩০px উঁকি */}
++          <div className="no-scrollbar -mx-6 flex snap-x snap-mandatory scroll-px-6 gap-2.5 overflow-x-auto overscroll-x-contain px-6 pb-2 pt-0.5">
++            <AnimatePresence mode="popLayout" initial={false}>
++              {visible.map((p) => {
++                const done = adding.includes(String(p.id));
++                return (
++                  <motion.article
++                    key={p.id}
++                    layout="position"
++                    exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
++                    className="flex shrink-0 snap-start flex-col rounded-2xl border border-white/80 bg-white p-1.5 shadow-sh1"
++                    style={{ width: 'calc((100% - 26px) / 2)' }}
++                  >
++                    <img
++                      src={optimizeCloudinaryUrl(p.imgs[0], 240)}
++                      alt={p.name}
++                      className="aspect-square w-full rounded-[10px] bg-surface-muted object-cover object-top"
++                      loading="lazy"
++                      decoding="async"
++                    />
++                    <div className="mt-2 line-clamp-2 h-[2.7em] px-1 font-body text-[12.5px] font-semibold leading-[1.35] text-ink">
++                      {p.name}
++                    </div>
++                    <div className="mt-1.5 flex items-center justify-between pb-0.5 pl-1">
++                      <span className="font-body text-[14px] font-extrabold text-ink">
++                        ৳{p.price.toLocaleString('en-US')}
++                      </span>
++                      <motion.button
++                        type="button"
++                        whileTap={{ scale: 0.85 }}
++                        onClick={() => add(p)}
++                        disabled={done}
++                        className={`hit-44 flex h-7 w-7 items-center justify-center rounded-full text-white shadow-sh1 transition-colors ${done ? 'bg-success' : 'bg-brand-light hover:bg-brand-light-hover'}`}
++                        aria-label={`${lang === 'en' ? 'Add to cart' : 'কার্টে যোগ করুন'}: ${p.name}`}
++                      >
++                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
++                          <path d={done ? 'M4.5 12.5 9.5 17.5 19.5 6' : 'M12 5v14M5 12h14'} />
++                        </svg>
++                      </motion.button>
++                    </div>
++                  </motion.article>
++                );
++              })}
++            </AnimatePresence>
++          </div>
++        </motion.section>
++      )}
++    </div>
++  );
++}
+diff --git a/lib/cartSuggestions.ts b/lib/cartSuggestions.ts
+new file mode 100644
+index 0000000..0a78bb4
+--- /dev/null
++++ b/lib/cartSuggestions.ts
+@@ -0,0 +1,135 @@
++// কার্ট ড্রয়ারের "সাথে নিতে পারেন" — কোন প্রোডাক্ট সাজেস্ট হবে তার সব নিয়ম (UI ছাড়া, খাঁটি ফাংশন)।
++import type { CartItem, Product } from '@/types';
++import { MAX_ONLINE_ORDER_TOTAL } from '@/lib/checkoutData';
++
++export const SUGGESTION_MAX = 8;
++const PRICE_RATIO = 0.5; // কার্টের মোটের অর্ধেক পর্যন্ত দামের প্রোডাক্ট
++const MIN_PRICE_CAP = 600; // সস্তা কার্টেও যেন কিছু দেখানো যায়
++
++type Item = Pick<Product, 'name' | 'cat'>;
++
++// নাম দেখে "আসলে জিনিসটা কী"। ক্রম গুরুত্বপূর্ণ: নির্দিষ্ট নিয়ম আগে।
++const RULES: [string, RegExp][] = [
++  ['paper', /thermal paper roll \d/i],
++  ['oil', /essential oil/i],
++  ['washer-battery', /battery for car wash/i],
++  ['washer', /car wash spray gun/i],
++  ['gas', /butane gas bottle/i],
++  ['router-adapter', /router power adapter/i],
++  ['router-stand', /router stand/i],
++  ['ups', /\bups\b/i],
++  ['printer', /thermal bluetooth printer/i],
++  ['stove', /gas stove/i],
++  ['kettle', /kettle/i],
++  ['blender', /blender|juicer/i],
++  ['gimbal', /gimbal/i],
++  ['fan', /\bfan\b|air cooler/i],
++  ['humidifier', /humidifier|diffuser/i],
++  ['audio-adapter', /headphone adapter/i],
++  ['audio', /headphone|earphone|earbud|headset|\btws\b/i],
++  ['speaker', /speaker/i],
++  ['powerbank', /power ?bank/i],
++  ['mic-arm', /boom arm|monster arm/i],
++  ['mic', /microphone/i],
++  ['usbhub', /usb [\d.]+ hub|usb hub|multi-port usb/i],
++  ['usb-net', /nano usb adapter/i],
++  ['charger', /charger|powerport|charging adapter/i],
++  ['cable', /cable/i],
++  ['tracker', /tracker|airtag|mitag|litag|finder/i],
++  ['battery', /coin cell|\baaa? 1\.5v|lifepo4 lithium battery/i],
++  ['memory-card', /memory card|tf card/i],
++  ['tripod', /tripod/i],
++  ['ear-tool', /ears? cleaning/i],
++  ['camera', /camera|webcam/i],
++  ['lamp-holder', /lamp holder/i],
++  ['clock', /\bclock\b/i],
++  ['torch', /flashlight|torch/i],
++  ['trimmer', /trimmer|clipper/i],
++  ['lighter', /lighter/i],
++];
++// এসব ক্যাটাগরির সবই মোটামুটি একই ধরনের জিনিস। বাকি (accessories ইত্যাদি মিশ্র) ক্যাটাগরিতে প্রতিটা আলাদা ধরা হয়।
++const SAME_KIND_CATS: Record<string, string> = {
++  waterbottle: 'bottle', tws: 'audio', headphone: 'audio', btspeaker: 'speaker', powerbank: 'powerbank',
++  crystalball: 'lamp', lamp: 'lamp', light: 'lamp', rgb: 'rgb', keyboard: 'keyboard', mouse: 'mouse',
++  projector: 'projector', hairdryer: 'hairdryer',
++};
++
++export function productKind(p: Item): string {
++  const hit = RULES.find(([, re]) => re.test(p.name));
++  return hit ? hit[0] : SAME_KIND_CATS[p.cat] || `own:${p.name.split(' - ')[0]}`; // রঙ আলাদা হলেও একই জিনিস
++}
++
++// কম্বো প্যাকে যা আগে থেকেই আছে, সেটা আবার সাজেস্ট হবে না
++function coveredKinds(p: Item): string[] {
++  const kinds = [productKind(p)];
++  if (/ups.*adapter combo/i.test(p.name)) kinds.push('router-adapter');
++  if (/charger.*cable combo|(charger|adapter) with .*cable/i.test(p.name)) kinds.push('charger', 'cable');
++  if (/keyboard.*mouse/i.test(p.name)) kinds.push('keyboard', 'mouse');
++  return kinds;
++}
++
++// যেটা কিনলে যেটা সত্যিই লাগে — সবার আগে দেখানো হয়
++const COMPANIONS: Record<string, string[]> = {
++  printer: ['paper'], humidifier: ['oil'], ups: ['router-adapter'], washer: ['washer-battery'], stove: ['gas'],
++};
++// মূল প্রোডাক্টটা কার্টে না থাকলে এগুলোর কোনো মানে হয় না
++const NEEDS_HOST = new Set(['paper', 'oil', 'router-adapter', 'washer-battery', 'gas']);
++
++// মানানসই জোড়া — দামের নিয়ম মেনে আগে বাছাই হয়
++const RELATED: Record<string, string[]> = {
++  powerbank: ['cable', 'charger'], charger: ['cable', 'powerbank'], cable: ['charger', 'powerbank'],
++  audio: ['audio-adapter', 'powerbank', 'speaker'], ups: ['router-stand'], 'router-adapter': ['router-stand'],
++  mic: ['tripod', 'mic-arm'], gimbal: ['mic', 'memory-card'], tripod: ['mic'], camera: ['memory-card'],
++  mouse: ['keyboard', 'usbhub'], keyboard: ['mouse', 'usbhub'], projector: ['speaker', 'tripod'],
++  tracker: ['battery'], lamp: ['lamp-holder'],
++};
++
++export function hasHost(p: Item, cart: Item[]): boolean {
++  const kind = productKind(p);
++  return !NEEDS_HOST.has(kind) || cart.some((c) => (COMPANIONS[productKind(c)] || []).includes(kind));
++}
++
++export function pickSuggestions(cart: CartItem[], catalog: Product[]): Product[] {
++  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
++  const room = MAX_ONLINE_ORDER_TOTAL - subtotal; // যোগ করলে অনলাইন অর্ডারের সীমা পার হয় এমন কিছু নয়
++  if (!cart.length || room <= 0) return [];
++
++  const cap = Math.max(MIN_PRICE_CAP, subtotal * PRICE_RATIO);
++  const inCart = new Set(cart.map((i) => String(i.id)));
++  const owned = new Set(cart.flatMap(coveredKinds));
++  const wanted = new Set(cart.flatMap((c) => COMPANIONS[productKind(c)] || []));
++  const related = new Set(cart.flatMap((c) => RELATED[productKind(c)] || []));
++
++  const pool = catalog
++    .filter((p) => p.stock > 0 && p.price > 0 && p.price <= room && !inCart.has(String(p.id)) && !!p.imgs?.[0])
++    .map((p) => ({ p, kind: productKind(p), kinds: coveredKinds(p) }))
++    .filter(({ p, kind, kinds }) => {
++      if (kinds.some((k) => owned.has(k)) || !hasHost(p, cart)) return false;
++      return p.price <= (wanted.has(kind) ? Math.max(cap, 1000) : cap);
++    })
++    .sort((a, b) => a.p.price - b.p.price);
++
++  const used = new Set<string>();
++  const picked: typeof pool = [];
++  const take = (x?: (typeof pool)[number]) => {
++    if (!x || picked.length >= SUGGESTION_MAX || used.has(x.kind)) return;
++    used.add(x.kind); // এক ধরনের জিনিস একটাই
++    picked.push(x);
++  };
++
++  pool.filter((x) => wanted.has(x.kind)).forEach(take);
++  pool.filter((x) => related.has(x.kind)).forEach(take);
++
++  // বাকি জায়গা কম, মাঝারি আর বেশি দাম — তিন স্তর থেকে পালা করে ভরা হয়
++  const bands = [0, 1, 2].map((n) => pool.filter((x) => Math.min(2, Math.floor((x.p.price / cap) * 3)) === n));
++  while (picked.length < SUGGESTION_MAX && bands.some((b) => b.length)) {
++    for (const band of bands) {
++      while (band.length && used.has(band[0].kind)) band.shift();
++      take(band.shift());
++    }
++  }
++
++  return picked
++    .sort((a, b) => Number(wanted.has(b.kind)) - Number(wanted.has(a.kind)) || a.p.price - b.p.price)
++    .map((x) => x.p);
++}
