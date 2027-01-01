@@ -28,6 +28,7 @@ import useHistoryModal, { suppressHistoryCleanup } from '@/lib/useHistoryModal';
 import type { Product } from '@/types';
 import { guardPendingLock } from '@/lib/pendingLock';
 import { getFingerprintId } from '@/lib/fingerprint';
+import CartSuggestions from './CartSuggestions';
 import { withTimeout } from '@/lib/withTimeout';
 
 const MAX_COUPON_LEN = 25;
@@ -151,6 +152,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
   
   const cart = useCartStore((s) => s.cart);
   const prodsRef = useRef<Product[]>([]);
+  const [catalog, setCatalog] = useState<Product[]>([]); // সাজেশনের জন্য (prodsRef রি-রেন্ডার ঘটায় না)
 
   useHistoryModal(isOpen, onClose, 'cart-drawer');
 
@@ -201,16 +203,21 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
     let cancelled = false;
 
     const loadProds = async () => {
-      if (prodsRef.current.length > 0) return;
+      if (prodsRef.current.length > 0) {
+        setCatalog(prodsRef.current);
+        return;
+      }
       const cached = getCachedProds();
       if (cached.length > 0) {
         prodsRef.current = cached;
+        setCatalog(cached);
         return;
       }
       try {
         const customRows = await fetchCatalogIndex(supabase);
         if (!cancelled && customRows.length) {
           prodsRef.current = customRows;
+          setCatalog(customRows);
           try {
             sessionStorage.setItem('vc_search_prods_cache', JSON.stringify(customRows));
             sessionStorage.setItem('vc_search_cache_ts', String(Date.now()));
@@ -492,7 +499,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
           </div>
         </div>
 
-        <div className="sleek-scrollbar flex-1 overflow-y-auto overscroll-contain px-6 py-3.5">
+        <div className="sleek-scrollbar flex flex-1 flex-col overflow-y-auto overscroll-contain px-6 py-3.5">
           {cart.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center py-10">
               <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-white/80 bg-white/80 text-brand-light shadow-sm">
@@ -713,6 +720,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
               </motion.div>
             </AnimatePresence>
           )}
+          {cart.length > 0 && <CartSuggestions isOpen={isOpen} cart={cart} catalog={catalog} />}
         </div>
 
         {cart.length > 0 && (
