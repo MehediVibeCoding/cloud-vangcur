@@ -1,0 +1,507 @@
+diff --git a/app/collection/[slug]/CollectionPageClient.tsx b/app/collection/[slug]/CollectionPageClient.tsx
+index b1e1f85..d6dbd40 100644
+--- a/app/collection/[slug]/CollectionPageClient.tsx
++++ b/app/collection/[slug]/CollectionPageClient.tsx
+@@ -12,6 +12,9 @@ import { useAuthStore } from '@/lib/store/authStore';
+ import { OPEN_CART_EVENT, OPEN_WISHLIST_EVENT, OPEN_TRACK_ORDER_EVENT } from '@/lib/uiEvents';
+ import { useT } from '@/lib/i18n/useT';
+ import type { Product } from '@/types';
++import ListingFilter from '@/app/components/filter/ListingFilter';
++import FilteredProducts from '@/app/components/filter/FilteredProducts';
++import { isFiltering, useListingEntry } from '@/lib/store/listingFilterStore';
+ 
+ 
+ function EmptyBoxIcon() {
+@@ -38,6 +41,8 @@ export default function CollectionPageClient({ title, titleEn, products }: Props
+   const { lang } = useT();
+   const en = lang === 'en';
+   const name = en && titleEn ? titleEn : title;
++  const storeKey = `col:${title}`;
++  const filtering = isFiltering(useListingEntry(storeKey).filters);
+ 
+   const cartQty = useCartStore((s) => cartCount(s.cart));
+   const wishQty = useWishlistStore((s) => s.wishlist.length);
+@@ -59,11 +64,16 @@ export default function CollectionPageClient({ title, titleEn, products }: Props
+         />
+ 
+         <main className="mx-auto mb-11 mt-4 max-w-[1300px] px-5">
+-          <h1 className="mb-5 border-l-[3px] border-brand-light pl-3 font-body text-xl font-bold text-ink">
+-            {name}
+-          </h1>
++          <div className="mb-5 flex items-center justify-between gap-2">
++            <h1 className="border-l-[3px] border-brand-light pl-3 font-body text-xl font-bold text-ink">
++              {name}
++            </h1>
++            <ListingFilter storeKey={storeKey} items={products} />
++          </div>
+ 
+-          {products.length === 0 ? (
++          {filtering ? (
++            <FilteredProducts storeKey={storeKey} items={products} />
++          ) : products.length === 0 ? (
+             <div className="flex flex-col items-center gap-3.5 px-5 py-[60px] text-center">
+               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-brand-bg/50 to-surface-muted text-brand-light/60">
+                 <EmptyBoxIcon />
+diff --git a/app/components/filter/FilteredProducts.tsx b/app/components/filter/FilteredProducts.tsx
+new file mode 100644
+index 0000000..8b4ef61
+--- /dev/null
++++ b/app/components/filter/FilteredProducts.tsx
+@@ -0,0 +1,46 @@
++'use client';
++
++// ফাইলের পাথ: app/components/filter/FilteredProducts.tsx
++// ফিল্টার চালু থাকলে লিস্টিং পেজের গ্রিড: চিপ, পণ্য, পেজ নম্বর। paged=false হলে শুধু প্রথম পেজ (হোম)।
++import ProgressiveProductGrid from '@/app/components/product/ProgressiveProductGrid';
++import ListingPager from '@/app/components/ui/ListingPager';
++import { ActiveFilterChips } from '@/app/search/SearchFilterPanel';
++import { applyListing, useListingEntry, useListingFilterStore } from '@/lib/store/listingFilterStore';
++import { EMPTY_FILTERS } from '@/lib/searchFilters';
++import { PRODUCTS_PAGE_SIZE } from '@/lib/productData';
++import { useT } from '@/lib/i18n/useT';
++import type { Product } from '@/types';
++
++export default function FilteredProducts({ storeKey, items, paged = true }: { storeKey: string; items: Product[] | null; paged?: boolean }) {
++  const { lang } = useT();
++  const en = lang === 'en';
++  const { filters, page } = useListingEntry(storeKey);
++  const setFilters = useListingFilterStore((s) => s.setFilters);
++  const setPage = useListingFilterStore((s) => s.setPage);
++
++  if (!items) return <p className="py-16 text-center text-sm text-muted">{en ? 'Loading…' : 'লোড হচ্ছে…'}</p>;
++
++  const list = applyListing(items, filters);
++  const totalPages = Math.max(1, Math.ceil(list.length / PRODUCTS_PAGE_SIZE));
++  const cur = paged ? Math.min(page, totalPages) : 1;
++  const shown = list.slice((cur - 1) * PRODUCTS_PAGE_SIZE, cur * PRODUCTS_PAGE_SIZE);
++
++  return (
++    <>
++      <ActiveFilterChips filters={filters} onChange={(f) => setFilters(storeKey, f)} brandLabels={{}} catLabels={{}} lang={lang} />
++      {shown.length === 0 ? (
++        <div className="flex flex-col items-center gap-3 py-16 text-center">
++          <p className="text-sm text-muted">{en ? 'No products match this filter' : 'এই ফিল্টারে কোনো পণ্য নেই'}</p>
++          <button type="button" onClick={() => setFilters(storeKey, EMPTY_FILTERS)} className="rounded-full bg-brand-bg px-5 py-2.5 text-sm font-bold text-[#0369A1]">
++            {en ? 'Reset filter' : 'ফিল্টার রিসেট করুন'}
++          </button>
++        </div>
++      ) : (
++        <ProgressiveProductGrid key={`${cur}-${JSON.stringify(filters)}`} products={shown} />
++      )}
++      {paged && totalPages > 1 && (
++        <ListingPager page={cur} totalPages={totalPages} onChange={(p) => { setPage(storeKey, p); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
++      )}
++    </>
++  );
++}
+diff --git a/app/components/filter/ListingFilter.tsx b/app/components/filter/ListingFilter.tsx
+new file mode 100644
+index 0000000..2863f1a
+--- /dev/null
++++ b/app/components/filter/ListingFilter.tsx
+@@ -0,0 +1,33 @@
++'use client';
++
++// ফাইলের পাথ: app/components/filter/ListingFilter.tsx
++// লিস্টিং পেজের শিরোনামের ডান পাশের ছোট ফিল্টার আইকন (সার্চ পেজের একই প্যানেল)।
++import SearchFilterPanel from '@/app/search/SearchFilterPanel';
++import { applyListing, useListingEntry, useListingFilterStore } from '@/lib/store/listingFilterStore';
++import { useT } from '@/lib/i18n/useT';
++import type { Product } from '@/types';
++
++export default function ListingFilter({ storeKey, items, onOpenChange }: {
++  storeKey: string;
++  items: Product[] | null;
++  onOpenChange?: (open: boolean) => void;
++}) {
++  const { lang } = useT();
++  const { filters } = useListingEntry(storeKey);
++  const setFilters = useListingFilterStore((s) => s.setFilters);
++  const prices = (items || []).map((p) => p.price);
++  return (
++    <SearchFilterPanel
++      variant="icon"
++      filters={filters}
++      onChange={(f) => setFilters(storeKey, f)}
++      brands={[]}
++      categories={[]}
++      showBrands={false}
++      priceBounds={prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null}
++      resultCount={items ? applyListing(items, filters).length : null}
++      lang={lang}
++      onOpenChange={onOpenChange}
++    />
++  );
++}
+diff --git a/app/components/home/ProductGrid.tsx b/app/components/home/ProductGrid.tsx
+index b8e5c2e..fc995d2 100644
+--- a/app/components/home/ProductGrid.tsx
++++ b/app/components/home/ProductGrid.tsx
+@@ -11,6 +11,11 @@ import { fetchProductsPageAction } from '@/app/actions/products';
+ import { useT } from '@/lib/i18n/useT';
+ import type { Category, Product } from '@/types';
+ import ProductCard from './ProductCard';
++import { useCatalog } from '@/lib/useCatalog';
++import { prodInCat } from '@/lib/productData';
++import ListingFilter from '@/app/components/filter/ListingFilter';
++import FilteredProducts from '@/app/components/filter/FilteredProducts';
++import { isFiltering, useListingEntry, useListingFilterStore, applyListing } from '@/lib/store/listingFilterStore';
+ import CatFromUrlSync from './CatFromUrlSync';
+ import { usePrefetchWhenVisible } from '@/lib/usePrefetchWhenVisible';
+ 
+@@ -263,6 +268,12 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
+     window.scrollTo({ top: 0, behavior: 'smooth' });
+   };
+ 
++  const filtering = isFiltering(useListingEntry(activeCat).filters);
++  const [filterOpen, setFilterOpen] = useState(false);
++  const catalog = useCatalog(filtering || filterOpen);
++  const scope = catalog && (activeCat === 'all' ? catalog : catalog.filter((p) => prodInCat(p, activeCat)));
++  const shownTotal = filtering && scope ? applyListing(scope, useListingFilterStore.getState().byKey[activeCat].filters).length : total;
++
+   // 🆕 (পারফরম্যান্স অপটিমাইজেশন, ২০২৬-১০): ইনফিনিটি স্ক্রলের বদলে — হোমপেজে সবসময়
+   // প্রথম PRODUCTS_PAGE_SIZE-টুকু দেখানো হয়, আরও থাকলে (hasMore) /products পেজের
+   // লিংক দেখানো হয় (সব প্রোডাক্ট হলে /products, নির্দিষ্ট ক্যাটাগরি হলে /products?cat=..)।
+@@ -293,10 +304,15 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
+             <>{t('সকল')} <span className="text-brand-light">{t('প্রোডাক্ট')}</span></>
+           )}
+         </h2>
+-        <span className="text-[13px] text-muted">{lang === 'en' ? `${total} Products` : `${total}টি প্রোডাক্ট`}</span>
++        <div className="flex shrink-0 items-center gap-1">
++          <span className="text-[13px] text-muted">{lang === 'en' ? `${shownTotal} Products` : `${shownTotal}টি প্রোডাক্ট`}</span>
++          <ListingFilter storeKey={activeCat} items={scope} onOpenChange={setFilterOpen} />
++        </div>
+       </div>
+ 
+-      {items.length === 0 && !switching ? (
++      {filtering ? (
++        <FilteredProducts storeKey={activeCat} items={scope} paged={false} />
++      ) : items.length === 0 && !switching ? (
+         <div className="col-span-full flex flex-col items-center gap-3.5 px-5 py-[60px] text-center">
+           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-brand-bg/50 to-surface-muted text-brand-light/60">
+             <EmptyBoxIcon />
+@@ -324,7 +340,7 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
+         </div>
+       )}
+ 
+-      {showViewAllCta && (
++      {(filtering ? shownTotal > PRODUCTS_PAGE_SIZE : showViewAllCta) && (
+         <div ref={viewAllRef} className="mt-8 flex flex-col items-center gap-2 text-center">
+           <Link prefetch={false} href={viewAllHref} className={viewAllBtnClass}>
+             <ViewAllLabel>
+diff --git a/app/components/layout/Navbar.tsx b/app/components/layout/Navbar.tsx
+index 3b5f21e..ec0e1bf 100644
+--- a/app/components/layout/Navbar.tsx
++++ b/app/components/layout/Navbar.tsx
+@@ -25,6 +25,10 @@ import { showToast } from '@/lib/toast';
+ import { useT } from '@/lib/i18n/useT';
+ import { RippleLayer, rippleThen } from '@/lib/ripple';
+ import type { Product, Category, CurrentUser } from '@/types';
++import SearchFilterPanel from '@/app/search/SearchFilterPanel';
++import { EMPTY_FILTERS, buildSearchUrl } from '@/lib/searchFilters';
++import { applyListing, isFiltering, useListingFilterStore } from '@/lib/store/listingFilterStore';
++import { suppressHistoryCleanup } from '@/lib/useHistoryModal';
+ import { canGoBackInApp } from '@/lib/navBack';
+ 
+ const MAX_SEARCH_LEN = 60;
+@@ -740,6 +744,59 @@ export default function Navbar({
+     }
+   };
+ 
++  // ── সার্চ বক্সের ফিল্টার: কিছু লেখা থাকলে সার্চ-ফলাফলে, না থাকলে সব প্রোডাক্টে (হোমের প্রোডাক্ট অংশ) ──
++  const [navFilters, setNavFilters] = useState(EMPTY_FILTERS);
++  const [navFilterOpen, setNavFilterOpen] = useState(false);
++  const typed = searchQuery.trim();
++  const navMatches = navFilterOpen && prodsRef.current.length
++    ? (typed ? searchProducts(prodsRef.current, typed) : prodsRef.current)
++    : null;
++
++  const onNavFilterOpen = (open: boolean) => {
++    setNavFilterOpen(open);
++    if (!open) return;
++    initSearchData();
++    if (!typed) setNavFilters(useListingFilterStore.getState().byKey.all?.filters || EMPTY_FILTERS);
++  };
++
++  const showFilteredOnHome = () => {
++    useListingFilterStore.getState().setFilters('all', navFilters);
++    setShowDropdown(false);
++    setMobileSearchOpen(false);
++    if (document.getElementById('prodSec')) {
++      window.dispatchEvent(new CustomEvent(CATEGORY_FILTER_EVENT, { detail: { catId: 'all' } }));
++      scrollToProductsSection();
++    } else {
++      suppressHistoryCleanup();
++      startRouteProgress();
++      router.push('/?cat=all');
++    }
++  };
++
++  const applyNavFilters = () => {
++    if (!typed) { showFilteredOnHome(); return; }
++    suppressHistoryCleanup();
++    goToSearch();
++  };
++
++  const navFilterButton = (
++    <div className={`absolute inset-y-0 flex items-center ${searchQuery ? 'right-9' : 'right-2'}`} onMouseDown={(e) => e.preventDefault()}>
++      <SearchFilterPanel
++        variant="icon"
++        filters={navFilters}
++        onChange={setNavFilters}
++        brands={[]}
++        categories={[]}
++        showBrands={false}
++        priceBounds={null}
++        resultCount={navMatches ? applyListing(navMatches, navFilters).length : null}
++        lang={lang}
++        onOpenChange={onNavFilterOpen}
++        onApply={applyNavFilters}
++      />
++    </div>
++  );
++
+   const goToSearch = () => {
+     const q = searchQuery.replace(/[<>`]/g, '').trim().slice(0, MAX_SEARCH_LEN);
+     if (!q) return;
+@@ -751,11 +808,14 @@ export default function Navbar({
+     setSearchResults([]);
+     setCatResults([]);
+     startRouteProgress();
+-    router.push(`/search?q=${encodeURIComponent(q)}`);
++    router.push(buildSearchUrl(q, navFilters));
++    setNavFilters(EMPTY_FILTERS);
+   };
+ 
+   const handleSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+-    if (e.key === 'Enter' && searchQuery.trim()) goToSearch();
++    if (e.key !== 'Enter') return;
++    if (searchQuery.trim()) goToSearch();
++    else if (isFiltering(navFilters)) showFilteredOnHome();
+   };
+ 
+   const pickRecentSearch = (term: string) => {
+@@ -926,8 +986,9 @@ export default function Navbar({
+                     name="product-search"
+                     aria-label={t('প্রোডাক্ট খুঁজুন...')}
+                     style={{ outline: 'none', WebkitAppearance: 'none' }}
+-                    className={`${desktopSearchInputClass} h-full ${searchQuery ? 'pr-9' : ''}`}
++                    className={`${desktopSearchInputClass} h-full ${searchQuery ? 'pr-[68px]' : 'pr-11'}`}
+                   />
++                  {navFilterButton}
+                   {searchQuery && (
+                     // 🛠️ ফিক্স: একই translate-y-1/2 + framer-motion transform সংঘর্ষ
+                     // (দেখুন মোবাইল সার্চ বক্সের একই ফিক্সের কমেন্ট) — flex-centered
+@@ -1092,8 +1153,9 @@ export default function Navbar({
+                   autoComplete="off"
+                   aria-label={t('প্রোডাক্ট খুঁজুন...')}
+                   style={{ outline: 'none', WebkitAppearance: 'none' }}
+-                  className={`${searchInputClass} ${searchQuery ? 'pr-9' : ''}`}
++                  className={`${searchInputClass} ${searchQuery ? 'pr-[68px]' : 'pr-11'}`}
+                 />
++                {navFilterButton}
+                 {searchQuery && (
+                   // 🛠️ ফিক্স: top-1/2 + -translate-y-1/2 (Tailwind) আর framer-motion-এর
+                   // whileTap স্কেল একসাথে transform নিয়ন্ত্রণ করার চেষ্টা করায় ট্যাপ
+diff --git a/app/products/ProductsPageClient.tsx b/app/products/ProductsPageClient.tsx
+index 0ba9520..7acb66b 100644
+--- a/app/products/ProductsPageClient.tsx
++++ b/app/products/ProductsPageClient.tsx
+@@ -14,6 +14,11 @@ import { OPEN_CART_EVENT, OPEN_WISHLIST_EVENT, OPEN_TRACK_ORDER_EVENT } from '@/
+ import { usePageLadder } from '@/lib/usePageLadder';
+ import { useT } from '@/lib/i18n/useT';
+ import type { Product } from '@/types';
++import { useCatalog } from '@/lib/useCatalog';
++import { prodInCat } from '@/lib/productData';
++import ListingFilter from '@/app/components/filter/ListingFilter';
++import FilteredProducts from '@/app/components/filter/FilteredProducts';
++import { isFiltering, useListingEntry } from '@/lib/store/listingFilterStore';
+ import type { ProductsListPaging } from '@/lib/productData';
+ 
+ 
+@@ -50,6 +55,10 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
+   const [loginOpen, setLoginOpen] = useState(false);
+ 
+   const { page, totalPages } = paging;
++  const filtering = isFiltering(useListingEntry(activeCat).filters);
++  const [filterOpen, setFilterOpen] = useState(false);
++  const catalog = useCatalog(filtering || filterOpen);
++  const scope = catalog && (activeCat === 'all' ? catalog : catalog.filter((p) => prodInCat(p, activeCat)));
+   const hrefFor = (p: number) => buildHref(p, activeCat);
+   const { onPageClick, onBack, loading } = usePageLadder(page, hrefFor);
+   const heading = categoryName
+@@ -72,11 +81,16 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
+         />
+ 
+         <main aria-busy={loading} className={`mx-auto mb-11 mt-4 max-w-[1300px] px-5 ${loading ? 'opacity-40' : ''}`}>
+-          <h1 className="mb-5 border-l-[3px] border-brand-light pl-3 font-body text-xl font-bold text-ink">
+-            {heading}
+-          </h1>
++          <div className="mb-5 flex items-center justify-between gap-2">
++            <h1 className="border-l-[3px] border-brand-light pl-3 font-body text-xl font-bold text-ink">
++              {heading}
++            </h1>
++            <ListingFilter storeKey={activeCat} items={scope} onOpenChange={setFilterOpen} />
++          </div>
+ 
+-          {products.length === 0 ? (
++          {filtering ? (
++            <FilteredProducts storeKey={activeCat} items={scope} />
++          ) : products.length === 0 ? (
+             <div className="flex flex-col items-center gap-3.5 px-5 py-[60px] text-center">
+               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-brand-bg/50 to-surface-muted text-brand-light/60">
+                 <EmptyBoxIcon />
+diff --git a/app/search/SearchFilterPanel.tsx b/app/search/SearchFilterPanel.tsx
+index 687edc6..1ba0cb9 100644
+--- a/app/search/SearchFilterPanel.tsx
++++ b/app/search/SearchFilterPanel.tsx
+@@ -28,7 +28,12 @@ interface Props {
+   /** সার্চ শব্দ নিজেই ব্র্যান্ডের নাম হলে false — তখন ব্র্যান্ড-ফিল্টারের বদলে ক্যাটাগরি-ফিল্টার */
+   showBrands: boolean;
+   priceBounds: { min: number; max: number } | null;
+-  resultCount: number;
++  /** null = তালিকা এখনো লোড হচ্ছে */
++  resultCount: number | null;
++  /** 'icon' = বর্ডার ছাড়া শুধু আইকন (লিস্টিং পেজ ও নেভবার) */
++  variant?: 'pill' | 'icon';
++  /** নিচের বাটনে চাপলে (প্যানেল বন্ধের আগে) */
++  onApply?: () => void;
+   lang: string;
+   hidden?: boolean; // কোয়েরি না থাকলে লুকানো (লেআউট জায়গা ধরে রাখে, যাতে হেডার লাফ না দেয়)
+   /** প্যানেল খোলা/বন্ধের খবর — প্যারেন্ট খোলা থাকাকালীন URL-সিঙ্ক পিছিয়ে রাখে (history-স্লটের সাথে সংঘাত এড়াতে) */
+@@ -98,7 +103,7 @@ const chipOff = 'border-border-base bg-white text-ink hover:border-brand-light h
+ // ♿ আগে text-brand-light (#44A7FC) on bg-brand-bg (#C3DEFC) ≈ 2.1:1 ছিল — গাঢ় স্পষ্ট নীল (WCAG AA)
+ const chipOn = 'border-brand-light bg-brand-bg text-[#0369A1] dark:text-[#7DD3FC]';
+ 
+-export default function SearchFilterPanel({ filters, onChange, brands, categories, showBrands, priceBounds, resultCount, lang, hidden, onOpenChange }: Props) {
++export default function SearchFilterPanel({ filters, onChange, brands, categories, showBrands, priceBounds, resultCount, lang, hidden, onOpenChange, variant = 'pill', onApply }: Props) {
+   const en = lang === 'en';
+   const [open, setOpen] = useState(false);
+   const [pos, setPos] = useState<{ top: number; right: number } | null>(null); // null = মোবাইল শিট
+@@ -107,6 +112,8 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
+   const sortRefs = useRef<Array<HTMLButtonElement | null>>([]);
+   const wasOpenRef = useRef(false);
+   const active = countActiveFilters(filters);
++  const icon = variant === 'icon';
++  const changed = active > 0 || filters.sort !== 'relevance';
+ 
+   // 📱 মোবাইলের হার্ডওয়্যার/জেসচার ব্যাকে শুধু ফিল্টার প্যানেল বন্ধ হবে (পেজ থেকে বেরোবে না)।
+   // Escape/রিসাইজ আগের মতোই setOpen(false) করে — দুটোই একই (idempotent) বন্ধ, তাই দ্বন্দ্ব নেই।
+@@ -293,7 +300,7 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
+             >
+               {SORTS.map((o, idx) => {
+                 const on = filters.sort === o.key;
+-                const [first, second] = en ? o.en : o.bn;
++                const [first, second] = icon && o.key === 'relevance' ? [en ? 'Default' : 'স্বাভাবিক ক্রম', undefined] : en ? o.en : o.bn;
+                 return (
+                   <button
+                     key={o.key}
+@@ -425,10 +432,10 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
+         <div className="border-t border-border-base bg-white px-5 pt-3" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}>
+           <button
+             type="button"
+-            onClick={() => { commitPrice(); setOpen(false); }}
++            onClick={() => { commitPrice(); onApply?.(); setOpen(false); }}
+             className="w-full rounded-full border-none bg-gradient-to-r from-info to-brand-light py-3.5 font-body text-[14.5px] font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-[0.97]"
+           >
+-            {en ? `Show ${resultCount} products` : `${resultCount}টি পণ্য দেখুন`}
++            {resultCount === null ? (en ? 'Loading…' : 'লোড হচ্ছে…') : en ? `Show ${resultCount} products` : `${resultCount}টি পণ্য দেখুন`}
+           </button>
+         </div>
+       </div>
+@@ -445,16 +452,24 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
+         aria-expanded={open}
+         aria-label={en ? 'Filter and sort' : 'ফিল্টার ও সর্ট'}
+         tabIndex={hidden ? -1 : 0}
+-        className={`vc-press relative flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-body text-[13px] font-extrabold transition-colors duration-brand max-[400px]:px-3 ${
+-          hidden ? 'pointer-events-none invisible' : ''
+-        } ${active > 0 || filters.sort !== 'relevance' ? 'border-brand-light bg-brand-bg text-brand-light' : 'border-border-base bg-white/80 text-ink hover:border-brand-light hover:text-brand-light'}`}
++        className={icon
++          ? `hit-44 vc-press relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-none bg-transparent transition-colors duration-brand ${changed ? 'text-brand-light' : 'text-muted hover:text-brand-light'}`
++          : `vc-press relative flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-body text-[13px] font-extrabold transition-colors duration-brand max-[400px]:px-3 ${
++              hidden ? 'pointer-events-none invisible' : ''
++            } ${changed ? 'border-brand-light bg-brand-bg text-brand-light' : 'border-border-base bg-white/80 text-ink hover:border-brand-light hover:text-brand-light'}`}
+       >
+         <FilterIcon />
+-        <span className="hidden sm:inline">{en ? 'Filter' : 'ফিল্টার'}</span>
+-        {active > 0 && (
+-          <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-light px-1 text-[11px] font-bold text-white">
+-            {active}
+-          </span>
++        {icon ? (
++          changed && <span className="absolute right-1 top-1 h-[7px] w-[7px] rounded-full bg-brand-light ring-2 ring-white" aria-hidden />
++        ) : (
++          <>
++            <span className="hidden sm:inline">{en ? 'Filter' : 'ফিল্টার'}</span>
++            {active > 0 && (
++              <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-light px-1 text-[11px] font-bold text-white">
++                {active}
++              </span>
++            )}
++          </>
+         )}
+       </button>
+       {open && typeof document !== 'undefined' && createPortal(panel, document.body)}
+diff --git a/lib/store/listingFilterStore.ts b/lib/store/listingFilterStore.ts
+new file mode 100644
+index 0000000..304ed77
+--- /dev/null
++++ b/lib/store/listingFilterStore.ts
+@@ -0,0 +1,32 @@
++// ফাইলের পাথ: lib/store/listingFilterStore.ts
++// হোম/প্রোডাক্টস/কালেকশন পেজের ফিল্টার। শুধু মেমোরিতে থাকে: পেজ বদলালে বা ব্যাক করলে থাকে, রিলোডে মুছে যায়।
++import { create } from 'zustand';
++import { EMPTY_FILTERS, applyFilters, countActiveFilters, type SearchFilters } from '@/lib/searchFilters';
++import type { Product } from '@/types';
++
++interface Entry { filters: SearchFilters; page: number }
++const DEFAULT_ENTRY: Entry = { filters: EMPTY_FILTERS, page: 1 };
++
++interface State {
++  byKey: Record<string, Entry>;
++  setFilters: (key: string, filters: SearchFilters) => void;
++  setPage: (key: string, page: number) => void;
++}
++
++const useStore = create<State>((set) => ({
++  byKey: {},
++  setFilters: (key, filters) => set((s) => ({ byKey: { ...s.byKey, [key]: { filters, page: 1 } } })),
++  setPage: (key, page) => set((s) => ({ byKey: { ...s.byKey, [key]: { ...(s.byKey[key] || DEFAULT_ENTRY), page } } })),
++}));
++
++export const useListingFilterStore = useStore;
++export const useListingEntry = (key: string): Entry => useStore((s) => s.byKey[key] || DEFAULT_ENTRY);
++
++export const isFiltering = (f: SearchFilters): boolean => countActiveFilters(f) > 0 || f.sort !== 'relevance';
++
++/** সর্ট না বাছলে স্বাভাবিক তালিকার মতো স্টক-শেষ পণ্য শেষে থাকে */
++export function applyListing(list: Product[], f: SearchFilters): Product[] {
++  const out = applyFilters(list, f);
++  if (f.sort !== 'relevance') return out;
++  return [...out].sort((a, b) => (a.stock <= 0 ? 1 : 0) - (b.stock <= 0 ? 1 : 0));
++}
+diff --git a/lib/useCatalog.ts b/lib/useCatalog.ts
+new file mode 100644
+index 0000000..62d5bd0
+--- /dev/null
++++ b/lib/useCatalog.ts
+@@ -0,0 +1,19 @@
++// ফাইলের পাথ: lib/useCatalog.ts
++// ফিল্টার ব্যবহার করলে তখনই পুরো (হালকা) প্রোডাক্ট লিস্ট আনে। null = এখনো আসেনি।
++import { useEffect, useState } from 'react';
++import { createClient } from '@/lib/supabase/client';
++import { fetchCatalogIndex } from '@/lib/productData';
++import type { Product } from '@/types';
++
++export function useCatalog(enabled: boolean): Product[] | null {
++  const [list, setList] = useState<Product[] | null>(null);
++  useEffect(() => {
++    if (!enabled || list?.length) return;
++    let alive = true;
++    fetchCatalogIndex(createClient())
++      .then((rows) => { if (alive) setList(rows); })
++      .catch(() => { if (alive) setList([]); });
++    return () => { alive = false; };
++  }, [enabled, list]);
++  return list;
++}
