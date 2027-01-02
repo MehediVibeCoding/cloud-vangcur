@@ -172,7 +172,9 @@ export const LISTING_PATHS: ReadonlyArray<readonly [string, 'page' | undefined]>
   ['/', undefined],
   ['/offers', undefined],
   ['/products', undefined],
-  ['/products/view/[cat]/[page]', 'page'],
+  ['/products/page/[page]', 'page'],
+  ['/products/category/[cat]', 'page'],
+  ['/products/category/[cat]/page/[page]', 'page'],
   ['/category/[slug]', 'page'],
   ['/collection/[slug]', 'page'],
 ];

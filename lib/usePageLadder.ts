@@ -9,7 +9,9 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useRouter } from 'next/navigation';
 
-const urlPage = () => Math.max(1, Number(new URLSearchParams(window.location.search).get('page')) || 1);
+const urlPage = () => Math.max(1, Number(/\/page\/(\d+)$/.exec(window.location.pathname)?.[1]) || 1);
+// এত ms-এর মধ্যে নতুন পেজ না এলে স্কেলেটন (আগে থেকে আনা থাকলে স্কেলেটন ঝলকায় না)
+const SKELETON_DELAY_MS = 120;
 const readDown = () => Math.max(0, Number(window.history.state?.vcDown) || 0);
 const writeDown = (n: number) => window.history.replaceState({ ...window.history.state, vcDown: n }, '');
 
@@ -35,6 +37,11 @@ export function usePageLadder(page: number, hrefFor: (p: number) => string) {
   const [loading, setLoading] = useState(false);
   const hrefRef = useRef(hrefFor);
   hrefRef.current = hrefFor;
+  const timer = useRef(0);
+  const showSkeletonSoon = useCallback(() => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setLoading(true), SKELETON_DELAY_MS);
+  }, []);
 
   const replaceWith = useCallback((target: number, down: number) => {
     pending = { page: target, down };
@@ -53,11 +60,14 @@ export function usePageLadder(page: number, hrefFor: (p: number) => string) {
       writeDown(pending.down);
       pending = null;
     }
+    return () => window.clearTimeout(timer.current);
   }, [page]);
 
   // পেজ-নম্বরে চাপ
   const onPageClick = useCallback((target: number, e: MouseEvent) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (target === page) return;
+    showSkeletonSoon();
     const down = readDown();
     if (target > page) {
       let d = down;
@@ -76,7 +86,7 @@ export function usePageLadder(page: number, hrefFor: (p: number) => string) {
       window.addEventListener('popstate', () => window.setTimeout(() => replaceWith(target, 0), 0), { once: true });
       window.history.go(-down);
     }
-  }, [page, replaceWith]);
+  }, [page, replaceWith, showSkeletonSoon]);
 
   // "ফিরে যান"। false দিলে Navbar-এর সাধারণ আচরণ (যেখান থেকে ঢুকেছিল সেখানে) চলে।
   const onBack = useCallback(() => {

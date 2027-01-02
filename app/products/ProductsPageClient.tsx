@@ -11,6 +11,8 @@ import { useCartStore, cartCount } from '@/lib/store/cartStore';
 import { useWishlistStore } from '@/lib/store/wishlistStore';
 import { useAuthStore } from '@/lib/store/authStore';
 import { OPEN_CART_EVENT, OPEN_WISHLIST_EVENT, OPEN_TRACK_ORDER_EVENT } from '@/lib/uiEvents';
+import { productsPath } from '@/lib/productsPath';
+import ProductsGridSkeleton from '@/app/components/ui/ProductsGridSkeleton';
 import { usePageLadder } from '@/lib/usePageLadder';
 import { useT } from '@/lib/i18n/useT';
 import type { Product } from '@/types';
@@ -32,14 +34,6 @@ function EmptyBoxIcon() {
   );
 }
 
-function buildHref(page: number, activeCat: string): string {
-  const qs = new URLSearchParams();
-  if (activeCat !== 'all') qs.set('cat', activeCat);
-  if (page > 1) qs.set('page', String(page));
-  const q = qs.toString();
-  return `/products${q ? `?${q}` : ''}`;
-}
-
 interface ProductsPageClientProps {
   products: Product[];
   paging: ProductsListPaging;
@@ -59,7 +53,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
   const [filterOpen, setFilterOpen] = useState(false);
   const catalog = useCatalog(filtering || filterOpen);
   const scope = catalog && (activeCat === 'all' ? catalog : catalog.filter((p) => prodInCat(p, activeCat)));
-  const hrefFor = (p: number) => buildHref(p, activeCat);
+  const hrefFor = (p: number) => productsPath(p, activeCat);
   const { onPageClick, onBack, loading } = usePageLadder(page, hrefFor);
   const heading = categoryName
     ? (lang === 'en' ? <>{categoryName} <span className="text-brand-light">Products</span></> : <>{categoryName} <span className="text-brand-light">সমূহ</span></>)
@@ -80,7 +74,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
           onLoginClick={() => setLoginOpen(true)}
         />
 
-        <main aria-busy={loading} className={`mx-auto mb-11 mt-4 max-w-[1300px] px-5 ${loading ? 'opacity-40' : ''}`}>
+        <main aria-busy={loading} className={`mx-auto mb-11 mt-4 max-w-[1300px] px-5`}>
           <div className="mb-5 flex items-center justify-between gap-2">
             <h1 className="border-l-[3px] border-brand-light pl-3 font-body text-xl font-bold text-ink">
               {heading}
@@ -88,7 +82,9 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
             <ListingFilter storeKey={activeCat} items={scope} onOpenChange={setFilterOpen} />
           </div>
 
-          {filtering ? (
+          {loading ? (
+            <ProductsGridSkeleton count={products.length || 12} />
+          ) : filtering ? (
             <FilteredProducts storeKey={activeCat} items={scope} />
           ) : products.length === 0 ? (
             <div className="flex flex-col items-center gap-3.5 px-5 py-[60px] text-center">

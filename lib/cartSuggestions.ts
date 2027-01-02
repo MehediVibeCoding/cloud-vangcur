@@ -46,12 +46,13 @@ const RULES: [string, RegExp][] = [
   ['torch', /flashlight|torch/i],
   ['trimmer', /trimmer|clipper/i],
   ['lighter', /lighter/i],
+  ['hairdryer', /hair ?dryer/i],
 ];
 // এসব ক্যাটাগরির সবই মোটামুটি একই ধরনের জিনিস। বাকি (accessories ইত্যাদি মিশ্র) ক্যাটাগরিতে প্রতিটা আলাদা ধরা হয়।
 const SAME_KIND_CATS: Record<string, string> = {
   waterbottle: 'bottle', tws: 'audio', headphone: 'audio', btspeaker: 'speaker', powerbank: 'powerbank',
   crystalball: 'lamp', lamp: 'lamp', light: 'lamp', rgb: 'rgb', keyboard: 'keyboard', mouse: 'mouse',
-  projector: 'projector', hairdryer: 'hairdryer',
+  projector: 'projector',
 };
 
 export function productKind(p: Item): string {

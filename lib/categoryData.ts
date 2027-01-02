@@ -15,7 +15,7 @@ import type { SettingsMap } from './storeSettingsBatch';
 import { getTimeoutSignal, optionalSignal } from './abortSignal';
 
 export const DEFAULT_CATEGORIES: Category[] = [
-  // ১. অল প্রোডাক্টস (All Products — প্রিমিয়াম ৪-গ্রিড উইজেট ও গোল্ড স্পার্ক)
+  // 1. All Products
   {
     id: 'all',
     name: 'All Products',
@@ -30,7 +30,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ২. টি ডব্লিউ এস (TWS Earbuds — চার্জিং কেস ও দুটি বাডস)
+  // 2. TWS Earbuds
   {
     id: 'tws',
     name: 'TWS Earbuds',
@@ -45,7 +45,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ৩. পাওয়ার ব্যাংক (Power Bank — গোল্ড বোল্ট ও চার্জ ইন্ডিকেটর)
+  // 3. Power Bank
   {
     id: 'powerbank',
     name: 'Power Bank',
@@ -61,7 +61,19 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ৪. আরজিবি লাইট (RGB Light — গ্লো লাইটবার ও অ্যাম্বিয়েন্ট রে)
+  // 4. Battery
+  {
+    id: 'battery',
+    name: 'Battery',
+    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="vc-battery-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-battery-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-battery-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+      <rect x="12.5" y="3.5" width="7" height="4" rx="1.2" fill="url(#vc-battery-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="8.5" y="6.5" width="15" height="22" rx="4" fill="url(#vc-battery-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M17.4 11.5L12 19H15.6L14.6 24L20 16.4H16.4Z" fill="url(#vc-battery-g)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`,
+  },
+
+  // 5. RGB Light
   {
     id: 'rgb',
     name: 'RGB Light',
@@ -75,39 +87,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ৫. স্মার্ট ওয়াচ (Smart Watch — অ্যামোলেড ফেস ও গোল্ড ওয়াচ হ্যান্ড)
-  {
-    id: 'smartwatch',
-    name: 'Smart Watch',
-    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs><linearGradient id="vc-smartwatch-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-smartwatch-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-smartwatch-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
-      <rect x="11" y="2.4" width="10" height="7.6" rx="2.2" fill="url(#vc-smartwatch-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="11" y="22" width="10" height="7.6" rx="2.2" fill="url(#vc-smartwatch-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="7.5" y="7" width="17" height="18" rx="5.6" fill="url(#vc-smartwatch-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="10" y="9.8" width="12" height="12.4" rx="3.6" fill="#0F2557"/>
-      <path d="M16 12.6V16.6L18.8 18.2" stroke="#FFD871" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-      <circle cx="16" cy="16.6" r="1" fill="#44A7FC"/>
-      <rect x="24.5" y="13.4" width="2.3" height="4.6" rx="1.15" fill="url(#vc-smartwatch-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>`,
-  },
-
-  // ৬. একরেলিক ল্যাম্প (Acrylic Lamp — ক্রিস্টাল প্যানেল, এচড মুন ও গোল্ড বেস)
-  {
-    id: 'acrylic',
-    name: 'Acrylic Lamp',
-    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs><linearGradient id="vc-acrylic-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-acrylic-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-acrylic-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
-      <rect x="9.5" y="3.4" width="13" height="20" rx="3.6" fill="url(#vc-acrylic-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="15.2" cy="11" r="3.9" fill="url(#vc-acrylic-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="16.6" cy="9.7" r="3.2" fill="url(#vc-acrylic-b)"/>
-      <path d="M17.8 15.000000000000002L18.528000000000002 16.872L20.400000000000002 17.6L18.528000000000002 18.328000000000003L17.8 20.200000000000003L17.072 18.328000000000003L15.200000000000001 17.6L17.072 16.872Z" fill="url(#vc-acrylic-g)"/>
-      <path d="M12.3 6.8V10" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" fill="none" opacity="0.85"/>
-      <rect x="6" y="22.2" width="20" height="5.8" rx="2.5" fill="url(#vc-acrylic-g)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M10.5 25.2H21.5" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.7"/>
-    </svg>`,
-  },
-
-  // ৭. হেডফোন (Headphone — প্রিমিয়াম ওভার-ইয়ার ব্যান্ড ও কুশন)
+  // 6. Headphone
   {
     id: 'headphone',
     name: 'Headphone',
@@ -123,7 +103,21 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ৮. রিচার্জেবল ফ্যান (Rechargeable Fan — ৩-ব্লেড ফ্যান ও স্ট্যান্ড)
+  // 7. Microphone
+  {
+    id: 'microphone',
+    name: 'Microphone',
+    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="vc-microphone-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-microphone-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+      <path d="M8 14.5C8 19 11.6 22.4 16 22.4S24 19 24 14.5" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M16 22.6V27M11.5 27.5H20.5" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <rect x="11.4" y="3.5" width="9.2" height="15.5" rx="4.6" fill="url(#vc-microphone-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="11.4" y="11" width="9.2" height="3" fill="url(#vc-microphone-g)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M14 7.6C14.3 6.7 15 6.2 15.8 6.1" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    </svg>`,
+  },
+
+  // 8. Rechargeable Fan
   {
     id: 'fan',
     name: 'Rechargeable Fan',
@@ -139,22 +133,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ৯. ইউনিক কালেকশন (Unique Collection — প্রিমিয়াম গিফট বক্স ও গোল্ড রিবন)
-  {
-    id: 'unique',
-    name: 'Unique Collection',
-    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs><linearGradient id="vc-unique-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-unique-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-unique-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
-      <rect x="6" y="14.6" width="20" height="13.2" rx="3" fill="url(#vc-unique-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="4.4" y="10.6" width="23.2" height="5" rx="2.2" fill="url(#vc-unique-a)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="14.4" y="10.6" width="3.2" height="17.2" rx=".6" fill="url(#vc-unique-g)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M16 10.6C13 10.9 9.6 9.5 10 6.9C10.4 4.5 14.6 5.7 16 10.6Z" fill="url(#vc-unique-g)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M16 10.6C19 10.9 22.4 9.5 22 6.9C21.6 4.5 17.4 5.7 16 10.6Z" fill="url(#vc-unique-g)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M26.2 1.9999999999999996L26.928 3.8719999999999994L28.8 4.6L26.928 5.327999999999999L26.2 7.199999999999999L25.471999999999998 5.327999999999999L23.599999999999998 4.6L25.471999999999998 3.8719999999999994Z" fill="url(#vc-unique-g)"/>
-    </svg>`,
-  },
-
-  // ১০. ক্রিস্টাল বল (Crystal Ball — মিস্টিক ক্রিস্টাল গোলক ও গোল্ড বেস)
+  // 9. Crystal Ball
   {
     id: 'crystalball',
     name: 'Crystal Ball',
@@ -167,7 +146,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ১১. ওয়াটার বোতল (Water Bottle — পানির লেভেল ও ড্রপ)
+  // 10. Water Bottle
   {
     id: 'waterbottle',
     name: 'Water Bottle',
@@ -183,7 +162,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ১২. ওয়াইফাই ইউপিএস (WiFi UPS — সিগন্যাল আর্ক ও ব্যাকআপ পাওয়ার)
+  // 11. WiFi UPS
   {
     id: 'wifiups',
     name: 'WiFi UPS',
@@ -200,7 +179,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ১৩. হিউমিডিফায়ার (Humidifier — মিস্ট পাফ ও ওয়াটার ড্রপ)
+  // 12. Humidifier
   {
     id: 'humidifier',
     name: 'Humidifier',
@@ -216,7 +195,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ১৪. কিবোর্ড (Keyboard — মেকানিক্যাল কি-ক্যাপ ও স্পেসবার)
+  // 13. Keyboard
   {
     id: 'keyboard',
     name: 'Keyboard',
@@ -229,7 +208,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ১৫. গিম্বল (Gimbal — মোটর আর্ম ও স্মার্টফোন স্ট্যাবিলাইজার)
+  // 14. Gimbal
   {
     id: 'gimbal',
     name: 'Gimbal',
@@ -246,7 +225,46 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ১৬. লাইট (Light — গ্লো বাল্ব ও গোল্ড রে)
+  // 15. Camera
+  {
+    id: 'camera',
+    name: 'Camera',
+    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="vc-camera-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-camera-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-camera-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+      <path d="M11 10L13 6.5H19L21 10" fill="url(#vc-camera-a)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="4" y="9.6" width="24" height="17" rx="4" fill="url(#vc-camera-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="16" cy="18.2" r="5.6" fill="#0F2557" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="16" cy="18.2" r="2.6" fill="url(#vc-camera-a)"/>
+      <circle cx="23.6" cy="13.6" r="1.5" fill="url(#vc-camera-g)"/>
+    </svg>`,
+  },
+
+  // 16. Mobile Gear
+  {
+    id: 'mobilegear',
+    name: 'Mobile Gear',
+    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="vc-mobilegear-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-mobilegear-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-mobilegear-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+      <path d="M16 21V24M16 23L9.5 28.5M16 23L22.5 28.5M16 23V28.5" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <rect x="9.5" y="3.5" width="13" height="18" rx="3.2" fill="url(#vc-mobilegear-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="12.2" y="6.8" width="7.6" height="10.4" rx="1.4" fill="url(#vc-mobilegear-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="16" cy="19.4" r="1" fill="url(#vc-mobilegear-g)"/>
+    </svg>`,
+  },
+
+  // 17. Tracker
+  {
+    id: 'tracker',
+    name: 'Tracker',
+    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="vc-tracker-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-tracker-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-tracker-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+      <path d="M16 3.8C10.2 3.8 6 8.1 6 13.4C6 20 16 28.4 16 28.4S26 20 26 13.4C26 8.1 21.8 3.8 16 3.8Z" fill="url(#vc-tracker-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="16" cy="13.4" r="4.6" fill="url(#vc-tracker-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="16" cy="13.4" r="1.7" fill="url(#vc-tracker-g)"/>
+    </svg>`,
+  },
+
+  // 18. Light
   {
     id: 'light',
     name: 'Light',
@@ -261,7 +279,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ১৭. মাউস (Mouse — এরগোনমিক বডি ও স্ক্রল হুইল)
+  // 19. Mouse
   {
     id: 'mouse',
     name: 'Mouse',
@@ -275,7 +293,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ১৮. ক্যাবল অ্যান্ড চার্জার (Cable & Charger — ফাস্ট চার্জার ও টাইপ-সি প্লাগ)
+  // 20. Cable & Charger
   {
     id: 'cable',
     name: 'Cable & Charger',
@@ -291,10 +309,10 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ১৯. ইউনিক টুল (Unique Tools — প্রেসিশন ইলেকট্রিক স্ক্রু-ড্রাইভার)
+  // 21. Tools
   {
     id: 'unique-tools',
-    name: 'Unique Tools',
+    name: 'Tools',
     icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs><linearGradient id="vc-unique-tools-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-unique-tools-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-unique-tools-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
       <g transform="rotate(40 16 16)">
@@ -309,10 +327,10 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ২০. হেয়ার ড্রায়ার (Hair Dryer — ব্যারেল, নোজল ও গ্রিপ)
+  // 22. Personal Care
   {
     id: 'hairdryer',
-    name: 'Hair Dryer',
+    name: 'Personal Care',
     icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs><linearGradient id="vc-hairdryer-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-hairdryer-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-hairdryer-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
       <g transform="rotate(16 12 20)">
@@ -325,7 +343,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ২১. টয়েস (Toys — রেট্রো হ্যান্ডহেল্ড গেম কনসোল)
+  // 23. Toys
   {
     id: 'toys',
     name: 'Toys',
@@ -342,7 +360,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ২২. অ্যালার্ম ক্লক (Alarm Clock — গোল্ড বেল ও ক্লক ফেস)
+  // 24. Alarm Clock
   {
     id: 'alarmclock',
     name: 'Alarm Clock',
@@ -359,7 +377,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ২৩. ল্যাম্প (Lamp — টেবিল ল্যাম্প, গোল্ড শেড ও গ্লো)
+  // 25. Lamp
   {
     id: 'lamp',
     name: 'Lamp',
@@ -373,10 +391,10 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ২৪. ইউএসবি হাব (USB Hub — ৪ পোর্ট ও কানেক্টর)
+  // 26. PC Gear
   {
     id: 'usbhub',
-    name: 'USB Hub',
+    name: 'PC Gear',
     icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs><linearGradient id="vc-usbhub-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-usbhub-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-usbhub-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
       <path d="M9 13.6V9.6A3 3 0 0 1 12 6.6H16.6" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
@@ -388,7 +406,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ২৫. এক্সেসরিজ (Accessories — প্রিমিয়াম ফোন কেস, ক্যামেরা আইল্যান্ড ও রিং)
+  // 27. Accessories
   {
     id: 'accessories',
     name: 'Accessories',
@@ -404,10 +422,10 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ২৬. পাওয়ার স্ট্রিপ (Power Strip — ৩ সকেট ও প্লাগ)
+  // 28. Smart Home
   {
     id: 'powerstrip',
-    name: 'Power Strip',
+    name: 'Smart Home',
     icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs><linearGradient id="vc-powerstrip-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-powerstrip-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-powerstrip-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
       <path d="M16 21.8V23.6A2.4 2.4 0 0 0 18.4 26H21" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
@@ -417,7 +435,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ২৭. প্রজেক্টর (Projector — লেন্স ও ভেন্ট)
+  // 29. Projector
   {
     id: 'projector',
     name: 'Projector',
@@ -433,21 +451,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ২৮. নেকব্যান্ড (Neckband — ফ্লেক্সি কলার ও ম্যাগনেটিক বাডস)
-  {
-    id: 'neckband',
-    name: 'Neckband',
-    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs><linearGradient id="vc-neckband-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-neckband-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-neckband-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
-      <path d="M8.5 7V15.5A7.5 7.5 0 0 0 23.5 15.5V7" stroke="#0A1A3F" stroke-width="5.4" stroke-linecap="round" fill="none"/>
-      <path d="M8.5 7V15.5A7.5 7.5 0 0 0 23.5 15.5V7" stroke="#B5D6FB" stroke-width="2.8" stroke-linecap="round" fill="none"/>
-      <rect x="5.8" y="2.6" width="5.4" height="8.2" rx="2.7" fill="url(#vc-neckband-a)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="20.8" y="2.6" width="5.4" height="8.2" rx="2.7" fill="url(#vc-neckband-a)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="16" cy="23" r="1.2" fill="url(#vc-neckband-g)" stroke="#0A1A3F" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>`,
-  },
-
-  // ২৯. কিচেন এক্সেসরিজ (Kitchen Accessories — পোর্টেবল রিচার্জেবল ব্লেন্ডার)
+  // 30. Kitchen Accessories
   {
     id: 'kitchenaccessories',
     name: 'Kitchen Accessories',
@@ -463,21 +467,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
     </svg>`,
   },
 
-  // ৩০. অফার (Offers — ডিসকাউন্ট স্টারবার্স্ট ব্যাজ)
-  {
-    id: 'offer',
-    name: 'Offers',
-    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs><linearGradient id="vc-offer-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-offer-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-offer-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
-      <polygon points="16.00,2.60 18.95,4.99 22.70,4.40 24.06,7.94 27.60,9.30 27.01,13.05 29.40,16.00 27.01,18.95 27.60,22.70 24.06,24.06 22.70,27.60 18.95,27.01 16.00,29.40 13.05,27.01 9.30,27.60 7.94,24.06 4.40,22.70 4.99,18.95 2.60,16.00 4.99,13.05 4.40,9.30 7.94,7.94 9.30,4.40 13.05,4.99" fill="url(#vc-offer-a)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="16" cy="16" r="8.4" fill="none" stroke="#FFFFFF" stroke-width=".9" stroke-dasharray="1.7 1.7" opacity=".75"/>
-      <circle cx="12.3" cy="12.5" r="1.8" fill="#FFFFFF"/>
-      <circle cx="19.7" cy="19.5" r="1.8" fill="#FFFFFF"/>
-      <path d="M20 11.6L12 20.4" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round"/>
-    </svg>`,
-  },
-
-  // ৩১. বিটি স্পিকার (BT Speaker — ট্যুইটার, উফার ও সাউন্ড ওয়েভ)
+  // 31. BT Speaker
   {
     id: 'btspeaker',
     name: 'BT Speaker',

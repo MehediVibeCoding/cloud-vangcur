@@ -26,7 +26,7 @@ export const DUO_TOTAL = 12;
 // ⚠️ ডিফল্ট কার্ডে ছবি ইচ্ছাকৃতভাবে খালি: ডাটাবেজ (vc_cath_cards) না পেলে শুধু ইমোজি + গ্র্যাডিয়েন্ট দেখায় (HeroSlider-এ `card.img ? … : emoji`)।
 export const DEFAULT_HERO_CARDS: HeroCard[] = [
   { label: 'Neon Lights', catId: 'rgb', emoji: '💡', img: '', bg: 'linear-gradient(155deg,#0d1b0d,#1a3a1a,#0d2d1a)' },
-  { label: 'Mini Printer', catId: 'unique', emoji: '✨', img: '', bg: 'linear-gradient(155deg,#0a1a0a,#1a3d1a,#0a2a0a)' },
+  { label: 'Mini Printer', catId: 'unique-tools', emoji: '✨', img: '', bg: 'linear-gradient(155deg,#0a1a0a,#1a3d1a,#0a2a0a)' },
   { label: 'Water Bottle', catId: 'waterbottle', emoji: '🍶', img: '', bg: 'linear-gradient(155deg,#001a3d,#00285c,#003d7a)' },
   { label: 'RC Plan', catId: 'toys', emoji: '🧸', img: '', bg: 'linear-gradient(155deg,#1a0a00,#3d1f00,#5c2d00)' },
   { label: 'G Lamp', catId: 'light', emoji: '🕯️', img: '', bg: 'linear-gradient(155deg,#1a0010,#3d0030,#1a0040)' },

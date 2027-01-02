@@ -7,6 +7,7 @@ import GlobalOverlays from './components/GlobalOverlays';
 import InAppBrowserNotice from './components/InAppBrowserNotice';
 import KeyboardInsetFix from './components/KeyboardInsetFix';
 import CleanTrackingUrl from './components/CleanTrackingUrl';
+import BlankPageGuard from './components/BlankPageGuard';
 import StaleTabReload from './components/StaleTabReload';
 import StaleSessionReload from './components/StaleSessionReload';
 import ProductNavOverlay from './components/ProductNavOverlay';
@@ -202,6 +203,7 @@ export default async function RootLayout({
         {children}
         <Analytics />
         <StaleTabReload />
+        <BlankPageGuard />
         <StaleSessionReload />
         <ProductNavOverlay />
         <GlobalOverlays />

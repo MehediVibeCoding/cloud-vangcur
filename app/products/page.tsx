@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { ProductsListing, productsMetadata } from './productsListing';
 
-// ⚡ স্ট্যাটিক (ISR): searchParams পড়া হয় না। ?cat= / ?page= থাকলে middleware অনুরোধটি
-// /products/view/[cat]/[page]-এ রিরাইট করে (URL বদলায় না) — সেটাও স্ট্যাটিক ও ক্যাশযোগ্য।
+// ⚡ স্ট্যাটিক (ISR)। পেজ/ক্যাটাগরির আলাদা আসল রুট আছে (lib/productsPath.ts)।
 export const revalidate = 86400;
 
 export async function generateMetadata(): Promise<Metadata> {

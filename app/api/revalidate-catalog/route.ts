@@ -41,7 +41,9 @@ async function fullPurge() {
   revalidatePath('/');
   revalidatePath('/offers');
   revalidatePath('/products');
-  revalidatePath('/products/view/[cat]/[page]', 'page');
+  revalidatePath('/products/page/[page]', 'page');
+  revalidatePath('/products/category/[cat]', 'page');
+  revalidatePath('/products/category/[cat]/page/[page]', 'page');
   revalidatePath('/category/[slug]', 'page');
   revalidatePath('/collection/[slug]', 'page');
   revalidatePath('/product/[slug]', 'page');

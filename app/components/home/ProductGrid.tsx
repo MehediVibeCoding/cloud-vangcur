@@ -17,6 +17,7 @@ import ListingFilter from '@/app/components/filter/ListingFilter';
 import FilteredProducts from '@/app/components/filter/FilteredProducts';
 import { isFiltering, useListingEntry, useListingFilterStore, applyListing } from '@/lib/store/listingFilterStore';
 import CatFromUrlSync from './CatFromUrlSync';
+import { productsPath } from '@/lib/productsPath';
 import { usePrefetchWhenVisible } from '@/lib/usePrefetchWhenVisible';
 
 function EmptyBoxIcon() {
@@ -278,7 +279,7 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
   // প্রথম PRODUCTS_PAGE_SIZE-টুকু দেখানো হয়, আরও থাকলে (hasMore) /products পেজের
   // লিংক দেখানো হয় (সব প্রোডাক্ট হলে /products, নির্দিষ্ট ক্যাটাগরি হলে /products?cat=..)।
   const showViewAllCta = !switching && items.length > 0 && hasMore;
-  const viewAllHref = activeCat === 'all' ? '/products' : `/products?cat=${encodeURIComponent(activeCat)}`;
+  const viewAllHref = productsPath(1, activeCat);
   // "সকল প্রোডাক্ট দেখুন" বাটন স্ক্রিনের কাছে এলে /products প্রিফেচ — ক্লিকে সাথে সাথে খোলে
   const viewAllRef = useRef<HTMLDivElement>(null);
   usePrefetchWhenVisible(viewAllRef, showViewAllCta ? [viewAllHref] : []);

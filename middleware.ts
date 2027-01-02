@@ -2,6 +2,7 @@ import { slidingWindowLimit, getClientIp } from '@/lib/limiter';
 import { NextResponse, type NextRequest } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
 import { STATIC_ORIGIN } from '@/lib/staticUrl';
+import { productsPath } from '@/lib/productsPath';
 
 // INTENTIONAL: এই ফাইল `proxy.ts`-এ মাইগ্রেট করবেন না। Next 16 "middleware deprecated" warning দেয়, কিন্তু
 // `proxy.ts` Node.js রানটাইমে চলে, আর @opennextjs/cloudflare-এ সেটা experimental/অসমর্থিত (Cloudflare Workers-এ
@@ -175,22 +176,26 @@ function checkEdgeRateLimit(ip: string, isApiRoute: boolean): boolean {
   return true;
 }
 
-// ⚡ /products স্ট্যাটিক (ISR) রাখতে: ?cat= / ?page= থাকলে অনুরোধটি অভ্যন্তরীণ পাথ-ভিত্তিক রুটে রিরাইট
-// হয় (ব্রাউজারের URL বদলায় না)। শুধু নিরাপদ মান রিরাইট হয় — নইলে ডিফল্ট /products দেখায় (ক্যাশ-কী ঘেঁটে
-// দেওয়া ঠেকাতে)।
+// পুরনো /products?cat=X&page=N লিংক → আসল পাথে স্থায়ী রিডাইরেক্ট (অন্য প্যারামিটার, যেমন utm/fbclid, থেকে যায়)।
+// আগে এখানে রিরাইট হতো; তাতে Next.js-এর রাউটার পরের পেজের গঠন ভুল অনুমান করে ফাঁকা পেজ দেখাতে পারত।
 const PRODUCTS_CAT_REGEX = /^[\p{L}\p{N}_ -]{1,60}$/u;
 const PRODUCTS_PAGE_REGEX = /^\d{1,4}$/;
+// বৈধ আকৃতি: [/category/<id>][/page/<২-৯৯৯৯>] — বাকি সব রেন্ডার/ক্যাশ ছোঁয়ার আগেই ৪০৪
+const PRODUCTS_PATH_REGEX = /^\/products(\/category\/[^/]{1,200})?(\/page\/([2-9]|[1-9]\d{1,3}))?$/;
 
-function productsRewritePath(request: NextRequest): string | null {
+function legacyProductsUrl(request: NextRequest): URL | null {
   if (request.method !== 'GET' && request.method !== 'HEAD') return null;
   const sp = request.nextUrl.searchParams;
   const catRaw = sp.get('cat');
   const pageRaw = sp.get('page');
   if (catRaw === null && pageRaw === null) return null;
-  const cat = catRaw === null || catRaw === '' ? 'all' : catRaw;
-  const page = pageRaw === null || pageRaw === '' ? '1' : pageRaw;
-  if (!PRODUCTS_CAT_REGEX.test(cat) || !PRODUCTS_PAGE_REGEX.test(page)) return null;
-  return `/products/view/${encodeURIComponent(cat)}/${Number(page) || 1}`;
+  const cat = catRaw && PRODUCTS_CAT_REGEX.test(catRaw) ? catRaw : 'all';
+  const page = pageRaw && PRODUCTS_PAGE_REGEX.test(pageRaw) ? Number(pageRaw) : 1;
+  const url = new URL(request.url);
+  url.pathname = productsPath(page, cat);
+  url.searchParams.delete('cat');
+  url.searchParams.delete('page');
+  return url;
 }
 
 export async function middleware(request: NextRequest) {
@@ -209,9 +214,17 @@ export async function middleware(request: NextRequest) {
     });
   }
 
-  // ১খ. অভ্যন্তরীণ রিরাইট-রুটে সরাসরি এক্সেস (ডুপ্লিকেট কনটেন্ট) → /products-এ
-  if (pathname === '/products/view' || pathname.startsWith('/products/view/')) {
-    return NextResponse.redirect(new URL('/products', request.url), 308);
+  // ১খ. /products/...: /page/1 ও /category/all মূল ঠিকানায় যায়, ভুল আকৃতি ৪০৪
+  if (pathname.startsWith('/products/')) {
+    const clean = pathname.replace(/\/page\/1$/, '').replace(/\/category\/all(?=\/|$)/, '');
+    if (clean !== pathname) {
+      const url = new URL(request.url);
+      url.pathname = clean;
+      return NextResponse.redirect(url, 308);
+    }
+    if (!PRODUCTS_PATH_REGEX.test(pathname)) {
+      return new NextResponse('Not Found', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });
+    }
   }
 
   // ২. ক্লায়েন্ট আইপি এক্সট্র্যাক্ট (শেয়ার্ড ফাংশন, C5 ফিক্স) ও এজ রেট লিমিট যাচাই
@@ -261,12 +274,10 @@ export async function middleware(request: NextRequest) {
   }
 
   // ৩. Supabase সেশন আপডেট
-  const productsRewrite = pathname === '/products' ? productsRewritePath(request) : null;
+  const legacy = pathname === '/products' ? legacyProductsUrl(request) : null;
   let response: NextResponse;
-  if (productsRewrite) {
-    const target = request.nextUrl.clone();
-    target.pathname = productsRewrite;
-    response = NextResponse.rewrite(target);
+  if (legacy) {
+    response = NextResponse.redirect(legacy, 308);
   } else {
     response = needsAuthRefresh(pathname)
       ? await updateSession(request)

@@ -150,7 +150,7 @@ export default function GuideClient() {
           </PolicyBulletPoint>
           <PolicyBulletPoint>
             {lang === 'en'
-              ? 'Category Selector: Filter items instantly by category — RGB Lights, Smart Watches, TWS Earbuds, Power Banks, Acrylic Lamps, Rechargeable Fans, and Unique Tools.'
+              ? 'Category Selector: Filter items instantly by category — RGB Lights, Smart Watches, TWS Earbuds, Power Banks, Microphones, Rechargeable Fans, and Tools.'
               : 'ক্যাটাগরি ক্যারোসেল: ক্যাটাগরি আইকনে ক্লিক করে নিমিষেই কাঙ্ক্ষিত নির্দিষ্ট গ্যাজেটগুলো ফিল্টার করে দেখা যায়।'}
           </PolicyBulletPoint>
         </ul>

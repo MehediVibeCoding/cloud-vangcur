@@ -8,11 +8,12 @@ import { brandedTitle } from '@/lib/seoTitle';
 import { logError } from '@/lib/logger';
 import { loadProductsListingCached } from '@/lib/productListingCache';
 import { getCachedCategories } from '@/lib/catalogIndex';
+import { productsPath } from '@/lib/productsPath';
 import ProductsPageClient from './ProductsPageClient';
 
 const SITE_URL = 'https://vangcur.com';
 
-// ⚡ এই ফাইল /products (ডিফল্ট) ও /products/view/[cat]/[page] (middleware-এর রিরাইট) — দুই পেজেরই
+// ⚡ এই ফাইল /products ও তার পেজ/ক্যাটাগরি রুটগুলোর (lib/productsPath.ts)
 // শেয়ার্ড রেন্ডার/মেটাডেটা। কোথাও searchParams পড়া হয় না, তাই পেজ স্ট্যাটিক (ISR) থাকে।
 
 export async function productsMetadata(cat: string | undefined, pageParam: string | undefined): Promise<Metadata> {
@@ -39,10 +40,7 @@ export async function productsMetadata(cat: string | undefined, pageParam: strin
     : (lang === 'en' ? 'All Products' : 'সকল প্রোডাক্ট');
   const title = page > 1 ? `${baseTitle} — ${lang === 'en' ? 'Page' : 'পেজ'} ${page}` : baseTitle;
 
-  const qs = new URLSearchParams();
-  if (activeCat) qs.set('cat', activeCat.id);
-  if (page > 1 && !isOutOfRange) qs.set('page', String(page));
-  const canonical = `/products${qs.toString() ? `?${qs.toString()}` : ''}`;
+  const canonical = productsPath(isOutOfRange ? 1 : page, activeCat ? activeCat.id : 'all');
 
   return {
     // F3: টাইটেলে ব্র্যান্ড আগে থেকেই আছে — টেমপ্লেট যেন আবার না জোড়ে
