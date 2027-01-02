@@ -262,6 +262,8 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
           }
         }
       }
+      // কার্ট খোলার আগেই সাজেশনের তালিকা তৈরি থাকে
+      if (prodsRef.current.length) setCatalog(prodsRef.current);
     };
     window.addEventListener(QUICK_CART_EVENT, onQuickCart);
     return () => window.removeEventListener(QUICK_CART_EVENT, onQuickCart);

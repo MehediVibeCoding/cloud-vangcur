@@ -545,7 +545,7 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
     [baseResults, filters],
   );
   const facets = useMemo(
-    () => (baseResults ? buildFacets(baseResults, filters, cats) : { brands: [], cats: [], price: null }),
+    () => (baseResults ? buildFacets(baseResults, filters, cats) : { brands: [], cats: [], prices: [] }),
     [baseResults, filters, cats],
   );
   const brandLabels = useMemo(() => Object.fromEntries(facets.brands.map((b) => [b.key, b.label])), [facets.brands]);
@@ -648,7 +648,7 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
             brands={facets.brands}
             categories={facets.cats}
             showBrands={showBrandFilter}
-            priceBounds={facets.price}
+            prices={facets.prices}
             resultCount={count ?? 0}
             lang={lang}
             hidden={!hasQuery}
@@ -671,7 +671,7 @@ export default function SearchClient({ initialQuery, initialResults, initialTota
                       type="button"
                       key={c.id}
                       onClick={() => goToHomeCategory(c.id)}
-                      className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-border-base bg-white px-4 py-2.5 text-[13px] font-semibold text-ink transition-colors duration-brand hover:border-brand-light hover:bg-brand-bg hover:text-brand-light"
+                      className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-border-base bg-white px-4 py-2.5 text-[13px] font-semibold text-ink transition-colors duration-brand hover:border-brand-light hover:bg-[#F0F8FF] dark:hover:bg-brand-dark-card"
                     >
                       <CategoryIcon icon={c.icon} />
                       {c.name}

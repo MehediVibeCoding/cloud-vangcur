@@ -32,30 +32,31 @@ export async function fetchCollectionProducts(supabase: SupabaseClient, collecti
   return (await fetchCollectionProductsOrNull(supabase, collectionId)) ?? [];
 }
 
-// ব্যর্থ হলে null (খালি কালেকশনের [] থেকে আলাদা) — মেটাডেটায় ভুল noindex এড়াতে
+// ব্যর্থ হলে null (খালি কালেকশনের [] থেকে আলাদা) — একবার আবার চেষ্টা করা হয়
 export async function fetchCollectionProductsOrNull(supabase: SupabaseClient, collectionId: CollectionId): Promise<Product[] | null> {
-  try {
-    const signal = getTimeoutSignal(QUERY_TIMEOUT_MS);
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const signal = getTimeoutSignal(QUERY_TIMEOUT_MS);
 
-    const { data, error } = await supabase
-      .from('custom_products')
-      .select(GRID_COLS)
-      .contains('collections', [collectionId])
-      .order('sort_order', { ascending: true })
-      .order('id', { ascending: true })
-      .limit(COLLECTION_PAGE_LIMIT)
-      .abortSignal(optionalSignal(signal));
+      const { data, error } = await supabase
+        .from('custom_products')
+        .select(GRID_COLS)
+        .contains('collections', [collectionId])
+        .order('sort_order', { ascending: true })
+        .order('id', { ascending: true })
+        .limit(COLLECTION_PAGE_LIMIT)
+        .abortSignal(optionalSignal(signal));
 
-    if (error || !data) {
-      logWarn('[Vangcur] fetchCollectionProducts error:', error?.message);
-      return null;
+      if (!error && data) {
+        const mapped = (data as unknown as Parameters<typeof mapCustomProduct>[0][]).map(mapCustomProduct);
+        // স্টক-আউট প্রোডাক্ট শেষে (বাকি ক্রম অক্ষত — stable sort), ক্যাটাগরি পেজের মতোই
+        return [...mapped].sort((a, b) => (a.stock <= 0 ? 1 : 0) - (b.stock <= 0 ? 1 : 0));
+      }
+      logWarn('[Vangcur] fetchCollectionProducts error (attempt ' + attempt + '):', error?.message);
+    } catch (e) {
+      logWarn('[Vangcur] fetchCollectionProducts exception (attempt ' + attempt + '):', e);
     }
-
-    const mapped = (data as unknown as Parameters<typeof mapCustomProduct>[0][]).map(mapCustomProduct);
-    // স্টক-আউট প্রোডাক্ট শেষে (বাকি ক্রম অক্ষত — stable sort), ক্যাটাগরি পেজের মতোই
-    return [...mapped].sort((a, b) => (a.stock <= 0 ? 1 : 0) - (b.stock <= 0 ? 1 : 0));
-  } catch (e) {
-    logWarn('[Vangcur] fetchCollectionProducts exception:', e);
-    return null;
+    if (attempt < 2) await new Promise((r) => setTimeout(r, 400));
   }
+  return null;
 }

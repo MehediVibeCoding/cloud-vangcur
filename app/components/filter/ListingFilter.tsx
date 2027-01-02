@@ -15,7 +15,7 @@ export default function ListingFilter({ storeKey, items, onOpenChange }: {
   const { lang } = useT();
   const { filters } = useListingEntry(storeKey);
   const setFilters = useListingFilterStore((s) => s.setFilters);
-  const prices = (items || []).map((p) => p.price);
+  const prices = applyListing(items || [], { ...filters, min: null, max: null }).map((p) => p.price);
   return (
     <SearchFilterPanel
       variant="icon"
@@ -24,7 +24,7 @@ export default function ListingFilter({ storeKey, items, onOpenChange }: {
       brands={[]}
       categories={[]}
       showBrands={false}
-      priceBounds={prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null}
+      prices={prices}
       resultCount={items ? applyListing(items, filters).length : null}
       lang={lang}
       onOpenChange={onOpenChange}

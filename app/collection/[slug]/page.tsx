@@ -94,7 +94,10 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
   const card = showcase.cards.find((c) => c.collectionId === slug);
   if (!card) notFound();
 
-  const products = (await getCollectionProducts(slug)) ?? [];
+  // ব্যর্থতাকে "পণ্য নেই" ধরলে সেই খালি পেজ ২৪ ঘণ্টা ক্যাশে থেকে যেত। এরর দিলে ক্যাশ হয় না,
+  // আর রি-ভ্যালিডেশনে ব্যর্থ হলে আগের ভালো পেজটাই থাকে
+  const products = await getCollectionProducts(slug);
+  if (products === null) throw new Error(`Collection "${slug}" could not be loaded`);
 
   return <CollectionPageClient title={card.title} titleEn={card.titleEn} products={products} />;
 }

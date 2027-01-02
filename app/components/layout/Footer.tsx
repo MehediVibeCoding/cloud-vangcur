@@ -215,6 +215,8 @@ function FooterPhoto({
 
 function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
   const { t, lang } = useT();
+  const [yearReady, setYearReady] = useState(false);
+  useEffect(() => { setYearReady(true); }, []);
   const currentUser = useAuthStore((s) => s.currentUser);
   const contact = FOOTER_CONTACT;
   const extras = FOOTER_EXTRAS;
@@ -532,7 +534,10 @@ function FooterContent({ hotImage = false }: { hotImage?: boolean }) {
 
         {/* বটম কপিরাইট বার */}
         <div className="mx-auto mt-8 max-w-[1300px] border-t border-blue-200/80 pt-6 text-center font-body text-xs font-semibold text-slate-600">
-          {t(extras.copy)}
+          {/* পেজ ক্যাশে পুরনো বছর থাকতে পারে — mount-এর পর key বদলে ব্রাউজারের বছর বসানো হয় */}
+          <span key={yearReady ? 'client' : 'server'} suppressHydrationWarning>
+            {t(extras.copy).replace('{year}', String(new Date().getFullYear()))}
+          </span>
           <div className={`${dancingScript.className} mt-0 text-[19px] font-semibold leading-[1.15] text-slate-600 sm:text-[21px]`}>
             Owner &amp; Developer —{' '}
             <a

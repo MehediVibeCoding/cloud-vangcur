@@ -4,14 +4,15 @@
 // [NEW] সার্চ হেডারের ডান পাশের ফিল্টার বাটন + প্যানেল।
 // ডেস্কটপে বাটনের নিচে পপওভার, মোবাইলে নিচ থেকে ওঠা শিট। প্যানেল document.body-তে (portal) রেন্ডার হয়,
 // কারণ হেডারের backdrop-blur তার ভেতরের `fixed` এলিমেন্টের পজিশন ভেঙে দেয়।
-// নতুন ডিজাইন: সর্ট রেডিও-কার্ড (আইকন + তীর), দামের ৬টা প্রিসেট, ফ্লোটিং-লেবেলের মূল্য ঘর, মোবাইলে হ্যান্ডেলসহ শিট।
+// নতুন ডিজাইন: সর্ট রেডিও-কার্ড (আইকন + তীর), ফলাফলের দাম থেকে তৈরি রেঞ্জ-চিপ, ফ্লোটিং-লেবেলের মূল্য ঘর, মোবাইলে হ্যান্ডেলসহ শিট।
 // প্রতিটা বদলে সাথে সাথে প্রয়োগ হয় (আলাদা "Apply" নেই) — ফলাফল ইন-মেমোরি ফিল্টার হয়, তাই তাৎক্ষণিক।
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import useHistoryModal from '@/lib/useHistoryModal';
 import {
   EMPTY_FILTERS,
+  buildPriceRanges,
   countActiveFilters,
   type BrandFacet,
   type CatFacet,
@@ -27,13 +28,14 @@ interface Props {
   categories: CatFacet[];
   /** সার্চ শব্দ নিজেই ব্র্যান্ডের নাম হলে false — তখন ব্র্যান্ড-ফিল্টারের বদলে ক্যাটাগরি-ফিল্টার */
   showBrands: boolean;
-  priceBounds: { min: number; max: number } | null;
+  /** দামের রেঞ্জ বাদে বাকি ফিল্টার ধরে ফলাফলের সব দাম — এখান থেকেই রেঞ্জ-চিপ তৈরি হয় */
+  prices: number[];
   /** null = তালিকা এখনো লোড হচ্ছে */
   resultCount: number | null;
   /** 'icon' = বর্ডার ছাড়া শুধু আইকন (লিস্টিং পেজ ও নেভবার) */
   variant?: 'pill' | 'icon';
   /** নিচের বাটনে চাপলে (প্যানেল বন্ধের আগে) */
-  onApply?: () => void;
+  onApply?: (next: SearchFilters) => void;
   lang: string;
   hidden?: boolean; // কোয়েরি না থাকলে লুকানো (লেআউট জায়গা ধরে রাখে, যাতে হেডার লাফ না দেয়)
   /** প্যানেল খোলা/বন্ধের খবর — প্যারেন্ট খোলা থাকাকালীন URL-সিঙ্ক পিছিয়ে রাখে (history-স্লটের সাথে সংঘাত এড়াতে) */
@@ -49,16 +51,15 @@ const SORTS: { key: SortKey; icon: SortIcon; bn: [string, string?]; en: [string,
   { key: 'newest', icon: 'newest', bn: ['নতুন পণ্য আগে'], en: ['Newest first'] },
 ];
 
-const PRESETS: { min: number | null; max: number | null; bn: string; en: string }[] = [
-  { min: null, max: 500, bn: '৳৫০০ এর নিচে', en: 'Under ৳500' },
-  { min: 500, max: 1000, bn: '৳৫০০ – ১,০০০', en: '৳500 – 1,000' },
-  { min: 1000, max: 2000, bn: '৳১,০০০ – ২,০০০', en: '৳1,000 – 2,000' },
-  { min: 2000, max: 5000, bn: '৳২,০০০ – ৫,০০০', en: '৳2,000 – 5,000' },
-  { min: 5000, max: 10000, bn: '৳৫,০০০ – ১০,০০০', en: '৳5,000 – 10,000' },
-  { min: 10000, max: null, bn: '৳১০,০০০ এর উপরে', en: 'Over ৳10,000' },
-];
-
 const fmt = (n: number) => n.toLocaleString('en-US');
+const fmtBn = (n: number) => fmt(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+
+function rangeLabel(r: { min: number | null; max: number | null }, en: boolean): string {
+  const f = en ? fmt : fmtBn;
+  if (r.min == null) return en ? `Under ৳${f(r.max as number)}` : `৳${f(r.max as number)} এর নিচে`;
+  if (r.max == null) return en ? `Over ৳${f(r.min)}` : `৳${f(r.min)} এর উপরে`;
+  return `৳${f(r.min)} – ${f(r.max)}`;
+}
 
 function FilterIcon() {
   return (
@@ -100,10 +101,10 @@ function SectionTitle({ children, hint }: { children: React.ReactNode; hint?: Re
 
 const chipBase = 'rounded-full border px-3.5 py-2 font-body text-[12.5px] font-semibold transition-colors duration-brand';
 const chipOff = 'border-border-base bg-white text-ink hover:border-brand-light hover:text-brand-light';
-// ♿ আগে text-brand-light (#44A7FC) on bg-brand-bg (#C3DEFC) ≈ 2.1:1 ছিল — গাঢ় স্পষ্ট নীল (WCAG AA)
-const chipOn = 'border-brand-light bg-brand-bg text-[#0369A1] dark:text-[#7DD3FC]';
+// ডিজাইন সিস্টেম: #44A7FC-এর চেয়ে গাঢ় নীল নয় — পড়ার জন্য লেখা ink, নীল শুধু বর্ডার/রিং/টিকে
+const chipOn = 'border-brand-light bg-[#F0F8FF] text-ink ring-1 ring-brand-light dark:bg-brand-dark-card';
 
-export default function SearchFilterPanel({ filters, onChange, brands, categories, showBrands, priceBounds, resultCount, lang, hidden, onOpenChange, variant = 'pill', onApply }: Props) {
+export default function SearchFilterPanel({ filters, onChange, brands, categories, showBrands, prices, resultCount, lang, hidden, onOpenChange, variant = 'pill', onApply }: Props) {
   const en = lang === 'en';
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null); // null = মোবাইল শিট
@@ -114,6 +115,38 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
   const active = countActiveFilters(filters);
   const icon = variant === 'icon';
   const changed = active > 0 || filters.sort !== 'relevance';
+  const priceRanges = buildPriceRanges(prices);
+  const priceBounds = prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null;
+
+  // সর্ট বদলালে আগে হাইলাইট সরে (CSS transform), এক মুহূর্ত পরে ভারী তালিকা আপডেট হয় — অ্যানিমেশন আটকায় না
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+  const [pendingSort, setPendingSort] = useState<SortKey | null>(null);
+  const sortShown = pendingSort ?? filters.sort;
+  const sortTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pickSort = (key: SortKey) => {
+    setPendingSort(key);
+    clearTimeout(sortTimer.current);
+    sortTimer.current = setTimeout(() => {
+      setPendingSort(null);
+      onChange({ ...filtersRef.current, sort: key });
+    }, 60);
+  };
+
+  const sortGroupRef = useRef<HTMLDivElement>(null);
+  const [hl, setHl] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!open) { setHl(null); return undefined; }
+    const measure = () => {
+      const el = sortRefs.current[SORTS.findIndex((o) => o.key === sortShown)];
+      if (el) setHl({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined' || !sortGroupRef.current) return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(sortGroupRef.current);
+    return () => ro.disconnect();
+  }, [open, sortShown, lang]);
 
   // 📱 মোবাইলের হার্ডওয়্যার/জেসচার ব্যাকে শুধু ফিল্টার প্যানেল বন্ধ হবে (পেজ থেকে বেরোবে না)।
   // Escape/রিসাইজ আগের মতোই setOpen(false) করে — দুটোই একই (idempotent) বন্ধ, তাই দ্বন্দ্ব নেই।
@@ -136,13 +169,13 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
     const keys = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Home', 'End'];
     if (!keys.includes(e.key)) return;
     e.preventDefault();
-    const cur = Math.max(0, SORTS.findIndex((o) => o.key === filters.sort));
+    const cur = Math.max(0, SORTS.findIndex((o) => o.key === sortShown));
     let next = cur;
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (cur + 1) % SORTS.length;
     else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = (cur - 1 + SORTS.length) % SORTS.length;
     else if (e.key === 'Home') next = 0;
     else next = SORTS.length - 1;
-    onChange({ ...filters, sort: SORTS[next].key });
+    pickSort(SORTS[next].key);
     sortRefs.current[next]?.focus();
   };
 
@@ -188,7 +221,7 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
     setOpen(true);
   };
 
-  const commitPrice = () => {
+  const commitPrice = (): SearchFilters => {
     const toN = (s: string) => {
       const n = parseInt(s.replace(/[^\d]/g, ''), 10);
       return Number.isFinite(n) ? n : null;
@@ -196,7 +229,9 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
     let min = toN(minTxt);
     let max = toN(maxTxt);
     if (min != null && max != null && min > max) [min, max] = [max, min];
-    if (min !== filters.min || max !== filters.max) onChange({ ...filters, min, max });
+    const next = { ...filters, sort: sortShown, min, max };
+    if (min !== filters.min || max !== filters.max) onChange(next);
+    return next;
   };
 
   const toggleBrand = (key: string) => {
@@ -209,17 +244,10 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
     onChange({ ...filters, cats: has ? filters.cats.filter((c) => c !== key) : [...filters.cats, key] });
   };
 
-  const presetsToShow = PRESETS.filter((p) => {
-    if (!priceBounds) return true;
-    const lo = p.min ?? 0;
-    const hi = p.max ?? Infinity;
-    return priceBounds.max >= lo && priceBounds.min <= hi;
-  });
-
   const priceField = (
     value: string, setValue: (v: string) => void, label: string, placeholder: string,
   ) => (
-    <label className="flex h-[52px] min-w-0 flex-1 flex-col justify-center rounded-[14px] border border-border-base bg-white px-3.5 transition-colors duration-brand focus-within:border-brand-light">
+    <label className="flex h-[52px] min-w-0 flex-1 flex-col justify-center rounded-[14px] border border-border-base bg-white px-3.5 transition-colors duration-brand focus-within:border-brand-light focus-within:ring-1 focus-within:ring-brand-light">
       <span className="font-body text-[11px] font-bold uppercase tracking-[0.4px] text-muted">{label}</span>
       <span className="flex items-center gap-1">
         <span className="text-[13.5px] font-bold text-muted">৳</span>
@@ -228,9 +256,9 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
           value={value}
           placeholder={placeholder}
           onChange={(e) => setValue(e.target.value.replace(/[^\d]/g, '').slice(0, 7))}
-          onBlur={commitPrice}
+          onBlur={() => { commitPrice(); }}
           onKeyDown={(e) => { if (e.key === 'Enter') commitPrice(); }}
-          className="w-full min-w-0 bg-transparent text-[14.5px] font-bold text-ink outline-none placeholder:font-medium placeholder:text-muted/60"
+          className="vc-bare-input w-full min-w-0 bg-transparent text-[14.5px] font-bold text-ink outline-none placeholder:font-medium placeholder:text-muted/60"
           aria-label={label}
         />
       </span>
@@ -240,7 +268,8 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
   const panel = (
     <>
       <div
-        className={`fixed inset-0 z-[1290] ${pos ? 'bg-transparent' : 'bg-black/40'}`}
+        data-vc-filter-panel
+        className={`fixed inset-0 z-[1290] ${pos ? 'bg-transparent' : 'vc-fade-in bg-black/40'}`}
         // খোলার ঠিক পরের ~৩৫০ms-এর ট্যাপ (মোবাইলের ghost click) ব্যাকড্রপ ধরে বন্ধ করে দিত — তাই উপেক্ষা
         onClick={() => { if (Date.now() - openedAtRef.current > 350) setOpen(false); }}
         aria-hidden
@@ -248,21 +277,22 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
       <div
         ref={dialogRef}
         role="dialog"
+        data-vc-filter-panel
         aria-modal="true"
         aria-label={en ? 'Filter and sort' : 'ফিল্টার ও সর্ট'}
         tabIndex={-1}
         style={pos ? { top: pos.top, right: pos.right } : undefined}
         className={`fixed z-[1300] flex flex-col overflow-hidden border border-border-base bg-white shadow-sh2 outline-none ${
           pos
-            ? 'max-h-[calc(100vh-110px)] w-[400px] rounded-[24px]'
-            : 'vc-kb-sheet inset-x-0 bottom-0 max-h-[88vh] supports-[height:100dvh]:max-h-[88dvh] rounded-t-[28px] border-b-0'
+            ? 'vc-pop-in max-h-[calc(100vh-110px)] w-[400px] rounded-[24px]'
+            : 'vc-sheet-in vc-kb-sheet inset-x-0 bottom-0 max-h-[88vh] supports-[height:100dvh]:max-h-[88dvh] rounded-t-[28px] border-b-0'
         }`}
       >
         {!pos && <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-border-base" aria-hidden />}
 
         <div className="flex items-center justify-between px-5 pb-3 pt-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-bg text-brand-light">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-light text-white">
               <FilterIcon />
             </span>
             <h2 className="font-body text-[16px] font-extrabold text-ink">{en ? 'Filter & Sort' : 'ফিল্টার ও সর্ট'}</h2>
@@ -272,7 +302,7 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
               <button
                 type="button"
                 onClick={() => onChange(EMPTY_FILTERS)}
-                className="rounded-full px-3 py-1.5 font-body text-[12.5px] font-bold text-brand-light hover:bg-brand-bg"
+                className="rounded-full px-3 py-1.5 font-body text-[12.5px] font-bold text-brand-light hover:bg-[#F0F8FF] dark:hover:bg-brand-dark-card"
               >
                 {en ? 'Reset all' : 'সব রিসেট'}
               </button>
@@ -293,13 +323,21 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
           <section>
             <SectionTitle>{en ? 'Sort by' : 'সাজান'}</SectionTitle>
             <div
+              ref={sortGroupRef}
               role="radiogroup"
               aria-label={en ? 'Sort by' : 'সাজান'}
               onKeyDown={onSortKeyDown}
-              className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2"
+              className="relative grid grid-cols-1 gap-2 min-[420px]:grid-cols-2"
             >
+              {hl && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute left-0 top-0 z-[1] rounded-[14px] border-2 border-brand-light bg-[#F0F8FF] transition-[transform,width,height] duration-300 ease-[cubic-bezier(.34,1.25,.64,1)] dark:bg-brand-dark-card"
+                  style={{ width: hl.w, height: hl.h, transform: `translate(${hl.x}px, ${hl.y}px)` }}
+                />
+              )}
               {SORTS.map((o, idx) => {
-                const on = filters.sort === o.key;
+                const on = sortShown === o.key;
                 const [first, second] = icon && o.key === 'relevance' ? [en ? 'Default' : 'স্বাভাবিক ক্রম', undefined] : en ? o.en : o.bn;
                 return (
                   <button
@@ -308,16 +346,16 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    tabIndex={on || (idx === 0 && !SORTS.some((x) => x.key === filters.sort)) ? 0 : -1}
-                    onClick={() => onChange({ ...filters, sort: o.key })}
-                    className={`flex min-h-[48px] items-center gap-2.5 rounded-[14px] border px-3 py-2.5 text-left transition-colors duration-brand ${
-                      on ? 'border-brand-light bg-brand-bg' : 'border-border-base bg-white hover:border-brand-light'
+                    tabIndex={on ? 0 : -1}
+                    onClick={() => pickSort(o.key)}
+                    className={`flex min-h-[48px] items-center gap-2.5 rounded-[14px] border bg-white px-3 py-2.5 text-left transition-colors duration-brand ${
+                      on ? 'border-transparent' : 'border-border-base hover:border-brand-light'
                     }`}
                   >
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${on ? 'bg-white text-brand-light' : 'bg-surface-muted text-muted'}`}>
+                    <span className={`relative z-[2] flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors duration-300 ${on ? 'bg-brand-light text-white' : 'bg-surface-muted text-muted'}`}>
                       <SortGlyph kind={o.icon} />
                     </span>
-                    <span className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-body text-[13px] font-bold leading-tight ${on ? 'text-brand-light' : 'text-ink'}`}>
+                    <span className="relative z-[2] flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-body text-[13px] font-bold leading-tight text-ink">
                       <span>{first}</span>
                       {second && (
                         <>
@@ -326,8 +364,8 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
                         </>
                       )}
                     </span>
-                    <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-brand-light bg-brand-light' : 'border-border-base'}`}>
-                      {on && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+                    <span className={`relative z-[2] flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-300 ${on ? 'border-brand-light bg-brand-light' : 'border-border-base'}`}>
+                      {on && <svg className="vc-tick-pop" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
                     </span>
                   </button>
                 );
@@ -343,9 +381,9 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
               <span className="text-muted" aria-hidden><ArrowRight size={14} /></span>
               {priceField(maxTxt, setMaxTxt, en ? 'Max' : 'সর্বোচ্চ', priceBounds ? fmt(priceBounds.max) : '∞')}
             </div>
-            {presetsToShow.length > 0 && (
+            {priceRanges.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
-                {presetsToShow.map((p) => {
+                {priceRanges.map((p) => {
                   const on = filters.min === p.min && filters.max === p.max;
                   return (
                     <button
@@ -355,7 +393,7 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
                       onClick={() => onChange({ ...filters, min: on ? null : p.min, max: on ? null : p.max })}
                       className={`${chipBase} ${on ? chipOn : chipOff}`}
                     >
-                      {en ? p.en : p.bn}
+                      {rangeLabel(p, en)}
                     </button>
                   );
                 })}
@@ -432,7 +470,7 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
         <div className="border-t border-border-base bg-white px-5 pt-3" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}>
           <button
             type="button"
-            onClick={() => { commitPrice(); onApply?.(); setOpen(false); }}
+            onClick={() => { const next = commitPrice(); onApply?.(next); setOpen(false); }}
             className="w-full rounded-full border-none bg-gradient-to-r from-info to-brand-light py-3.5 font-body text-[14.5px] font-bold text-white shadow-sh2 transition-all duration-brand hover:brightness-[1.03] active:scale-[0.97]"
           >
             {resultCount === null ? (en ? 'Loading…' : 'লোড হচ্ছে…') : en ? `Show ${resultCount} products` : `${resultCount}টি পণ্য দেখুন`}
@@ -456,7 +494,7 @@ export default function SearchFilterPanel({ filters, onChange, brands, categorie
           ? `hit-44 vc-press relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-none bg-transparent transition-colors duration-brand ${changed ? 'text-brand-light' : 'text-muted hover:text-brand-light'}`
           : `vc-press relative flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-body text-[13px] font-extrabold transition-colors duration-brand max-[400px]:px-3 ${
               hidden ? 'pointer-events-none invisible' : ''
-            } ${changed ? 'border-brand-light bg-brand-bg text-brand-light' : 'border-border-base bg-white/80 text-ink hover:border-brand-light hover:text-brand-light'}`}
+            } ${changed ? 'border-brand-light bg-[#F0F8FF] text-ink dark:bg-brand-dark-card' : 'border-border-base bg-white/80 text-ink hover:border-brand-light hover:text-brand-light'}`}
       >
         <FilterIcon />
         {icon ? (
@@ -499,16 +537,16 @@ export function ActiveFilterChips({
   if (filters.inStock) chips.push({ id: 'stock', label: en ? 'In stock' : 'স্টকে আছে', clear: () => onChange({ ...filters, inStock: false }) });
   if (!chips.length) return null;
   return (
-    <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto pb-1">
+    <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto p-px pb-1">
       {chips.map((c) => (
         <button
           key={c.id}
           type="button"
           onClick={c.clear}
-          className="flex shrink-0 items-center gap-1.5 rounded-full border border-brand-light bg-brand-bg px-3 py-1.5 font-body text-[12.5px] font-semibold text-brand-light"
+          className="flex shrink-0 items-center gap-1.5 rounded-full border border-brand-light bg-[#F0F8FF] px-3 py-1.5 font-body text-[12.5px] font-semibold text-ink dark:bg-brand-dark-card"
         >
           {c.label}
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+          <svg className="text-brand-light" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       ))}
       <button

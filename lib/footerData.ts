@@ -5,7 +5,7 @@ import { SUPPORT_PHONE_HREF, SUPPORT_PHONE_LABEL, SUPPORT_WA_LINK } from './site
 export const DEFAULT_FOOTER = {
   logo: { mode: 'text' as const, main: 'Vangcur', sub: 'ভাঙচুর', img: null, alt: 'Vangcur Logo', height: 50 },
   desc: 'Vangcur - ভাঙচুর বাংলাদেশের একটি আধুনিক Gadget & Accessories ভিত্তিক E-commerce Brand। Official ও Unofficial সব ধরনের গ্যাজেট পাবেন Warranty Support সহ। সারা বাংলাদেশে Fast Home Delivery।',
-  copy: '© 2026 Vangcur - ভাঙচুর. All rights reserved.',
+  copy: '© {year} Vangcur - ভাঙচুর. All rights reserved.',
   social: {
     fb: 'https://facebook.com/vangcurgadgets',
     ig: 'https://instagram.com/vangcurgadgets',

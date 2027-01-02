@@ -72,6 +72,12 @@
     border-color: #44A7FC !important;
   }
 
+  /* বাইরের বক্সই যেখানে ফোকাস দেখায় (ফিল্টারের দামের ঘর), সেখানে ভেতরে আলাদা বক্স নয় */
+  input.vc-bare-input:not([type="checkbox"]):focus-visible {
+    box-shadow: none !important;
+    border-color: transparent !important;
+  }
+
   /* বাটন ও লিংকের জন্য সেফ কীবোর্ড অ্যাক্সেসিবিলিটি রিং */
   button:focus-visible,
   a:focus-visible,
@@ -1096,3 +1102,13 @@ html.vc-intro:not(.vc-intro-run)::after {
   animation: vc-intro-off 0s linear 6s forwards;
 }
 @keyframes vc-intro-off { to { visibility: hidden; } }
+
+/* ফিল্টার প্যানেল: খোলার অ্যানিমেশন ও সর্ট-টিক (reduced-motion-এর গ্লোবাল নিয়ম এগুলোতেও খাটে) */
+@keyframes vc-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes vc-pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes vc-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vc-tick-pop { from { transform: scale(0.3); } 70% { transform: scale(1.25); } to { transform: none; } }
+.vc-sheet-in { animation: vc-sheet-in 0.3s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+.vc-pop-in { animation: vc-pop-in 0.18s ease-out backwards; transform-origin: top right; }
+.vc-fade-in { animation: vc-fade-in 0.25s ease-out backwards; }
+.vc-tick-pop { animation: vc-tick-pop 0.28s ease-out; }

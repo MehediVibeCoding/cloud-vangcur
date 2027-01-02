@@ -2,6 +2,7 @@
 
 // ফাইলের পাথ: app/components/filter/FilteredProducts.tsx
 // ফিল্টার চালু থাকলে লিস্টিং পেজের গ্রিড: চিপ, পণ্য, পেজ নম্বর। paged=false হলে শুধু প্রথম পেজ (হোম)।
+import { useMemo } from 'react';
 import ProgressiveProductGrid from '@/app/components/product/ProgressiveProductGrid';
 import ListingPager from '@/app/components/ui/ListingPager';
 import { ActiveFilterChips } from '@/app/search/SearchFilterPanel';
@@ -17,13 +18,12 @@ export default function FilteredProducts({ storeKey, items, paged = true }: { st
   const { filters, page } = useListingEntry(storeKey);
   const setFilters = useListingFilterStore((s) => s.setFilters);
   const setPage = useListingFilterStore((s) => s.setPage);
-
-  if (!items) return <p className="py-16 text-center text-sm text-muted">{en ? 'Loading…' : 'লোড হচ্ছে…'}</p>;
-
-  const list = applyListing(items, filters);
+  const list = useMemo(() => applyListing(items || [], filters), [items, filters]);
   const totalPages = Math.max(1, Math.ceil(list.length / PRODUCTS_PAGE_SIZE));
   const cur = paged ? Math.min(page, totalPages) : 1;
-  const shown = list.slice((cur - 1) * PRODUCTS_PAGE_SIZE, cur * PRODUCTS_PAGE_SIZE);
+  const shown = useMemo(() => list.slice((cur - 1) * PRODUCTS_PAGE_SIZE, cur * PRODUCTS_PAGE_SIZE), [list, cur]);
+
+  if (!items) return <p className="py-16 text-center text-sm text-muted">{en ? 'Loading…' : 'লোড হচ্ছে…'}</p>;
 
   return (
     <>
@@ -31,12 +31,12 @@ export default function FilteredProducts({ storeKey, items, paged = true }: { st
       {shown.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <p className="text-sm text-muted">{en ? 'No products match this filter' : 'এই ফিল্টারে কোনো পণ্য নেই'}</p>
-          <button type="button" onClick={() => setFilters(storeKey, EMPTY_FILTERS)} className="rounded-full bg-brand-bg px-5 py-2.5 text-sm font-bold text-[#0369A1]">
+          <button type="button" onClick={() => setFilters(storeKey, EMPTY_FILTERS)} className="rounded-full border border-brand-light bg-[#F0F8FF] px-5 py-2.5 text-sm font-bold text-ink dark:bg-brand-dark-card">
             {en ? 'Reset filter' : 'ফিল্টার রিসেট করুন'}
           </button>
         </div>
       ) : (
-        <ProgressiveProductGrid key={`${cur}-${JSON.stringify(filters)}`} products={shown} />
+        <ProgressiveProductGrid key={cur} products={shown} />
       )}
       {paged && totalPages > 1 && (
         <ListingPager page={cur} totalPages={totalPages} onChange={(p) => { setPage(storeKey, p); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />

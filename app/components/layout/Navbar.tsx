@@ -543,6 +543,8 @@ export default function Navbar({
       if (typeof window !== 'undefined' && window.visualViewport && window.visualViewport.scale !== 1) {
         return;
       }
+      // ফিল্টার প্যানেলে লেখার সময় কিবোর্ডের কারণে পেজ নড়লে সার্চ বন্ধ হবে না (হলে প্যানেলও চলে যেত)
+      if (document.activeElement?.closest('[data-vc-filter-panel]')) return;
       if (armed && Math.abs(window.scrollY - startY) > 15) {
         setMobileSearchOpen(false);
         setShowDropdown(false);
@@ -752,15 +754,16 @@ export default function Navbar({
     ? (typed ? searchProducts(prodsRef.current, typed) : prodsRef.current)
     : null;
 
+  const [, setNavDataTick] = useState(0); // প্রোডাক্ট লোড শেষে প্যানেল নতুন করে আঁকতে
   const onNavFilterOpen = (open: boolean) => {
     setNavFilterOpen(open);
     if (!open) return;
-    initSearchData();
+    initSearchData().then(() => setNavDataTick((n) => n + 1));
     if (!typed) setNavFilters(useListingFilterStore.getState().byKey.all?.filters || EMPTY_FILTERS);
   };
 
-  const showFilteredOnHome = () => {
-    useListingFilterStore.getState().setFilters('all', navFilters);
+  const showFilteredOnHome = (next = navFilters) => {
+    useListingFilterStore.getState().setFilters('all', next);
     setShowDropdown(false);
     setMobileSearchOpen(false);
     if (document.getElementById('prodSec')) {
@@ -773,14 +776,18 @@ export default function Navbar({
     }
   };
 
-  const applyNavFilters = () => {
-    if (!typed) { showFilteredOnHome(); return; }
+  const applyNavFilters = (next: typeof navFilters) => {
+    if (!typed) { showFilteredOnHome(next); return; }
     suppressHistoryCleanup();
-    goToSearch();
+    goToSearchWith(next);
   };
 
   const navFilterButton = (
-    <div className={`absolute inset-y-0 flex items-center ${searchQuery ? 'right-9' : 'right-2'}`} onMouseDown={(e) => e.preventDefault()}>
+    <div className={`absolute inset-y-0 flex items-center ${searchQuery ? 'right-9' : 'right-2'}`}
+      // শুধু ফিল্টার-বাটনে চাপলে সার্চ-বক্সের ফোকাস ধরে রাখা। প্যানেল portal-এ থাকলেও React-এর ইভেন্ট এখানে উঠে আসে,
+      // তাই আগে প্যানেলের দামের ঘরে ট্যাপ করলে ফোকাস পড়ত না (কিবোর্ড খুলত না)
+      onMouseDown={(e) => { if (e.currentTarget.contains(e.target as Node)) e.preventDefault(); }}
+    >
       <SearchFilterPanel
         variant="icon"
         filters={navFilters}
@@ -788,7 +795,7 @@ export default function Navbar({
         brands={[]}
         categories={[]}
         showBrands={false}
-        priceBounds={null}
+        prices={navMatches ? applyListing(navMatches, { ...navFilters, min: null, max: null }).map((p) => p.price) : []}
         resultCount={navMatches ? applyListing(navMatches, navFilters).length : null}
         lang={lang}
         onOpenChange={onNavFilterOpen}
@@ -797,7 +804,9 @@ export default function Navbar({
     </div>
   );
 
-  const goToSearch = () => {
+  const goToSearch = () => goToSearchWith(navFilters);
+
+  const goToSearchWith = (next: typeof navFilters) => {
     const q = searchQuery.replace(/[<>`]/g, '').trim().slice(0, MAX_SEARCH_LEN);
     if (!q) return;
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
@@ -808,7 +817,7 @@ export default function Navbar({
     setSearchResults([]);
     setCatResults([]);
     startRouteProgress();
-    router.push(buildSearchUrl(q, navFilters));
+    router.push(buildSearchUrl(q, next));
     setNavFilters(EMPTY_FILTERS);
   };
 
@@ -873,7 +882,8 @@ export default function Navbar({
       const insideDesktop = !!desktopSearchWrapRef.current?.contains(target);
       const insideMobile = !!mobileSearchAreaRef.current?.contains(target);
       const insideToggle = !!mobileSearchToggleRef.current?.contains(target);
-      if (!insideDesktop && !insideMobile && !insideToggle) setShowDropdown(false);
+      const insideFilter = !!(target as Element).closest?.('[data-vc-filter-panel]');
+      if (!insideDesktop && !insideMobile && !insideToggle && !insideFilter) setShowDropdown(false);
     };
     document.addEventListener('click', handleClickOutside, true);
     return () => document.removeEventListener('click', handleClickOutside, true);

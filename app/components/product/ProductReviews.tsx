@@ -1322,7 +1322,7 @@ export default function ProductReviews({
             <h3 className="mb-1 font-body text-base font-bold text-ink">
               {t('আপনার রিভিউটি গ্রহণ করা সম্ভব হয়নি')}
             </h3>
-            <p className="mb-2 font-body text-xs font-bold text-brand-primary">
+            <p className="mb-2 font-body text-xs font-bold text-brand-light">
               [{productName}]
             </p>
             <p className="mb-3 font-body text-xs leading-relaxed text-muted">
