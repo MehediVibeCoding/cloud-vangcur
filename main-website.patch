@@ -1,0 +1,1067 @@
+diff --git a/app/(policies)/guide/GuideClient.tsx b/app/(policies)/guide/GuideClient.tsx
+index e5bcb7c..7f95a12 100644
+--- a/app/(policies)/guide/GuideClient.tsx
++++ b/app/(policies)/guide/GuideClient.tsx
+@@ -150,7 +150,7 @@ export default function GuideClient() {
+           </PolicyBulletPoint>
+           <PolicyBulletPoint>
+             {lang === 'en'
+-              ? 'Category Selector: Filter items instantly by category — RGB Lights, Smart Watches, TWS Earbuds, Power Banks, Acrylic Lamps, Rechargeable Fans, and Unique Tools.'
++              ? 'Category Selector: Filter items instantly by category — RGB Lights, Smart Watches, TWS Earbuds, Power Banks, Microphones, Rechargeable Fans, and Tools.'
+               : 'ক্যাটাগরি ক্যারোসেল: ক্যাটাগরি আইকনে ক্লিক করে নিমিষেই কাঙ্ক্ষিত নির্দিষ্ট গ্যাজেটগুলো ফিল্টার করে দেখা যায়।'}
+           </PolicyBulletPoint>
+         </ul>
+diff --git a/app/api/revalidate-catalog/route.ts b/app/api/revalidate-catalog/route.ts
+index 32154ef..3ab61fb 100644
+--- a/app/api/revalidate-catalog/route.ts
++++ b/app/api/revalidate-catalog/route.ts
+@@ -41,7 +41,9 @@ async function fullPurge() {
+   revalidatePath('/');
+   revalidatePath('/offers');
+   revalidatePath('/products');
+-  revalidatePath('/products/view/[cat]/[page]', 'page');
++  revalidatePath('/products/page/[page]', 'page');
++  revalidatePath('/products/category/[cat]', 'page');
++  revalidatePath('/products/category/[cat]/page/[page]', 'page');
+   revalidatePath('/category/[slug]', 'page');
+   revalidatePath('/collection/[slug]', 'page');
+   revalidatePath('/product/[slug]', 'page');
+diff --git a/app/components/BlankPageGuard.tsx b/app/components/BlankPageGuard.tsx
+new file mode 100644
+index 0000000..449b3c3
+--- /dev/null
++++ b/app/components/BlankPageGuard.tsx
+@@ -0,0 +1,74 @@
++'use client';
++
++// পাহারাদার: /products-এ পেজের জায়গা ফাঁকা (কোনো <main>/<h1> নেই) হয়ে গেলে স্কেলেটন দেখায়,
++// কয়েক সেকেন্ডেও কনটেন্ট না এলে পেজ রিফ্রেশ করে। একই ঠিকানায় ১ মিনিটে একবারের বেশি নিজে রিফ্রেশ করে না।
++// সাধারণ সময়ে কোনো রিকোয়েস্ট পাঠায় না।
++import { useEffect, useState } from 'react';
++import { usePathname } from 'next/navigation';
++import SkeletonNavbar from '@/app/components/ui/SkeletonNavbar';
++import ProductsGridSkeleton from '@/app/components/ui/ProductsGridSkeleton';
++
++const CHECK_MS = 300;
++const SHOW_AFTER_MS = 600;
++const RELOAD_AFTER_MS = 4000;
++const KEY = 'vc_blank_reload';
++
++function canAutoReload(): boolean {
++  try {
++    const [href, at] = (sessionStorage.getItem(KEY) || '').split('|');
++    if (href === window.location.href && Date.now() - Number(at) < 60000) return false;
++    sessionStorage.setItem(KEY, `${window.location.href}|${Date.now()}`);
++    return true;
++  } catch {
++    return false; // মনে রাখা না গেলে রিফ্রেশ-চক্রের ঝুঁকি নেওয়া হয় না
++  }
++}
++
++export default function BlankPageGuard() {
++  const pathname = usePathname();
++  const [state, setState] = useState<'ok' | 'blank' | 'stuck'>('ok');
++
++  useEffect(() => {
++    setState('ok');
++    if (pathname !== '/products' && !pathname.startsWith('/products/')) return undefined;
++    let since = 0;
++    let tried = false;
++    const id = window.setInterval(() => {
++      if (document.visibilityState === 'hidden' || document.querySelector('main, h1')) {
++        since = 0;
++        tried = false;
++        setState('ok');
++        return;
++      }
++      if (!since) since = Date.now();
++      const blankFor = Date.now() - since;
++      if (blankFor >= RELOAD_AFTER_MS && !tried) {
++        tried = true;
++        if (navigator.onLine !== false && canAutoReload()) window.location.reload();
++        else setState('stuck');
++      } else if (blankFor >= SHOW_AFTER_MS && !tried) {
++        setState('blank');
++      }
++    }, CHECK_MS);
++    return () => window.clearInterval(id);
++  }, [pathname]);
++
++  if (state === 'ok') return null;
++  return (
++    <div className="fixed inset-0 z-[900] overflow-y-auto bg-gradient-to-b from-brand-bg via-[#DCEBFD] to-white">
++      <SkeletonNavbar showHomeButton />
++      <div className="mx-auto mt-4 max-w-[1300px] px-5">
++        {state === 'stuck' && (
++          <button
++            type="button"
++            onClick={() => window.location.reload()}
++            className="mx-auto mb-4 block rounded-full bg-brand-light px-7 py-3 font-body text-sm font-bold text-white"
++          >
++            আবার লোড করুন
++          </button>
++        )}
++        <ProductsGridSkeleton />
++      </div>
++    </div>
++  );
++}
+diff --git a/app/components/home/ProductGrid.tsx b/app/components/home/ProductGrid.tsx
+index fc995d2..b13326f 100644
+--- a/app/components/home/ProductGrid.tsx
++++ b/app/components/home/ProductGrid.tsx
+@@ -17,6 +17,7 @@ import ListingFilter from '@/app/components/filter/ListingFilter';
+ import FilteredProducts from '@/app/components/filter/FilteredProducts';
+ import { isFiltering, useListingEntry, useListingFilterStore, applyListing } from '@/lib/store/listingFilterStore';
+ import CatFromUrlSync from './CatFromUrlSync';
++import { productsPath } from '@/lib/productsPath';
+ import { usePrefetchWhenVisible } from '@/lib/usePrefetchWhenVisible';
+ 
+ function EmptyBoxIcon() {
+@@ -278,7 +279,7 @@ export default function ProductGrid({ initialProducts, initialCategories, initia
+   // প্রথম PRODUCTS_PAGE_SIZE-টুকু দেখানো হয়, আরও থাকলে (hasMore) /products পেজের
+   // লিংক দেখানো হয় (সব প্রোডাক্ট হলে /products, নির্দিষ্ট ক্যাটাগরি হলে /products?cat=..)।
+   const showViewAllCta = !switching && items.length > 0 && hasMore;
+-  const viewAllHref = activeCat === 'all' ? '/products' : `/products?cat=${encodeURIComponent(activeCat)}`;
++  const viewAllHref = productsPath(1, activeCat);
+   // "সকল প্রোডাক্ট দেখুন" বাটন স্ক্রিনের কাছে এলে /products প্রিফেচ — ক্লিকে সাথে সাথে খোলে
+   const viewAllRef = useRef<HTMLDivElement>(null);
+   usePrefetchWhenVisible(viewAllRef, showViewAllCta ? [viewAllHref] : []);
+diff --git a/app/components/ui/ProductsGridSkeleton.tsx b/app/components/ui/ProductsGridSkeleton.tsx
+new file mode 100644
+index 0000000..0cd3fa4
+--- /dev/null
++++ b/app/components/ui/ProductsGridSkeleton.tsx
+@@ -0,0 +1,22 @@
++export default function ProductsGridSkeleton({ count = 12 }: { count?: number }) {
++  return (
++    <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
++      {Array.from({ length: count }).map((_, i) => (
++        <div key={i} className="rounded-[18px] bg-white p-1 shadow-[0_4px_14px_rgba(0,88,199,.12)]">
++          <div className="relative aspect-[0.57] animate-pulse overflow-hidden rounded-[14px] bg-brand-bg/30">
++            <div className="absolute right-[4.5%] top-[4.5%] h-7 w-7 rounded-full bg-white/30 sm:h-8 sm:w-8" />
++            <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-2 sm:p-3">
++              <div className="h-3 w-4/5 rounded bg-white/60 sm:h-3.5" />
++              <div className="h-2 w-1/3 rounded bg-white/40" />
++              <div className="mt-0.5 h-4 w-2/5 rounded bg-white/70 sm:h-5" />
++              <div className="mt-1 flex items-center gap-1 sm:mt-1.5">
++                <div className="h-8 w-8 shrink-0 rounded-full bg-white/40 sm:h-9 sm:w-9 lg:h-9" />
++                <div className="h-8 flex-1 rounded-full bg-white/50 sm:h-9 lg:h-9" />
++              </div>
++            </div>
++          </div>
++        </div>
++      ))}
++    </div>
++  );
++}
+diff --git a/app/layout.tsx b/app/layout.tsx
+index da60c53..9c1b039 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -7,6 +7,7 @@ import GlobalOverlays from './components/GlobalOverlays';
+ import InAppBrowserNotice from './components/InAppBrowserNotice';
+ import KeyboardInsetFix from './components/KeyboardInsetFix';
+ import CleanTrackingUrl from './components/CleanTrackingUrl';
++import BlankPageGuard from './components/BlankPageGuard';
+ import StaleTabReload from './components/StaleTabReload';
+ import StaleSessionReload from './components/StaleSessionReload';
+ import ProductNavOverlay from './components/ProductNavOverlay';
+@@ -202,6 +203,7 @@ export default async function RootLayout({
+         {children}
+         <Analytics />
+         <StaleTabReload />
++        <BlankPageGuard />
+         <StaleSessionReload />
+         <ProductNavOverlay />
+         <GlobalOverlays />
+diff --git a/app/products/ProductsPageClient.tsx b/app/products/ProductsPageClient.tsx
+index 7acb66b..43c7c2c 100644
+--- a/app/products/ProductsPageClient.tsx
++++ b/app/products/ProductsPageClient.tsx
+@@ -11,6 +11,8 @@ import { useCartStore, cartCount } from '@/lib/store/cartStore';
+ import { useWishlistStore } from '@/lib/store/wishlistStore';
+ import { useAuthStore } from '@/lib/store/authStore';
+ import { OPEN_CART_EVENT, OPEN_WISHLIST_EVENT, OPEN_TRACK_ORDER_EVENT } from '@/lib/uiEvents';
++import { productsPath } from '@/lib/productsPath';
++import ProductsGridSkeleton from '@/app/components/ui/ProductsGridSkeleton';
+ import { usePageLadder } from '@/lib/usePageLadder';
+ import { useT } from '@/lib/i18n/useT';
+ import type { Product } from '@/types';
+@@ -32,14 +34,6 @@ function EmptyBoxIcon() {
+   );
+ }
+ 
+-function buildHref(page: number, activeCat: string): string {
+-  const qs = new URLSearchParams();
+-  if (activeCat !== 'all') qs.set('cat', activeCat);
+-  if (page > 1) qs.set('page', String(page));
+-  const q = qs.toString();
+-  return `/products${q ? `?${q}` : ''}`;
+-}
+-
+ interface ProductsPageClientProps {
+   products: Product[];
+   paging: ProductsListPaging;
+@@ -59,7 +53,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
+   const [filterOpen, setFilterOpen] = useState(false);
+   const catalog = useCatalog(filtering || filterOpen);
+   const scope = catalog && (activeCat === 'all' ? catalog : catalog.filter((p) => prodInCat(p, activeCat)));
+-  const hrefFor = (p: number) => buildHref(p, activeCat);
++  const hrefFor = (p: number) => productsPath(p, activeCat);
+   const { onPageClick, onBack, loading } = usePageLadder(page, hrefFor);
+   const heading = categoryName
+     ? (lang === 'en' ? <>{categoryName} <span className="text-brand-light">Products</span></> : <>{categoryName} <span className="text-brand-light">সমূহ</span></>)
+@@ -80,7 +74,7 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
+           onLoginClick={() => setLoginOpen(true)}
+         />
+ 
+-        <main aria-busy={loading} className={`mx-auto mb-11 mt-4 max-w-[1300px] px-5 ${loading ? 'opacity-40' : ''}`}>
++        <main aria-busy={loading} className={`mx-auto mb-11 mt-4 max-w-[1300px] px-5`}>
+           <div className="mb-5 flex items-center justify-between gap-2">
+             <h1 className="border-l-[3px] border-brand-light pl-3 font-body text-xl font-bold text-ink">
+               {heading}
+@@ -88,7 +82,9 @@ export default function ProductsPageClient({ products, paging, activeCat, catego
+             <ListingFilter storeKey={activeCat} items={scope} onOpenChange={setFilterOpen} />
+           </div>
+ 
+-          {filtering ? (
++          {loading ? (
++            <ProductsGridSkeleton count={products.length || 12} />
++          ) : filtering ? (
+             <FilteredProducts storeKey={activeCat} items={scope} />
+           ) : products.length === 0 ? (
+             <div className="flex flex-col items-center gap-3.5 px-5 py-[60px] text-center">
+diff --git a/app/products/category/[cat]/loading.tsx b/app/products/category/[cat]/loading.tsx
+new file mode 100644
+index 0000000..56e868a
+--- /dev/null
++++ b/app/products/category/[cat]/loading.tsx
+@@ -0,0 +1 @@
++export { default } from '@/app/products/loading';
+diff --git a/app/products/category/[cat]/page.tsx b/app/products/category/[cat]/page.tsx
+new file mode 100644
+index 0000000..6e14335
+--- /dev/null
++++ b/app/products/category/[cat]/page.tsx
+@@ -0,0 +1,22 @@
++import type { Metadata } from 'next';
++import { ProductsListing, productsMetadata } from '@/app/products/productsListing';
++import { decodeSegment } from '@/lib/productsPath';
++
++export const revalidate = 86400;
++
++// বিল্ডে প্রি-রেন্ডার নেই; প্রথম ভিজিটে বানিয়ে ক্যাশ হয় (on-demand ISR)
++export async function generateStaticParams() {
++  return [];
++}
++
++type Props = { params: Promise<{ cat: string }> };
++
++export async function generateMetadata({ params }: Props): Promise<Metadata> {
++  const { cat } = await params;
++  return productsMetadata(decodeSegment(cat), undefined);
++}
++
++export default async function Page({ params }: Props) {
++  const { cat } = await params;
++  return <ProductsListing cat={decodeSegment(cat)} />;
++}
+diff --git a/app/products/category/[cat]/page/[page]/loading.tsx b/app/products/category/[cat]/page/[page]/loading.tsx
+new file mode 100644
+index 0000000..56e868a
+--- /dev/null
++++ b/app/products/category/[cat]/page/[page]/loading.tsx
+@@ -0,0 +1 @@
++export { default } from '@/app/products/loading';
+diff --git a/app/products/category/[cat]/page/[page]/page.tsx b/app/products/category/[cat]/page/[page]/page.tsx
+new file mode 100644
+index 0000000..7d31d64
+--- /dev/null
++++ b/app/products/category/[cat]/page/[page]/page.tsx
+@@ -0,0 +1,22 @@
++import type { Metadata } from 'next';
++import { ProductsListing, productsMetadata } from '@/app/products/productsListing';
++import { decodeSegment } from '@/lib/productsPath';
++
++export const revalidate = 86400;
++
++// বিল্ডে প্রি-রেন্ডার নেই; প্রথম ভিজিটে বানিয়ে ক্যাশ হয় (on-demand ISR)
++export async function generateStaticParams() {
++  return [];
++}
++
++type Props = { params: Promise<{ cat: string; page: string }> };
++
++export async function generateMetadata({ params }: Props): Promise<Metadata> {
++  const { cat, page } = await params;
++  return productsMetadata(decodeSegment(cat), page);
++}
++
++export default async function Page({ params }: Props) {
++  const { cat, page } = await params;
++  return <ProductsListing cat={decodeSegment(cat)} page={page} />;
++}
+diff --git a/app/products/loading.tsx b/app/products/loading.tsx
+index de83fd7..9b2b935 100644
+--- a/app/products/loading.tsx
++++ b/app/products/loading.tsx
+@@ -2,6 +2,7 @@
+ // আগে /products রুটে নিজস্ব loading.tsx ছিল না, তাই Next রুটের app/loading.tsx (হোম স্কেলেটন: Hero + TrustStrip + Categories) দেখাত।
+ // এখন আসল /products পেজের কাঠামো হুবহু: আসল Navbar ("ফিরে যান" ভ্যারিয়েন্ট) → হেডিং → ২-কলাম কার্ড গ্রিড।
+ import SkeletonNavbar from '@/app/components/ui/SkeletonNavbar';
++import ProductsGridSkeleton from '@/app/components/ui/ProductsGridSkeleton';
+ 
+ export default function ProductsLoading() {
+   return (
+@@ -16,25 +17,7 @@ export default function ProductsLoading() {
+             <div className="h-7 w-40 animate-pulse rounded-md bg-brand-bg/60" />
+           </div>
+ 
+-          {/* কার্ড গ্রিড — ProgressiveProductGrid-এর একই ক্লাস ও কার্ড-শেপ */}
+-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+-            {Array.from({ length: 12 }).map((_, i) => (
+-              <div key={i} className="rounded-[18px] bg-white p-1 shadow-[0_4px_14px_rgba(0,88,199,.12)]">
+-                <div className="relative aspect-[0.57] animate-pulse overflow-hidden rounded-[14px] bg-brand-bg/30">
+-                  <div className="absolute right-[4.5%] top-[4.5%] h-7 w-7 rounded-full bg-white/30 sm:h-8 sm:w-8" />
+-                  <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-2 sm:p-3">
+-                    <div className="h-3 w-4/5 rounded bg-white/60 sm:h-3.5" />
+-                    <div className="h-2 w-1/3 rounded bg-white/40" />
+-                    <div className="mt-0.5 h-4 w-2/5 rounded bg-white/70 sm:h-5" />
+-                    <div className="mt-1 flex items-center gap-1 sm:mt-1.5">
+-                      <div className="h-8 w-8 shrink-0 rounded-full bg-white/40 sm:h-9 sm:w-9 lg:h-9" />
+-                      <div className="h-8 flex-1 rounded-full bg-white/50 sm:h-9 lg:h-9" />
+-                    </div>
+-                  </div>
+-                </div>
+-              </div>
+-            ))}
+-          </div>
++          <ProductsGridSkeleton />
+         </main>
+       </div>
+     </div>
+diff --git a/app/products/page.tsx b/app/products/page.tsx
+index 250dd73..a09867d 100644
+--- a/app/products/page.tsx
++++ b/app/products/page.tsx
+@@ -1,8 +1,7 @@
+ import type { Metadata } from 'next';
+ import { ProductsListing, productsMetadata } from './productsListing';
+ 
+-// ⚡ স্ট্যাটিক (ISR): searchParams পড়া হয় না। ?cat= / ?page= থাকলে middleware অনুরোধটি
+-// /products/view/[cat]/[page]-এ রিরাইট করে (URL বদলায় না) — সেটাও স্ট্যাটিক ও ক্যাশযোগ্য।
++// ⚡ স্ট্যাটিক (ISR)। পেজ/ক্যাটাগরির আলাদা আসল রুট আছে (lib/productsPath.ts)।
+ export const revalidate = 86400;
+ 
+ export async function generateMetadata(): Promise<Metadata> {
+diff --git a/app/products/page/[page]/loading.tsx b/app/products/page/[page]/loading.tsx
+new file mode 100644
+index 0000000..56e868a
+--- /dev/null
++++ b/app/products/page/[page]/loading.tsx
+@@ -0,0 +1 @@
++export { default } from '@/app/products/loading';
+diff --git a/app/products/page/[page]/page.tsx b/app/products/page/[page]/page.tsx
+new file mode 100644
+index 0000000..22437c6
+--- /dev/null
++++ b/app/products/page/[page]/page.tsx
+@@ -0,0 +1,21 @@
++import type { Metadata } from 'next';
++import { ProductsListing, productsMetadata } from '@/app/products/productsListing';
++
++export const revalidate = 86400;
++
++// বিল্ডে প্রি-রেন্ডার নেই; প্রথম ভিজিটে বানিয়ে ক্যাশ হয় (on-demand ISR)
++export async function generateStaticParams() {
++  return [];
++}
++
++type Props = { params: Promise<{ page: string }> };
++
++export async function generateMetadata({ params }: Props): Promise<Metadata> {
++  const { page } = await params;
++  return productsMetadata(undefined, page);
++}
++
++export default async function Page({ params }: Props) {
++  const { page } = await params;
++  return <ProductsListing page={page} />;
++}
+diff --git a/app/products/productsListing.tsx b/app/products/productsListing.tsx
+index f1ecbdb..51181d0 100644
+--- a/app/products/productsListing.tsx
++++ b/app/products/productsListing.tsx
+@@ -8,11 +8,12 @@ import { brandedTitle } from '@/lib/seoTitle';
+ import { logError } from '@/lib/logger';
+ import { loadProductsListingCached } from '@/lib/productListingCache';
+ import { getCachedCategories } from '@/lib/catalogIndex';
++import { productsPath } from '@/lib/productsPath';
+ import ProductsPageClient from './ProductsPageClient';
+ 
+ const SITE_URL = 'https://vangcur.com';
+ 
+-// ⚡ এই ফাইল /products (ডিফল্ট) ও /products/view/[cat]/[page] (middleware-এর রিরাইট) — দুই পেজেরই
++// ⚡ এই ফাইল /products ও তার পেজ/ক্যাটাগরি রুটগুলোর (lib/productsPath.ts)
+ // শেয়ার্ড রেন্ডার/মেটাডেটা। কোথাও searchParams পড়া হয় না, তাই পেজ স্ট্যাটিক (ISR) থাকে।
+ 
+ export async function productsMetadata(cat: string | undefined, pageParam: string | undefined): Promise<Metadata> {
+@@ -39,10 +40,7 @@ export async function productsMetadata(cat: string | undefined, pageParam: strin
+     : (lang === 'en' ? 'All Products' : 'সকল প্রোডাক্ট');
+   const title = page > 1 ? `${baseTitle} — ${lang === 'en' ? 'Page' : 'পেজ'} ${page}` : baseTitle;
+ 
+-  const qs = new URLSearchParams();
+-  if (activeCat) qs.set('cat', activeCat.id);
+-  if (page > 1 && !isOutOfRange) qs.set('page', String(page));
+-  const canonical = `/products${qs.toString() ? `?${qs.toString()}` : ''}`;
++  const canonical = productsPath(isOutOfRange ? 1 : page, activeCat ? activeCat.id : 'all');
+ 
+   return {
+     // F3: টাইটেলে ব্র্যান্ড আগে থেকেই আছে — টেমপ্লেট যেন আবার না জোড়ে
+diff --git a/app/products/view/[cat]/[page]/page.tsx b/app/products/view/[cat]/[page]/page.tsx
+deleted file mode 100644
+index 4d6252d..0000000
+--- a/app/products/view/[cat]/[page]/page.tsx
++++ /dev/null
+@@ -1,32 +0,0 @@
+-import type { Metadata } from 'next';
+-import { ProductsListing, productsMetadata } from '../../../productsListing';
+-
+-// ⚡ অভ্যন্তরীণ রুট — সরাসরি এক্সেস middleware /products-এ রিডাইরেক্ট করে। /products?cat=X&page=N অনুরোধ
+-// middleware এখানে রিরাইট করে, তাই ব্রাউজারে URL ও canonical আগের মতোই থাকে।
+-export const revalidate = 86400;
+-
+-// খালি: বিল্ডে প্রি-রেন্ডার নেই; প্রথম ভিজিটে বানিয়ে ক্যাশ হয় (on-demand ISR)
+-export async function generateStaticParams() {
+-  return [];
+-}
+-
+-type Params = { cat: string; page: string };
+-
+-// middleware শুধু [\p{L}\p{N}_ -] অক্ষর পাঠায় ('%' নয়), তাই ডিকোড নিরাপদ
+-function dec(v: string): string {
+-  try {
+-    return decodeURIComponent(v);
+-  } catch {
+-    return v;
+-  }
+-}
+-
+-export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+-  const { cat, page } = await params;
+-  return productsMetadata(dec(cat), page);
+-}
+-
+-export default async function ProductsViewPage({ params }: { params: Promise<Params> }) {
+-  const { cat, page } = await params;
+-  return <ProductsListing cat={dec(cat)} page={page} />;
+-}
+diff --git a/lib/cartSuggestions.ts b/lib/cartSuggestions.ts
+index 0a78bb4..1bc14cc 100644
+--- a/lib/cartSuggestions.ts
++++ b/lib/cartSuggestions.ts
+@@ -46,12 +46,13 @@ const RULES: [string, RegExp][] = [
+   ['torch', /flashlight|torch/i],
+   ['trimmer', /trimmer|clipper/i],
+   ['lighter', /lighter/i],
++  ['hairdryer', /hair ?dryer/i],
+ ];
+ // এসব ক্যাটাগরির সবই মোটামুটি একই ধরনের জিনিস। বাকি (accessories ইত্যাদি মিশ্র) ক্যাটাগরিতে প্রতিটা আলাদা ধরা হয়।
+ const SAME_KIND_CATS: Record<string, string> = {
+   waterbottle: 'bottle', tws: 'audio', headphone: 'audio', btspeaker: 'speaker', powerbank: 'powerbank',
+   crystalball: 'lamp', lamp: 'lamp', light: 'lamp', rgb: 'rgb', keyboard: 'keyboard', mouse: 'mouse',
+-  projector: 'projector', hairdryer: 'hairdryer',
++  projector: 'projector',
+ };
+ 
+ export function productKind(p: Item): string {
+diff --git a/lib/catalogPurge.ts b/lib/catalogPurge.ts
+index d573958..84434c5 100644
+--- a/lib/catalogPurge.ts
++++ b/lib/catalogPurge.ts
+@@ -172,7 +172,9 @@ export const LISTING_PATHS: ReadonlyArray<readonly [string, 'page' | undefined]>
+   ['/', undefined],
+   ['/offers', undefined],
+   ['/products', undefined],
+-  ['/products/view/[cat]/[page]', 'page'],
++  ['/products/page/[page]', 'page'],
++  ['/products/category/[cat]', 'page'],
++  ['/products/category/[cat]/page/[page]', 'page'],
+   ['/category/[slug]', 'page'],
+   ['/collection/[slug]', 'page'],
+ ];
+diff --git a/lib/categoryData.ts b/lib/categoryData.ts
+index 9f835a0..6ec670c 100644
+--- a/lib/categoryData.ts
++++ b/lib/categoryData.ts
+@@ -15,7 +15,7 @@ import type { SettingsMap } from './storeSettingsBatch';
+ import { getTimeoutSignal, optionalSignal } from './abortSignal';
+ 
+ export const DEFAULT_CATEGORIES: Category[] = [
+-  // ১. অল প্রোডাক্টস (All Products — প্রিমিয়াম ৪-গ্রিড উইজেট ও গোল্ড স্পার্ক)
++  // 1. All Products
+   {
+     id: 'all',
+     name: 'All Products',
+@@ -30,7 +30,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ২. টি ডব্লিউ এস (TWS Earbuds — চার্জিং কেস ও দুটি বাডস)
++  // 2. TWS Earbuds
+   {
+     id: 'tws',
+     name: 'TWS Earbuds',
+@@ -45,7 +45,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ৩. পাওয়ার ব্যাংক (Power Bank — গোল্ড বোল্ট ও চার্জ ইন্ডিকেটর)
++  // 3. Power Bank
+   {
+     id: 'powerbank',
+     name: 'Power Bank',
+@@ -61,7 +61,19 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ৪. আরজিবি লাইট (RGB Light — গ্লো লাইটবার ও অ্যাম্বিয়েন্ট রে)
++  // 4. Battery
++  {
++    id: 'battery',
++    name: 'Battery',
++    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
++      <defs><linearGradient id="vc-battery-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-battery-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-battery-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
++      <rect x="12.5" y="3.5" width="7" height="4" rx="1.2" fill="url(#vc-battery-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
++      <rect x="8.5" y="6.5" width="15" height="22" rx="4" fill="url(#vc-battery-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
++      <path d="M17.4 11.5L12 19H15.6L14.6 24L20 16.4H16.4Z" fill="url(#vc-battery-g)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
++    </svg>`,
++  },
++
++  // 5. RGB Light
+   {
+     id: 'rgb',
+     name: 'RGB Light',
+@@ -75,39 +87,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ৫. স্মার্ট ওয়াচ (Smart Watch — অ্যামোলেড ফেস ও গোল্ড ওয়াচ হ্যান্ড)
+-  {
+-    id: 'smartwatch',
+-    name: 'Smart Watch',
+-    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+-      <defs><linearGradient id="vc-smartwatch-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-smartwatch-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-smartwatch-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+-      <rect x="11" y="2.4" width="10" height="7.6" rx="2.2" fill="url(#vc-smartwatch-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+-      <rect x="11" y="22" width="10" height="7.6" rx="2.2" fill="url(#vc-smartwatch-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+-      <rect x="7.5" y="7" width="17" height="18" rx="5.6" fill="url(#vc-smartwatch-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+-      <rect x="10" y="9.8" width="12" height="12.4" rx="3.6" fill="#0F2557"/>
+-      <path d="M16 12.6V16.6L18.8 18.2" stroke="#FFD871" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+-      <circle cx="16" cy="16.6" r="1" fill="#44A7FC"/>
+-      <rect x="24.5" y="13.4" width="2.3" height="4.6" rx="1.15" fill="url(#vc-smartwatch-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+-    </svg>`,
+-  },
+-
+-  // ৬. একরেলিক ল্যাম্প (Acrylic Lamp — ক্রিস্টাল প্যানেল, এচড মুন ও গোল্ড বেস)
+-  {
+-    id: 'acrylic',
+-    name: 'Acrylic Lamp',
+-    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+-      <defs><linearGradient id="vc-acrylic-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-acrylic-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-acrylic-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+-      <rect x="9.5" y="3.4" width="13" height="20" rx="3.6" fill="url(#vc-acrylic-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+-      <circle cx="15.2" cy="11" r="3.9" fill="url(#vc-acrylic-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+-      <circle cx="16.6" cy="9.7" r="3.2" fill="url(#vc-acrylic-b)"/>
+-      <path d="M17.8 15.000000000000002L18.528000000000002 16.872L20.400000000000002 17.6L18.528000000000002 18.328000000000003L17.8 20.200000000000003L17.072 18.328000000000003L15.200000000000001 17.6L17.072 16.872Z" fill="url(#vc-acrylic-g)"/>
+-      <path d="M12.3 6.8V10" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" fill="none" opacity="0.85"/>
+-      <rect x="6" y="22.2" width="20" height="5.8" rx="2.5" fill="url(#vc-acrylic-g)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+-      <path d="M10.5 25.2H21.5" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.7"/>
+-    </svg>`,
+-  },
+-
+-  // ৭. হেডফোন (Headphone — প্রিমিয়াম ওভার-ইয়ার ব্যান্ড ও কুশন)
++  // 6. Headphone
+   {
+     id: 'headphone',
+     name: 'Headphone',
+@@ -123,7 +103,21 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ৮. রিচার্জেবল ফ্যান (Rechargeable Fan — ৩-ব্লেড ফ্যান ও স্ট্যান্ড)
++  // 7. Microphone
++  {
++    id: 'microphone',
++    name: 'Microphone',
++    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
++      <defs><linearGradient id="vc-microphone-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-microphone-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
++      <path d="M8 14.5C8 19 11.6 22.4 16 22.4S24 19 24 14.5" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
++      <path d="M16 22.6V27M11.5 27.5H20.5" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
++      <rect x="11.4" y="3.5" width="9.2" height="15.5" rx="4.6" fill="url(#vc-microphone-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
++      <rect x="11.4" y="11" width="9.2" height="3" fill="url(#vc-microphone-g)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
++      <path d="M14 7.6C14.3 6.7 15 6.2 15.8 6.1" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" fill="none"/>
++    </svg>`,
++  },
++
++  // 8. Rechargeable Fan
+   {
+     id: 'fan',
+     name: 'Rechargeable Fan',
+@@ -139,22 +133,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ৯. ইউনিক কালেকশন (Unique Collection — প্রিমিয়াম গিফট বক্স ও গোল্ড রিবন)
+-  {
+-    id: 'unique',
+-    name: 'Unique Collection',
+-    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+-      <defs><linearGradient id="vc-unique-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-unique-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-unique-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+-      <rect x="6" y="14.6" width="20" height="13.2" rx="3" fill="url(#vc-unique-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+-      <rect x="4.4" y="10.6" width="23.2" height="5" rx="2.2" fill="url(#vc-unique-a)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+-      <rect x="14.4" y="10.6" width="3.2" height="17.2" rx=".6" fill="url(#vc-unique-g)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+-      <path d="M16 10.6C13 10.9 9.6 9.5 10 6.9C10.4 4.5 14.6 5.7 16 10.6Z" fill="url(#vc-unique-g)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+-      <path d="M16 10.6C19 10.9 22.4 9.5 22 6.9C21.6 4.5 17.4 5.7 16 10.6Z" fill="url(#vc-unique-g)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+-      <path d="M26.2 1.9999999999999996L26.928 3.8719999999999994L28.8 4.6L26.928 5.327999999999999L26.2 7.199999999999999L25.471999999999998 5.327999999999999L23.599999999999998 4.6L25.471999999999998 3.8719999999999994Z" fill="url(#vc-unique-g)"/>
+-    </svg>`,
+-  },
+-
+-  // ১০. ক্রিস্টাল বল (Crystal Ball — মিস্টিক ক্রিস্টাল গোলক ও গোল্ড বেস)
++  // 9. Crystal Ball
+   {
+     id: 'crystalball',
+     name: 'Crystal Ball',
+@@ -167,7 +146,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ১১. ওয়াটার বোতল (Water Bottle — পানির লেভেল ও ড্রপ)
++  // 10. Water Bottle
+   {
+     id: 'waterbottle',
+     name: 'Water Bottle',
+@@ -183,7 +162,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ১২. ওয়াইফাই ইউপিএস (WiFi UPS — সিগন্যাল আর্ক ও ব্যাকআপ পাওয়ার)
++  // 11. WiFi UPS
+   {
+     id: 'wifiups',
+     name: 'WiFi UPS',
+@@ -200,7 +179,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ১৩. হিউমিডিফায়ার (Humidifier — মিস্ট পাফ ও ওয়াটার ড্রপ)
++  // 12. Humidifier
+   {
+     id: 'humidifier',
+     name: 'Humidifier',
+@@ -216,7 +195,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ১৪. কিবোর্ড (Keyboard — মেকানিক্যাল কি-ক্যাপ ও স্পেসবার)
++  // 13. Keyboard
+   {
+     id: 'keyboard',
+     name: 'Keyboard',
+@@ -229,7 +208,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ১৫. গিম্বল (Gimbal — মোটর আর্ম ও স্মার্টফোন স্ট্যাবিলাইজার)
++  // 14. Gimbal
+   {
+     id: 'gimbal',
+     name: 'Gimbal',
+@@ -246,7 +225,46 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ১৬. লাইট (Light — গ্লো বাল্ব ও গোল্ড রে)
++  // 15. Camera
++  {
++    id: 'camera',
++    name: 'Camera',
++    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
++      <defs><linearGradient id="vc-camera-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-camera-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-camera-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
++      <path d="M11 10L13 6.5H19L21 10" fill="url(#vc-camera-a)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
++      <rect x="4" y="9.6" width="24" height="17" rx="4" fill="url(#vc-camera-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
++      <circle cx="16" cy="18.2" r="5.6" fill="#0F2557" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
++      <circle cx="16" cy="18.2" r="2.6" fill="url(#vc-camera-a)"/>
++      <circle cx="23.6" cy="13.6" r="1.5" fill="url(#vc-camera-g)"/>
++    </svg>`,
++  },
++
++  // 16. Mobile Gear
++  {
++    id: 'mobilegear',
++    name: 'Mobile Gear',
++    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
++      <defs><linearGradient id="vc-mobilegear-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-mobilegear-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-mobilegear-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
++      <path d="M16 21V24M16 23L9.5 28.5M16 23L22.5 28.5M16 23V28.5" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
++      <rect x="9.5" y="3.5" width="13" height="18" rx="3.2" fill="url(#vc-mobilegear-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
++      <rect x="12.2" y="6.8" width="7.6" height="10.4" rx="1.4" fill="url(#vc-mobilegear-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
++      <circle cx="16" cy="19.4" r="1" fill="url(#vc-mobilegear-g)"/>
++    </svg>`,
++  },
++
++  // 17. Tracker
++  {
++    id: 'tracker',
++    name: 'Tracker',
++    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
++      <defs><linearGradient id="vc-tracker-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-tracker-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-tracker-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
++      <path d="M16 3.8C10.2 3.8 6 8.1 6 13.4C6 20 16 28.4 16 28.4S26 20 26 13.4C26 8.1 21.8 3.8 16 3.8Z" fill="url(#vc-tracker-b)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
++      <circle cx="16" cy="13.4" r="4.6" fill="url(#vc-tracker-a)" stroke="#0A1A3F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
++      <circle cx="16" cy="13.4" r="1.7" fill="url(#vc-tracker-g)"/>
++    </svg>`,
++  },
++
++  // 18. Light
+   {
+     id: 'light',
+     name: 'Light',
+@@ -261,7 +279,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ১৭. মাউস (Mouse — এরগোনমিক বডি ও স্ক্রল হুইল)
++  // 19. Mouse
+   {
+     id: 'mouse',
+     name: 'Mouse',
+@@ -275,7 +293,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ১৮. ক্যাবল অ্যান্ড চার্জার (Cable & Charger — ফাস্ট চার্জার ও টাইপ-সি প্লাগ)
++  // 20. Cable & Charger
+   {
+     id: 'cable',
+     name: 'Cable & Charger',
+@@ -291,10 +309,10 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ১৯. ইউনিক টুল (Unique Tools — প্রেসিশন ইলেকট্রিক স্ক্রু-ড্রাইভার)
++  // 21. Tools
+   {
+     id: 'unique-tools',
+-    name: 'Unique Tools',
++    name: 'Tools',
+     icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+       <defs><linearGradient id="vc-unique-tools-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-unique-tools-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-unique-tools-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+       <g transform="rotate(40 16 16)">
+@@ -309,10 +327,10 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ২০. হেয়ার ড্রায়ার (Hair Dryer — ব্যারেল, নোজল ও গ্রিপ)
++  // 22. Personal Care
+   {
+     id: 'hairdryer',
+-    name: 'Hair Dryer',
++    name: 'Personal Care',
+     icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+       <defs><linearGradient id="vc-hairdryer-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-hairdryer-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-hairdryer-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+       <g transform="rotate(16 12 20)">
+@@ -325,7 +343,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ২১. টয়েস (Toys — রেট্রো হ্যান্ডহেল্ড গেম কনসোল)
++  // 23. Toys
+   {
+     id: 'toys',
+     name: 'Toys',
+@@ -342,7 +360,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ২২. অ্যালার্ম ক্লক (Alarm Clock — গোল্ড বেল ও ক্লক ফেস)
++  // 24. Alarm Clock
+   {
+     id: 'alarmclock',
+     name: 'Alarm Clock',
+@@ -359,7 +377,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ২৩. ল্যাম্প (Lamp — টেবিল ল্যাম্প, গোল্ড শেড ও গ্লো)
++  // 25. Lamp
+   {
+     id: 'lamp',
+     name: 'Lamp',
+@@ -373,10 +391,10 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ২৪. ইউএসবি হাব (USB Hub — ৪ পোর্ট ও কানেক্টর)
++  // 26. PC Gear
+   {
+     id: 'usbhub',
+-    name: 'USB Hub',
++    name: 'PC Gear',
+     icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+       <defs><linearGradient id="vc-usbhub-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-usbhub-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-usbhub-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+       <path d="M9 13.6V9.6A3 3 0 0 1 12 6.6H16.6" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+@@ -388,7 +406,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ২৫. এক্সেসরিজ (Accessories — প্রিমিয়াম ফোন কেস, ক্যামেরা আইল্যান্ড ও রিং)
++  // 27. Accessories
+   {
+     id: 'accessories',
+     name: 'Accessories',
+@@ -404,10 +422,10 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ২৬. পাওয়ার স্ট্রিপ (Power Strip — ৩ সকেট ও প্লাগ)
++  // 28. Smart Home
+   {
+     id: 'powerstrip',
+-    name: 'Power Strip',
++    name: 'Smart Home',
+     icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+       <defs><linearGradient id="vc-powerstrip-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-powerstrip-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-powerstrip-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+       <path d="M16 21.8V23.6A2.4 2.4 0 0 0 18.4 26H21" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+@@ -417,7 +435,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ২৭. প্রজেক্টর (Projector — লেন্স ও ভেন্ট)
++  // 29. Projector
+   {
+     id: 'projector',
+     name: 'Projector',
+@@ -433,21 +451,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ২৮. নেকব্যান্ড (Neckband — ফ্লেক্সি কলার ও ম্যাগনেটিক বাডস)
+-  {
+-    id: 'neckband',
+-    name: 'Neckband',
+-    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+-      <defs><linearGradient id="vc-neckband-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-neckband-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-neckband-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+-      <path d="M8.5 7V15.5A7.5 7.5 0 0 0 23.5 15.5V7" stroke="#0A1A3F" stroke-width="5.4" stroke-linecap="round" fill="none"/>
+-      <path d="M8.5 7V15.5A7.5 7.5 0 0 0 23.5 15.5V7" stroke="#B5D6FB" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+-      <rect x="5.8" y="2.6" width="5.4" height="8.2" rx="2.7" fill="url(#vc-neckband-a)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+-      <rect x="20.8" y="2.6" width="5.4" height="8.2" rx="2.7" fill="url(#vc-neckband-a)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+-      <circle cx="16" cy="23" r="1.2" fill="url(#vc-neckband-g)" stroke="#0A1A3F" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+-    </svg>`,
+-  },
+-
+-  // ২৯. কিচেন এক্সেসরিজ (Kitchen Accessories — পোর্টেবল রিচার্জেবল ব্লেন্ডার)
++  // 30. Kitchen Accessories
+   {
+     id: 'kitchenaccessories',
+     name: 'Kitchen Accessories',
+@@ -463,21 +467,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
+     </svg>`,
+   },
+ 
+-  // ৩০. অফার (Offers — ডিসকাউন্ট স্টারবার্স্ট ব্যাজ)
+-  {
+-    id: 'offer',
+-    name: 'Offers',
+-    icon: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+-      <defs><linearGradient id="vc-offer-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF"/><stop offset="1" stop-color="#7FC3FD"/></linearGradient><linearGradient id="vc-offer-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DBBFD"/><stop offset="1" stop-color="#44A7FC"/></linearGradient><linearGradient id="vc-offer-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#CC9A35"/></linearGradient></defs>
+-      <polygon points="16.00,2.60 18.95,4.99 22.70,4.40 24.06,7.94 27.60,9.30 27.01,13.05 29.40,16.00 27.01,18.95 27.60,22.70 24.06,24.06 22.70,27.60 18.95,27.01 16.00,29.40 13.05,27.01 9.30,27.60 7.94,24.06 4.40,22.70 4.99,18.95 2.60,16.00 4.99,13.05 4.40,9.30 7.94,7.94 9.30,4.40 13.05,4.99" fill="url(#vc-offer-a)" stroke="#0A1A3F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+-      <circle cx="16" cy="16" r="8.4" fill="none" stroke="#FFFFFF" stroke-width=".9" stroke-dasharray="1.7 1.7" opacity=".75"/>
+-      <circle cx="12.3" cy="12.5" r="1.8" fill="#FFFFFF"/>
+-      <circle cx="19.7" cy="19.5" r="1.8" fill="#FFFFFF"/>
+-      <path d="M20 11.6L12 20.4" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round"/>
+-    </svg>`,
+-  },
+-
+-  // ৩১. বিটি স্পিকার (BT Speaker — ট্যুইটার, উফার ও সাউন্ড ওয়েভ)
++  // 31. BT Speaker
+   {
+     id: 'btspeaker',
+     name: 'BT Speaker',
+diff --git a/lib/heroSliderData.ts b/lib/heroSliderData.ts
+index 57cc127..6135457 100644
+--- a/lib/heroSliderData.ts
++++ b/lib/heroSliderData.ts
+@@ -26,7 +26,7 @@ export const DUO_TOTAL = 12;
+ // ⚠️ ডিফল্ট কার্ডে ছবি ইচ্ছাকৃতভাবে খালি: ডাটাবেজ (vc_cath_cards) না পেলে শুধু ইমোজি + গ্র্যাডিয়েন্ট দেখায় (HeroSlider-এ `card.img ? … : emoji`)।
+ export const DEFAULT_HERO_CARDS: HeroCard[] = [
+   { label: 'Neon Lights', catId: 'rgb', emoji: '💡', img: '', bg: 'linear-gradient(155deg,#0d1b0d,#1a3a1a,#0d2d1a)' },
+-  { label: 'Mini Printer', catId: 'unique', emoji: '✨', img: '', bg: 'linear-gradient(155deg,#0a1a0a,#1a3d1a,#0a2a0a)' },
++  { label: 'Mini Printer', catId: 'unique-tools', emoji: '✨', img: '', bg: 'linear-gradient(155deg,#0a1a0a,#1a3d1a,#0a2a0a)' },
+   { label: 'Water Bottle', catId: 'waterbottle', emoji: '🍶', img: '', bg: 'linear-gradient(155deg,#001a3d,#00285c,#003d7a)' },
+   { label: 'RC Plan', catId: 'toys', emoji: '🧸', img: '', bg: 'linear-gradient(155deg,#1a0a00,#3d1f00,#5c2d00)' },
+   { label: 'G Lamp', catId: 'light', emoji: '🕯️', img: '', bg: 'linear-gradient(155deg,#1a0010,#3d0030,#1a0040)' },
+diff --git a/lib/productsPath.ts b/lib/productsPath.ts
+new file mode 100644
+index 0000000..edc77e7
+--- /dev/null
++++ b/lib/productsPath.ts
+@@ -0,0 +1,13 @@
++// /products-এর আসল পেজ-পাথ: /products, /products/page/2, /products/category/<id>, /products/category/<id>/page/2
++export function productsPath(page: number, cat = 'all'): string {
++  const base = cat === 'all' ? '/products' : `/products/category/${encodeURIComponent(cat)}`;
++  return page > 1 ? `${base}/page/${page}` : base;
++}
++
++export function decodeSegment(v: string): string {
++  try {
++    return decodeURIComponent(v);
++  } catch {
++    return v;
++  }
++}
+diff --git a/lib/usePageLadder.ts b/lib/usePageLadder.ts
+index b9ca929..c636df0 100644
+--- a/lib/usePageLadder.ts
++++ b/lib/usePageLadder.ts
+@@ -9,7 +9,9 @@
+ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+ import { useRouter } from 'next/navigation';
+ 
+-const urlPage = () => Math.max(1, Number(new URLSearchParams(window.location.search).get('page')) || 1);
++const urlPage = () => Math.max(1, Number(/\/page\/(\d+)$/.exec(window.location.pathname)?.[1]) || 1);
++// এত ms-এর মধ্যে নতুন পেজ না এলে স্কেলেটন (আগে থেকে আনা থাকলে স্কেলেটন ঝলকায় না)
++const SKELETON_DELAY_MS = 120;
+ const readDown = () => Math.max(0, Number(window.history.state?.vcDown) || 0);
+ const writeDown = (n: number) => window.history.replaceState({ ...window.history.state, vcDown: n }, '');
+ 
+@@ -35,6 +37,11 @@ export function usePageLadder(page: number, hrefFor: (p: number) => string) {
+   const [loading, setLoading] = useState(false);
+   const hrefRef = useRef(hrefFor);
+   hrefRef.current = hrefFor;
++  const timer = useRef(0);
++  const showSkeletonSoon = useCallback(() => {
++    window.clearTimeout(timer.current);
++    timer.current = window.setTimeout(() => setLoading(true), SKELETON_DELAY_MS);
++  }, []);
+ 
+   const replaceWith = useCallback((target: number, down: number) => {
+     pending = { page: target, down };
+@@ -53,11 +60,14 @@ export function usePageLadder(page: number, hrefFor: (p: number) => string) {
+       writeDown(pending.down);
+       pending = null;
+     }
++    return () => window.clearTimeout(timer.current);
+   }, [page]);
+ 
+   // পেজ-নম্বরে চাপ
+   const onPageClick = useCallback((target: number, e: MouseEvent) => {
+     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
++    if (target === page) return;
++    showSkeletonSoon();
+     const down = readDown();
+     if (target > page) {
+       let d = down;
+@@ -76,7 +86,7 @@ export function usePageLadder(page: number, hrefFor: (p: number) => string) {
+       window.addEventListener('popstate', () => window.setTimeout(() => replaceWith(target, 0), 0), { once: true });
+       window.history.go(-down);
+     }
+-  }, [page, replaceWith]);
++  }, [page, replaceWith, showSkeletonSoon]);
+ 
+   // "ফিরে যান"। false দিলে Navbar-এর সাধারণ আচরণ (যেখান থেকে ঢুকেছিল সেখানে) চলে।
+   const onBack = useCallback(() => {
+diff --git a/middleware.ts b/middleware.ts
+index 2c8e32d..ad601df 100644
+--- a/middleware.ts
++++ b/middleware.ts
+@@ -2,6 +2,7 @@ import { slidingWindowLimit, getClientIp } from '@/lib/limiter';
+ import { NextResponse, type NextRequest } from 'next/server';
+ import { updateSession } from '@/lib/supabase/middleware';
+ import { STATIC_ORIGIN } from '@/lib/staticUrl';
++import { productsPath } from '@/lib/productsPath';
+ 
+ // INTENTIONAL: এই ফাইল `proxy.ts`-এ মাইগ্রেট করবেন না। Next 16 "middleware deprecated" warning দেয়, কিন্তু
+ // `proxy.ts` Node.js রানটাইমে চলে, আর @opennextjs/cloudflare-এ সেটা experimental/অসমর্থিত (Cloudflare Workers-এ
+@@ -175,22 +176,26 @@ function checkEdgeRateLimit(ip: string, isApiRoute: boolean): boolean {
+   return true;
+ }
+ 
+-// ⚡ /products স্ট্যাটিক (ISR) রাখতে: ?cat= / ?page= থাকলে অনুরোধটি অভ্যন্তরীণ পাথ-ভিত্তিক রুটে রিরাইট
+-// হয় (ব্রাউজারের URL বদলায় না)। শুধু নিরাপদ মান রিরাইট হয় — নইলে ডিফল্ট /products দেখায় (ক্যাশ-কী ঘেঁটে
+-// দেওয়া ঠেকাতে)।
++// পুরনো /products?cat=X&page=N লিংক → আসল পাথে স্থায়ী রিডাইরেক্ট (অন্য প্যারামিটার, যেমন utm/fbclid, থেকে যায়)।
++// আগে এখানে রিরাইট হতো; তাতে Next.js-এর রাউটার পরের পেজের গঠন ভুল অনুমান করে ফাঁকা পেজ দেখাতে পারত।
+ const PRODUCTS_CAT_REGEX = /^[\p{L}\p{N}_ -]{1,60}$/u;
+ const PRODUCTS_PAGE_REGEX = /^\d{1,4}$/;
++// বৈধ আকৃতি: [/category/<id>][/page/<২-৯৯৯৯>] — বাকি সব রেন্ডার/ক্যাশ ছোঁয়ার আগেই ৪০৪
++const PRODUCTS_PATH_REGEX = /^\/products(\/category\/[^/]{1,200})?(\/page\/([2-9]|[1-9]\d{1,3}))?$/;
+ 
+-function productsRewritePath(request: NextRequest): string | null {
++function legacyProductsUrl(request: NextRequest): URL | null {
+   if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+   const sp = request.nextUrl.searchParams;
+   const catRaw = sp.get('cat');
+   const pageRaw = sp.get('page');
+   if (catRaw === null && pageRaw === null) return null;
+-  const cat = catRaw === null || catRaw === '' ? 'all' : catRaw;
+-  const page = pageRaw === null || pageRaw === '' ? '1' : pageRaw;
+-  if (!PRODUCTS_CAT_REGEX.test(cat) || !PRODUCTS_PAGE_REGEX.test(page)) return null;
+-  return `/products/view/${encodeURIComponent(cat)}/${Number(page) || 1}`;
++  const cat = catRaw && PRODUCTS_CAT_REGEX.test(catRaw) ? catRaw : 'all';
++  const page = pageRaw && PRODUCTS_PAGE_REGEX.test(pageRaw) ? Number(pageRaw) : 1;
++  const url = new URL(request.url);
++  url.pathname = productsPath(page, cat);
++  url.searchParams.delete('cat');
++  url.searchParams.delete('page');
++  return url;
+ }
+ 
+ export async function middleware(request: NextRequest) {
+@@ -209,9 +214,17 @@ export async function middleware(request: NextRequest) {
+     });
+   }
+ 
+-  // ১খ. অভ্যন্তরীণ রিরাইট-রুটে সরাসরি এক্সেস (ডুপ্লিকেট কনটেন্ট) → /products-এ
+-  if (pathname === '/products/view' || pathname.startsWith('/products/view/')) {
+-    return NextResponse.redirect(new URL('/products', request.url), 308);
++  // ১খ. /products/...: /page/1 ও /category/all মূল ঠিকানায় যায়, ভুল আকৃতি ৪০৪
++  if (pathname.startsWith('/products/')) {
++    const clean = pathname.replace(/\/page\/1$/, '').replace(/\/category\/all(?=\/|$)/, '');
++    if (clean !== pathname) {
++      const url = new URL(request.url);
++      url.pathname = clean;
++      return NextResponse.redirect(url, 308);
++    }
++    if (!PRODUCTS_PATH_REGEX.test(pathname)) {
++      return new NextResponse('Not Found', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });
++    }
+   }
+ 
+   // ২. ক্লায়েন্ট আইপি এক্সট্র্যাক্ট (শেয়ার্ড ফাংশন, C5 ফিক্স) ও এজ রেট লিমিট যাচাই
+@@ -261,12 +274,10 @@ export async function middleware(request: NextRequest) {
+   }
+ 
+   // ৩. Supabase সেশন আপডেট
+-  const productsRewrite = pathname === '/products' ? productsRewritePath(request) : null;
++  const legacy = pathname === '/products' ? legacyProductsUrl(request) : null;
+   let response: NextResponse;
+-  if (productsRewrite) {
+-    const target = request.nextUrl.clone();
+-    target.pathname = productsRewrite;
+-    response = NextResponse.rewrite(target);
++  if (legacy) {
++    response = NextResponse.redirect(legacy, 308);
+   } else {
+     response = needsAuthRefresh(pathname)
+       ? await updateSession(request)
+diff --git a/public/llms.txt b/public/llms.txt
+index b66f9ba..f0e613f 100644
+--- a/public/llms.txt
++++ b/public/llms.txt
+@@ -40,7 +40,7 @@ These are the only official Vangcur accounts. The handle is vangcurgadgets every
+ - [Humidifiers](https://vangcur.com/category/humidifer): Rain cloud and anti-gravity humidifiers.
+ - [Lights](https://vangcur.com/category/light): Decorative and night lights.
+ - [Cables](https://vangcur.com/category/cable): Cables and charging accessories.
+-- [Unique Tools & Gadgets](https://vangcur.com/category/unique-tools): Utility tools and desktop gadgets.
++- [Tools](https://vangcur.com/category/unique-tools): Utility tools and desktop gadgets.
+ - [Toys](https://vangcur.com/category/toys): Night light toys and gifts for kids.
+ - [Alarm Clocks](https://vangcur.com/category/alarmclock): Desktop and smart alarm clocks.
+ 
